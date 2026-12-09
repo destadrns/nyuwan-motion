@@ -1,0 +1,115 @@
+{
+  "theme": "cobalt-studio",
+  "durationSec": 21.0,
+  "fps": 60,
+  "cameraPush": true,
+  "showSafeZones": false,
+  "behindHead": [],
+  "foregroundWindows": [],
+  "cameraBeats": [
+    { "startSec": 0.0, "endSec": 2.4, "mode": "punch-in", "intensity": 0.7 }
+  ],
+  "overlays": [
+    {
+      "startSec": 0.2,
+      "endSec": 2.5,
+      "type": "editorial-pointer",
+      "title": "TIDUR 4 JAM",
+      "highlightPhrase": "CUKUP",
+      "strikeText": true,
+      "anchorX": 540,
+      "anchorY": 380,
+      "targetX": 540,
+      "targetY": 540
+    },
+    {
+      "startSec": 2.6,
+      "endSec": 5.8,
+      "type": "adaptive-myth-buster",
+      "mood": "danger",
+      "transition": "color-sweep",
+      "tag": "FAKTA NEUROSAINS",
+      "leftIcon": "ph:moon-stars-duotone",
+      "leftTitle": "Begadang bisa dibayar akhir pekan",
+      "rightIcon": "ph:brain-duotone",
+      "rightTitle": "UTANG TIDUR PERMANEN",
+      "rightDetail": "Sel saraf tidak bisa menebus hilangnya fase deep sleep."
+    },
+    {
+      "startSec": 6.0,
+      "endSec": 9.0,
+      "type": "adaptive-stat-impact",
+      "mood": "tension",
+      "transition": "iris-portal",
+      "iconifyIcon": "ph:battery-warning-duotone",
+      "fromNum": 100,
+      "toNum": 40,
+      "unit": "%",
+      "title": "FOKUS ANJLOK",
+      "subtitle": "Kurang tidur 1 malam menurunkan daya ingat hampir setengahnya."
+    },
+    {
+      "startSec": 9.2,
+      "endSec": 12.2,
+      "type": "adaptive-story-quote",
+      "surface": "paper",
+      "transition": "whip-slide",
+      "iconifyIcon": "ph:book-open-text-duotone",
+      "title": "Tidur bukan tanda malas, tidur adalah",
+      "highlightPhrase": "mesin pembersih otak",
+      "subtitle": "Sistem glimfatik membilas racun metabolik hanya saat tidur nyenyak.",
+      "author": "RISET TIDUR · 2025"
+    },
+    {
+      "startSec": 12.4,
+      "endSec": 15.6,
+      "type": "adaptive-process-flow",
+      "mood": "neutral",
+      "transition": "shutter-split",
+      "title": "EFEK DOMINO KAFEINA",
+      "items": [
+        { "icon": "ph:coffee-duotone", "label": "Ngopi jam 5 sore", "detail": "Kafein bertahan hingga 10 jam di darah", "status": "bad" },
+        { "icon": "ph:clock-countdown-duotone", "label": "Adenosin terblokir", "detail": "Otak tertipu seolah belum mengantuk", "status": "bad" },
+        { "icon": "ph:sun-horizon-duotone", "label": "Stop kafein jam 2 siang", "detail": "Deep sleep pulih penuh dalam 72 jam", "status": "good" }
+      ]
+    },
+    {
+      "startSec": 15.8,
+      "endSec": 18.4,
+      "type": "adaptive-meter-shift",
+      "mood": "victory",
+      "transition": "color-sweep",
+      "iconifyIcon": "ph:lightning-duotone",
+      "fromNum": 38,
+      "toNum": 92,
+      "unit": "%",
+      "title": "ENERGI PAGI PULIH",
+      "subtitle": "Konsisten tidur jam 10 malam menstabilkan kortisol & fokus."
+    },
+    {
+      "startSec": 18.6,
+      "endSec": 21.0,
+      "type": "adaptive-duel-compare",
+      "mood": "neutral",
+      "transition": "shutter-split",
+      "title": "PILIHAN TIAP MALAM",
+      "leftIcon": "ph:device-mobile-duotone",
+      "leftTitle": "Scroll HP sampai jam 1",
+      "leftDetail": "Blue light menunda melatonin hingga 90 menit",
+      "rightIcon": "ph:moon-duotone",
+      "rightTitle": "Lampu redup 1 jam sebelum tidur",
+      "rightDetail": "Bangun segar tanpa alarm berkali-kali"
+    }
+  ],
+  "captions": [
+    { "startSec": 0.2, "endSec": 2.4, "setup": "Jangan percaya", "highlight": "TIDUR 4 JAM CUKUP", "mood": "danger" }
+  ],
+  "sfx": [
+    { "sec": 2.6, "kind": "whoosh", "volume": 0.65 },
+    { "sec": 6.0, "kind": "slam", "volume": 0.65 },
+    { "sec": 9.2, "kind": "whoosh", "volume": 0.55 },
+    { "sec": 12.4, "kind": "pop", "volume": 0.6 },
+    { "sec": 15.8, "kind": "riser", "volume": 0.55 },
+    { "sec": 18.6, "kind": "chime", "volume": 0.65 }
+  ]
+}

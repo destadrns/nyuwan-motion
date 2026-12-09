@@ -204,7 +204,8 @@ export const HandDrawnMarker: React.FC<{
         width={width}
         height={height}
         viewBox="0 0 420 60"
-        style={{ position: 'absolute', left: '-4%', top: '50%', width: '108%', height: 56, transform: 'translateY(-50%)', overflow: 'visible', pointerEvents: 'none' }}
+        preserveAspectRatio="none"
+        style={{ position: 'absolute', left: '-3%', top: '50%', width: '106%', height: 56, transform: 'translateY(-50%)', overflow: 'visible', pointerEvents: 'none' }}
       >
         <path
           d="M 6 34 Q 145 20, 275 30 T 414 24"

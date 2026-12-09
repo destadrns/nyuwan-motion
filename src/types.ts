@@ -50,6 +50,10 @@ export type TalkingHeadThemeId =
 export type SceneMood = 'neutral' | 'tension' | 'danger' | 'victory';
 
 export type TransitionStyle =
+  | 'color-sweep'
+  | 'iris-portal'
+  | 'shutter-split'
+  | 'whip-slide'
   | 'wipe-up'
   | 'wipe-right'
   | 'iris-pop'
@@ -115,6 +119,10 @@ export interface OverlayBeat {
   bgSrc?: string;
   lottieSrc?: string;
   iconifyIcon?: string;
+  leftIcon?: string;
+  rightIcon?: string;
+  prefix?: string;
+  ribbonColors?: [string, string];
   anchorX?: number;
   anchorY?: number;
   targetX?: number;
@@ -165,12 +173,18 @@ export interface OverlayBeat {
     | 'world-warm-tea'
     | 'world-oxygen-drain'
     | 'world-xray-scanner'
-    | 'world-marathon-tape';
+    | 'world-marathon-tape'
+    | 'adaptive-myth-buster'
+    | 'adaptive-stat-impact'
+    | 'adaptive-story-quote'
+    | 'adaptive-process-flow'
+    | 'adaptive-meter-shift'
+    | 'adaptive-duel-compare';
   title?: string;
   subtitle?: string;
   tag?: string;
   icon?: IconName;
-  visual?: 'route' | 'gauge' | 'no-smoke' | 'lungs';
+  visual?: 'route' | 'gauge' | 'no-smoke' | 'lungs' | 'circle' | 'bar' | 'battery' | 'heart' | 'brain';
   fromNum?: number;
   toNum?: number;
   unit?: string;
@@ -194,6 +208,7 @@ export interface OverlayBeat {
     status?: 'off' | 'on' | 'strike' | 'bad' | 'good';
     detail?: string;
     time?: string;
+    icon?: string;
   }>;
   heartsTotal?: number;
   heartsRemaining?: number;

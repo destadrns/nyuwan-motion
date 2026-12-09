@@ -26,9 +26,10 @@ Nyuwanlex menggabungkan pipeline pemrosesan video/audio open-source (CUDA/Vulkan
 - **Pembersihan Audio Studio:** **DeepFilterNet3** (48kHz native) + normalisasi loudness `-14 LUFS` stereo siap upload Shorts/Reels/TikTok, plus opsi pemisah vokal **Demucs** (`htdemucs`).
 - **AI Upscale & Behind-Head Cutout:** Upscale 2x via **Real-ESRGAN Vulkan**, segmentasi subjek full-FPS via `rembg` + edge feathering + green-spill suppression, serta ekstraktor prop transparan `scripts/make_prop.py`.
 
-### 3. Engine Motion Graphics (44 Aset Visual + 8 Palet)
-- **Living Animated Worlds (`LivingMotionWorlds.tsx`):** Adegan animasi penuh warna yang bergerak penuh (pesepeda mengayuh, cangkir teh hujan beriak, paru cairan oksigen surut, tirai scanner X-ray ke spirometri, pelari menembus pita finish) dijembatani transisi pita warna miring (`ColorSweepStage`) + `<CameraMotionBlur>`.
-- **Editorial Cinema (`EditorialCinema.tsx`):** Grafik elevasi Vox/Strava, kutipan kertas arsip, dial rack-focus bokeh langsung di atas video live, X-ray film lightbox, pematahan kebiasaan vektor, dan kronometer 60-tick.
+### 3. Engine Motion Graphics (50 Aset Visual + 4 Transisi Broadcast + 8 Palet)
+- **Universal Adaptive Living Worlds (`AdaptiveWorlds.tsx` + `SceneTransition.tsx`):** 6 dunia animasi hidup yang **100% adaptif lintas topik apa pun** (`adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`) dengan 200.000+ ikon Iconify/prop dinamis dan 4 transisi broadcast ber-motion blur (`color-sweep`, `iris-portal`, `shutter-split`, `whip-slide`) yang otomatis membungkus semua cutaway klasik (`verdict-scale`, `growth-chart`, `timeline-journey`, `quote-highlight`).
+- **Editorial Cinema (`EditorialCinema.tsx`) & Showcase Worlds (`LivingMotionWorlds.tsx`):** Grafik elevasi dinamis Vox/Strava, kutipan kertas arsip, dial rack-focus bokeh langsung di atas video live, X-ray film lightbox, kronometer 60-tick dinamis, plus 5 showcase worlds khusus.
+- **Alur Interaktif Tahap 1–4 & Hardening Pipeline (`SKILL.md` & `media_prep.py`):** Intake terpandu, daftar kandidat momen viral bernomor, probe NVENC aktual 1-frame (auto-fallback `libx264`), deteksi hard-cut ganda `HSV + grayscale MAD` + force YuNet, serta coretan `strikeText` satu baris presisi (`title` + `highlightPhrase`).
 - **Fisika 12 Prinsip Animasi (`MotionPhysics.ts`):** Kurva After Effects Speed-Graph (`expoOut`, `dramaticS`, `overshoot`, `crispExit`), anticipation dip, overlapping stagger, dan **Golden Safe Canvas** ketat (`x: 88..920`, `y: 250..1390`, caption di `y: 1215`) agar aman 100% dari tombol kanan dan teks bawah TikTok/Reels/Shorts.
 - **Aset Terbuka Melimpah:** `@iconify/react` (200.000+ ikon vektor), `@remotion/lottie` (animasi Lottie JSON), `roughjs`, 13 efek suara studio prosedural (`public/sfx/`), dan fetcher multi-sumber `scripts/fetch_assets.py` (Iconify, Wikimedia Commons, Pexels API, Lottie).
 
@@ -102,7 +103,7 @@ Setelah pemasangan selesai, skill **`nyuwanlex`** aktif secara global di **semua
 - **Buat video lirik kode 3D OLED:**
   > *"Pakai nyuwanlex mode CodeLyric untuk `lagu.mp3` pakai sintaks TypeScript tema `emerald-terminal`."*
 
-Agent akan otomatis membaca `SKILL.md` + panduan `references/` (safe-zone, 12 prinsip fisika animasi, palet, dan 44 aset), lalu menjalankan visual-gate PNG sebelum merender video final.
+Agent akan otomatis membaca `SKILL.md` + panduan `references/` (safe-zone, 12 prinsip fisika animasi, palet, dan 50 aset adaptif), lalu menjalankan visual-gate PNG sebelum merender video final.
 
 ### Cara 2: Manual lewat CLI & Live Preview
 
@@ -195,7 +196,7 @@ nyuwanlex/
 │   ├── SKILL.md
 │   └── references/
 │       ├── motion-direction-masterclass.md  # Golden Safe Zone, 12 prinsip fisika, anti-slop
-│       ├── palettes-and-assets.md           # 8 palet, mood arc, katalog 44 aset visual
+│       ├── palettes-and-assets.md           # 8 palet, mood arc, katalog 50 aset visual adaptif
 │       └── 22-repos-playbook.md             # Panduan teknis integrasi stack open-source
 ├── scripts/
 │   ├── install.ps1                          # Installer & updater 1-perintah Windows
@@ -211,7 +212,7 @@ nyuwanlex/
 │   └── verify_stack.py                      # Diagnosa kesehatan stack lokal
 ├── src/
 │   ├── compositions/                        # TalkingHead, FacelessExplainer, CodeLyric
-│   ├── components/                          # LivingMotionWorlds, EditorialCinema, MotionPhysics, KineticMotion, Captions, dll.
+│   ├── components/                          # AdaptiveWorlds, SceneTransition, LivingMotionWorlds, EditorialCinema, MotionPhysics, Captions, dll.
 │   ├── themes.ts                            # 8 palet TalkingHead, 5 preset Explainer, 6 tema OLED CodeLyric
 │   └── types.ts
 └── projects/demo/                           # Template JSON siap render untuk ketiga mode

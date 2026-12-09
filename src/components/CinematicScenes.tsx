@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon as IconifyIcon } from '@iconify/react';
+import { RemotionIcon as IconifyIcon } from './RemotionIcon';
 import { CameraMotionBlur } from '@remotion/motion-blur';
 import { noise2D } from '@remotion/noise';
 import {

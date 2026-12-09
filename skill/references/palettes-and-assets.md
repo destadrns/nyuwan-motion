@@ -39,10 +39,21 @@ Attach `mood` to individual `overlays`, `behindHead`, and `captions` so color ev
 
 ---
 
-## 3. 44 Reusable Visual Storytelling Assets (`OverlayBeat.type`)
+## 3. 50 Reusable Visual Storytelling Assets (`OverlayBeat.type`)
 
-### Tier 0A: Living Animated Story Worlds + Liquid Color-Sweep Bridges (`src/components/LivingMotionWorlds.tsx`, Primary Recommended!)
-Zero static `.jpg` wallpaper pasting! Rich, vibrant Kurzgesagt × Ordinary Folk × Vox animated story worlds where every background, character, liquid, scanner, and ribbon moves organically inside `GOLDEN_SAFE` (`y: 250..1390`), bridged by dual-ribbon angled `ColorSweepStage` + `<CameraMotionBlur>`:
+### Tier 0: Universal Topic-Agnostic Adaptive Living Worlds + Broadcast Transitions (`src/components/AdaptiveWorlds.tsx` + `src/components/SceneTransition.tsx`, DEFAULT FOR ANY VIDEO TOPIC!)
+Works on **EVERY** niche (nutrition, sleep, psychology, finance, tech, business, history, health, sports) with zero hardcoded visuals! Every scene wraps inside `<SceneTransition>` (`transition?: "color-sweep" | "iris-portal" | "shutter-split" | "whip-slide" | "fade"`, optional `ribbonColors: [hexA, hexB]`) with `<CameraMotionBlur>`, `@remotion/noise` continuous float, dynamic mood color scripts (`neutral`, `tension`, `danger`, `victory`, or `surface: "paper"`), and 200,000+ `@iconify/react` icons (`iconifyIcon`, `leftIcon`, `rightIcon`, `items[].icon`) or transparent PNG `propSrc`:
+- **`adaptive-myth-buster`**: Luminous sweeping scanner bar physically wipes across the myth visual (`leftIcon` + `leftTitle` struck through) into the glowing truth visual (`rightIcon` + `rightTitle` + `rightDetail`). Default transition: `color-sweep`.
+- **`adaptive-stat-impact`**: Hero floating icon/prop (`iconifyIcon` or `propSrc`) + kinetic rolling counter (`prefix` + `fromNum` -> `toNum` + `unit`) with boiling hand-drawn red/accent circle + impact shockwave rings + punchline `title` & `subtitle`. Default transition: `iris-portal`.
+- **`adaptive-story-quote`**: Archival paper (`surface: "paper"`) or rich deep-mood editorial quote stage with animated floating topic icon (`iconifyIcon`), Playfair italic typography, sweeping highlighter brush on `highlightPhrase`, and `author` / `tag` attribution. Default transition: `whip-slide`.
+- **`adaptive-process-flow`**: Animated vertical 3-to-4-step mechanism or cause-effect chain where each node carries its own topic-matched `items[].icon` (Iconify), glowing animated connector line, status color (`good` / `bad`), `time`, `label`, and `detail`. Default transition: `color-sweep`.
+- **`adaptive-meter-shift`**: Animated radial/arc gauge shifting dynamically from `fromNum` to `toNum` (handles both drops and rises automatically!) with topic icon (`iconifyIcon`), `unit`, danger/victory threshold color morph, and verdict `title`. Default transition: `shutter-split`.
+- **`adaptive-duel-compare`**: High-contrast side-by-side or stacked visual duel pitting `leftIcon` + `leftTitle` + `leftDetail` against `rightIcon` + `rightTitle` + `rightDetail` with animated VS spark badge and verdict emphasis. Default transition: `shutter-split`.
+
+> **Universal Transitions on Classic Cutaways too:** `quote-highlight`, `verdict-scale`, `growth-chart`, and `timeline-journey` in `AssetLibrary.tsx` are also wrapped in `<SceneTransition>`, so every full-stage cutaway enters and exits smoothly with motion blur!
+
+### Tier 0A: Topic-Specific Showcase Living Worlds (`src/components/LivingMotionWorlds.tsx` — ONLY when topic matches!)
+Use ONLY when the speaker's topic genuinely matches cycling/tea/lungs/X-ray/running — NEVER force onto unrelated topics!
 - **`world-cycling-collapse`**: Indigo-coral-gold sunset parallax mountains, moving road dashes, spinning-spoke animated cyclist pumping pedals -> shockwave collapse at peak `toNum`.
 - **`world-warm-tea`**: Cozy honey-amber sunlit window rays, falling rain streaks, living illustrated steaming tea cup with rippling liquid surface + sweeping golden marker quote.
 - **`world-oxygen-drain`**: Royal-cobalt to coral glass lungs vessel with sloshing animated wave liquid visibly draining `fromNum -> toNum` + rising oxygen bubbles.
@@ -114,7 +125,32 @@ All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero
   ],
   "overlays": [
     { "startSec": 0.0, "endSec": 5.0, "type": "voice-wave", "tag": "LIVE PODCAST" },
-    { "startSec": 16.5, "endSec": 21.0, "type": "ecg-collapse", "mood": "danger", "peakBpm": 220, "flatlineAtFrac": 0.48, "floating": true }
+    {
+      "startSec": 8.0,
+      "endSec": 12.2,
+      "type": "adaptive-myth-buster",
+      "mood": "danger",
+      "transition": "color-sweep",
+      "tag": "MITOS VS FAKTA",
+      "leftIcon": "ph:moon-stars-duotone",
+      "leftTitle": "Tidur 4 jam cukup",
+      "rightIcon": "ph:brain-duotone",
+      "rightTitle": "FOKUS ANJLOK 40%",
+      "rightDetail": "Kurang tidur menurunkan daya ingat & kontrol emosi."
+    },
+    {
+      "startSec": 18.0,
+      "endSec": 22.0,
+      "type": "adaptive-stat-impact",
+      "mood": "tension",
+      "transition": "iris-portal",
+      "iconifyIcon": "ph:clock-countdown-duotone",
+      "fromNum": 4,
+      "toNum": 8,
+      "unit": "JAM",
+      "title": "DURASI IDEAL OTAK",
+      "subtitle": "Fase deep sleep memperbaiki sel saraf tiap malam."
+    }
   ],
   "captions": [
     { "startSec": 5.6, "endSec": 7.2, "setup": "Aku dokter tapi", "highlight": "AROGAN,", "mood": "tension" }

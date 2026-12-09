@@ -3,6 +3,7 @@ import { Bell, CheckCircle2, Quote, TrendingUp, XCircle } from 'lucide-react';
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame } from 'remotion';
 import { FONTS, resolveMoodColors, type TalkingHeadTheme } from '../themes';
 import type { OverlayBeat } from '../types';
+import { SceneTransition } from './SceneTransition';
 import { DirectionalBlurLayer, StoryIcon } from './VisualScenes';
 
 /**
@@ -14,13 +15,8 @@ export const QuoteHighlightScene: React.FC<{
   local: number;
   total: number;
   fps: number;
-}> = ({ beat, theme, local, total, fps }) => {
+}> = ({ beat, theme, local, total }) => {
   const mood = resolveMoodColors(theme, beat.mood);
-  const enter = interpolate(local, [0, 14], [0, 1], {
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  });
-  const exit = local > total - 10 ? interpolate(local, [total - 10, total], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 0;
   const markSweep = interpolate(local, [10, 32], [0, 100], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -33,16 +29,16 @@ export const QuoteHighlightScene: React.FC<{
   const markColor = isPaper ? '#FACC15' : mood.accent;
 
   return (
-    <AbsoluteFill
-      style={{
-        background: bg,
-        padding: '200px 140px 280px 76px',
-        zIndex: 34,
-        opacity: Math.min(enter * 1.4, 1 - exit),
-        transform: `translateY(${(1 - enter) * 60 - exit * 70}px)`,
-      }}
+    <SceneTransition
+      styleType={beat.transition ?? 'whip-slide'}
+      local={local}
+      total={total}
+      ribbonA={beat.ribbonColors?.[0] ?? (isPaper ? '#D9381E' : mood.accent)}
+      ribbonB={beat.ribbonColors?.[1] ?? markColor}
+      bg={bg}
+      zIndex={34}
     >
-      <DirectionalBlurLayer id={`quote-blur-${beat.startSec}`} blurX={0} blurY={(1 - enter) * 10 + exit * 12}>
+      <AbsoluteFill style={{ padding: '240px 156px 460px 84px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 26 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <Quote size={40} color={isPaper ? '#D9381E' : mood.accent} strokeWidth={2.5} />
@@ -93,8 +89,8 @@ export const QuoteHighlightScene: React.FC<{
             </div>
           )}
         </div>
-      </DirectionalBlurLayer>
-    </AbsoluteFill>
+      </AbsoluteFill>
+    </SceneTransition>
   );
 };
 
@@ -225,65 +221,67 @@ export const VerdictScaleScene: React.FC<{
   total: number;
   fps: number;
 }> = ({ beat, theme, local, total, fps }) => {
-  const enter = interpolate(local, [0, 12], [0, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
-  const exit = local > total - 9 ? interpolate(local, [total - 9, total], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 0;
+  const enter = interpolate(local, [4, 18], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   const rightPop = spring({ frame: Math.max(0, local - 18), fps, config: { damping: 13, stiffness: 200 } });
 
   return (
-    <AbsoluteFill
-      style={{
-        background: theme.cutawayBg,
-        padding: '220px 148px 380px 72px',
-        zIndex: 24,
-        opacity: Math.min(enter * 1.5, 1 - exit),
-      }}
+    <SceneTransition
+      styleType={beat.transition ?? 'shutter-split'}
+      local={local}
+      total={total}
+      ribbonA={beat.ribbonColors?.[0] ?? '#EF4444'}
+      ribbonB={beat.ribbonColors?.[1] ?? '#10B981'}
+      bg={theme.cutawayBg}
+      zIndex={34}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 24 }}>
-        <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: theme.accent, letterSpacing: '0.14em' }}>
-          {beat.tag ?? 'PERBANDINGAN FAKTA'}
-        </div>
-        <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: theme.text }}>
-          {beat.title}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div
-            style={{
-              padding: '26px 28px',
-              borderRadius: 22,
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '2px solid #EF4444',
-              transform: `translateX(${(1 - enter) * -90}px)`,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <XCircle size={28} color="#EF4444" />
-              <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#FCA5A5' }}>YANG TERLIHAT</span>
-            </div>
-            <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.leftTitle}</div>
-            {beat.leftDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.leftDetail}</div>}
+      <AbsoluteFill style={{ padding: '240px 156px 460px 84px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 24 }}>
+          <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: theme.accent, letterSpacing: '0.14em' }}>
+            {beat.tag ?? 'PERBANDINGAN FAKTA'}
+          </div>
+          <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: theme.text }}>
+            {beat.title}
           </div>
 
-          <div
-            style={{
-              padding: '26px 28px',
-              borderRadius: 22,
-              background: 'rgba(16, 185, 129, 0.14)',
-              border: '2px solid #10B981',
-              transform: `translateX(${(1 - rightPop) * 90}px)`,
-              opacity: rightPop,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-              <CheckCircle2 size={28} color="#10B981" />
-              <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#6EE7B7' }}>FAKTA NYATA</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div
+              style={{
+                padding: '26px 28px',
+                borderRadius: 22,
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '2px solid #EF4444',
+                transform: `translateX(${(1 - enter) * -90}px)`,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                <XCircle size={28} color="#EF4444" />
+                <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#FCA5A5' }}>YANG TERLIHAT</span>
+              </div>
+              <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.leftTitle}</div>
+              {beat.leftDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.leftDetail}</div>}
             </div>
-            <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.rightTitle}</div>
-            {beat.rightDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.rightDetail}</div>}
+
+            <div
+              style={{
+                padding: '26px 28px',
+                borderRadius: 22,
+                background: 'rgba(16, 185, 129, 0.14)',
+                border: '2px solid #10B981',
+                transform: `translateX(${(1 - rightPop) * 90}px)`,
+                opacity: rightPop,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                <CheckCircle2 size={28} color="#10B981" />
+                <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#6EE7B7' }}>FAKTA NYATA</span>
+              </div>
+              <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.rightTitle}</div>
+              {beat.rightDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.rightDetail}</div>}
+            </div>
           </div>
         </div>
-      </div>
-    </AbsoluteFill>
+      </AbsoluteFill>
+    </SceneTransition>
   );
 };
 
@@ -297,7 +295,7 @@ export const GrowthChartScene: React.FC<{
   total: number;
 }> = ({ beat, theme, local, total }) => {
   const mood = resolveMoodColors(theme, beat.mood);
-  const draw = interpolate(local, [6, Math.min(48, total * 0.65)], [0, 1], {
+  const draw = interpolate(local, [10, Math.min(52, total * 0.65)], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
@@ -320,40 +318,50 @@ export const GrowthChartScene: React.FC<{
   const area = `${coords[0].x},${h - 30} ${poly} ${coords[coords.length - 1].x},${h - 30}`;
 
   return (
-    <AbsoluteFill style={{ background: mood.stageBg, padding: '220px 148px 380px 72px', zIndex: 24 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 22 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: mood.accent }}>
-          <TrendingUp size={24} />
-          {beat.tag ?? 'PROGRES NYATA'}
-        </div>
-        <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
-        <div style={{ background: mood.cardBg, borderRadius: 24, border: `1.5px solid ${mood.accent}`, padding: '28px 24px 20px' }}>
-          <svg width="100%" height="300" viewBox={`0 0 ${w} ${h}`}>
-            <defs>
-              <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={mood.accent} stopOpacity="0.42" />
-                <stop offset="100%" stopColor={mood.accent} stopOpacity="0.02" />
-              </linearGradient>
-              <clipPath id={`clip-${beat.startSec}`}>
-                <rect x="0" y="0" width={w * draw} height={h} />
-              </clipPath>
-            </defs>
-            <g clipPath={`url(#clip-${beat.startSec})`}>
-              <polygon points={area} fill="url(#chartFill)" />
-              <polyline points={poly} fill="none" stroke={mood.accent} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={beat.ribbonColors?.[0] ?? mood.accent}
+      ribbonB={beat.ribbonColors?.[1] ?? mood.secondary}
+      bg={mood.stageBg}
+      zIndex={34}
+    >
+      <AbsoluteFill style={{ padding: '240px 156px 460px 84px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 22 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: mood.accent }}>
+            <TrendingUp size={24} />
+            {beat.tag ?? 'PROGRES NYATA'}
+          </div>
+          <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
+          <div style={{ background: mood.cardBg, borderRadius: 24, border: `1.5px solid ${mood.accent}`, padding: '28px 24px 20px' }}>
+            <svg width="100%" height="300" viewBox={`0 0 ${w} ${h}`}>
+              <defs>
+                <linearGradient id={`chartFill-${beat.startSec}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={mood.accent} stopOpacity="0.42" />
+                  <stop offset="100%" stopColor={mood.accent} stopOpacity="0.02" />
+                </linearGradient>
+                <clipPath id={`clip-${beat.startSec}`}>
+                  <rect x="0" y="0" width={w * draw} height={h} />
+                </clipPath>
+              </defs>
+              <g clipPath={`url(#clip-${beat.startSec})`}>
+                <polygon points={area} fill={`url(#chartFill-${beat.startSec})`} />
+                <polyline points={poly} fill="none" stroke={mood.accent} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                {coords.map((c, idx) => (
+                  <circle key={idx} cx={c.x} cy={c.y} r={idx === coords.length - 1 ? 10 : 6} fill="#FFFFFF" stroke={mood.accent} strokeWidth="4" />
+                ))}
+              </g>
               {coords.map((c, idx) => (
-                <circle key={idx} cx={c.x} cy={c.y} r={idx === coords.length - 1 ? 10 : 6} fill="#FFFFFF" stroke={mood.accent} strokeWidth="4" />
+                <text key={idx} x={c.x} y={h - 6} textAnchor="middle" fill="#94A3B8" fontFamily={FONTS.mono} fontSize="18">
+                  {c.label}
+                </text>
               ))}
-            </g>
-            {coords.map((c, idx) => (
-              <text key={idx} x={c.x} y={h - 6} textAnchor="middle" fill="#94A3B8" fontFamily={FONTS.mono} fontSize="18">
-                {c.label}
-              </text>
-            ))}
-          </svg>
+            </svg>
+          </div>
         </div>
-      </div>
-    </AbsoluteFill>
+      </AbsoluteFill>
+    </SceneTransition>
   );
 };
 
@@ -364,59 +372,70 @@ export const TimelineJourneyScene: React.FC<{
   beat: OverlayBeat;
   theme: TalkingHeadTheme;
   local: number;
+  total: number;
   fps: number;
-}> = ({ beat, theme, local, fps }) => {
+}> = ({ beat, theme, local, total, fps }) => {
   const mood = resolveMoodColors(theme, beat.mood);
   const items = beat.items ?? [];
-  const lineFill = interpolate(local, [4, 42], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const lineFill = interpolate(local, [8, 46], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
 
   return (
-    <AbsoluteFill style={{ background: mood.stageBg, padding: '220px 148px 380px 76px', zIndex: 24 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 26 }}>
-        <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: mood.accent, letterSpacing: '0.14em' }}>
-          {beat.tag ?? 'TIMELINE PERUBAHAN'}
-        </div>
-        <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
-        <div style={{ position: 'relative', paddingLeft: 44, display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 4, background: 'rgba(255,255,255,0.12)' }}>
-            <div style={{ width: '100%', height: `${lineFill}%`, background: mood.accent }} />
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={beat.ribbonColors?.[0] ?? mood.accent}
+      ribbonB={beat.ribbonColors?.[1] ?? mood.secondary}
+      bg={mood.stageBg}
+      zIndex={34}
+    >
+      <AbsoluteFill style={{ padding: '240px 156px 460px 84px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 26 }}>
+          <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: mood.accent, letterSpacing: '0.14em' }}>
+            {beat.tag ?? 'TIMELINE PERUBAHAN'}
           </div>
-          {items.map((item, i) => {
-            const pop = spring({ frame: Math.max(0, local - i * 10), fps, config: { damping: 14, stiffness: 190 } });
-            return (
-              <div
-                key={i}
-                style={{
-                  position: 'relative',
-                  background: mood.cardBg,
-                  border: `1.5px solid ${item.status === 'good' ? '#10B981' : item.status === 'bad' ? '#EF4444' : mood.accent}`,
-                  borderRadius: 20,
-                  padding: '20px 24px',
-                  opacity: pop,
-                  transform: `translateX(${(1 - pop) * 50}px)`,
-                }}
-              >
+          <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
+          <div style={{ position: 'relative', paddingLeft: 44, display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 4, background: 'rgba(255,255,255,0.12)' }}>
+              <div style={{ width: '100%', height: `${lineFill}%`, background: mood.accent }} />
+            </div>
+            {items.map((item, i) => {
+              const pop = spring({ frame: Math.max(0, local - 6 - i * 10), fps, config: { damping: 14, stiffness: 190 } });
+              return (
                 <div
+                  key={i}
                   style={{
-                    position: 'absolute',
-                    left: -38,
-                    top: 26,
-                    width: 18,
-                    height: 18,
-                    borderRadius: '50%',
-                    background: item.status === 'good' ? '#10B981' : item.status === 'bad' ? '#EF4444' : mood.accent,
-                    border: '3px solid #0B0D12',
+                    position: 'relative',
+                    background: mood.cardBg,
+                    border: `1.5px solid ${item.status === 'good' ? '#10B981' : item.status === 'bad' ? '#EF4444' : mood.accent}`,
+                    borderRadius: 20,
+                    padding: '20px 24px',
+                    opacity: pop,
+                    transform: `translateX(${(1 - pop) * 50}px)`,
                   }}
-                />
-                {item.time && <div style={{ fontFamily: FONTS.mono, fontSize: 16, fontWeight: 700, color: mood.secondary }}>{item.time}</div>}
-                <div style={{ fontFamily: FONTS.sans, fontSize: 28, fontWeight: 800, color: mood.ink }}>{item.label}</div>
-                {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 21, color: theme.muted, marginTop: 4 }}>{item.detail}</div>}
-              </div>
-            );
-          })}
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: -38,
+                      top: 26,
+                      width: 18,
+                      height: 18,
+                      borderRadius: '50%',
+                      background: item.status === 'good' ? '#10B981' : item.status === 'bad' ? '#EF4444' : mood.accent,
+                      border: '3px solid #0B0D12',
+                    }}
+                  />
+                  {item.time && <div style={{ fontFamily: FONTS.mono, fontSize: 16, fontWeight: 700, color: mood.secondary }}>{item.time}</div>}
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 28, fontWeight: 800, color: mood.ink }}>{item.label}</div>
+                  {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 21, color: theme.muted, marginTop: 4 }}>{item.detail}</div>}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    </AbsoluteFill>
+      </AbsoluteFill>
+    </SceneTransition>
   );
 };
 

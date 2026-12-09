@@ -1,5 +1,6 @@
 import React from 'react';
 import { CameraMotionBlur } from '@remotion/motion-blur';
+import { RemotionIcon as IconifyIcon } from './RemotionIcon';
 import { noise2D } from '@remotion/noise';
 import {
   AbsoluteFill,
@@ -366,7 +367,15 @@ export const EditorialElevationStage: React.FC<{
     local >= peakFrame && local < peakFrame + 14
       ? Math.sin((local - peakFrame) * 3.6) * Math.exp(-(local - peakFrame) * 0.25) * 10
       : 0;
-  const numVal = Math.round(interpolate(climb, [0, 1], [beat.fromNum ?? 0, beat.toNum ?? 280]));
+  const fromVal = beat.fromNum ?? 0;
+  const toVal = beat.toNum ?? 100;
+  const unitSuffix = beat.unit ? ` ${beat.unit}` : '';
+  const numVal = Math.round(interpolate(climb, [0, 1], [fromVal, toVal]));
+  const axisMarkers = [0, 0.33, 0.67, 1].map((frac, idx) => ({
+    x: [10, 270, 540, 775][idx],
+    lbl: `${Math.round(fromVal + (toVal - fromVal) * frac)}${unitSuffix}`,
+    isPeak: idx === 3,
+  }));
   const numPop = anticipateIn(local, 4, 20);
 
   return (
@@ -449,14 +458,9 @@ export const EditorialElevationStage: React.FC<{
                   clipPath="url(#elevReveal)"
                 />
 
-                {/* Tabular distance markers along base axis */}
-                {[
-                  { x: 10, lbl: '0 KM' },
-                  { x: 270, lbl: '100 KM' },
-                  { x: 540, lbl: '200 KM' },
-                  { x: 775, lbl: '280 KM' },
-                ].map((m) => (
-                  <text key={m.lbl} x={m.x} y="274" fill={m.lbl === '280 KM' ? PALETTE.vermilion : PALETTE.stone} fontFamily={FONTS.mono} fontSize="18" fontWeight="700">
+                {/* Dynamic axis markers derived from fromNum..toNum */}
+                {axisMarkers.map((m) => (
+                  <text key={m.lbl} x={m.x} y="274" fill={m.isPeak ? PALETTE.vermilion : PALETTE.stone} fontFamily={FONTS.mono} fontSize="18" fontWeight="700">
                     {m.lbl}
                   </text>
                 ))}
@@ -488,13 +492,13 @@ export const EditorialElevationStage: React.FC<{
                   </span>
                   <HandDrawnMarker kind="circle" color={PALETTE.vermilion} local={local} delay={peakFrame - 8} width={370} height={195} strokeWidth={8} />
                 </div>
-                <span style={{ fontFamily: FONTS.display, fontSize: 88, color: PALETTE.vermilion }}>{beat.unit ?? 'KM'}</span>
+                {beat.unit && <span style={{ fontFamily: FONTS.display, fontSize: 88, color: PALETTE.vermilion }}>{beat.unit}</span>}
               </div>
 
               <div style={{ marginTop: 18 }}>
                 <StaggerMask local={local} order={2} step={6}>
                   <div style={{ fontFamily: FONTS.display, fontSize: 80, lineHeight: 0.94, color: PALETTE.cream, textTransform: 'uppercase' }}>
-                    {beat.title ?? 'COLLAPSE & PINGSAN'}
+                    {beat.title ?? 'TITIK BALIK'}
                   </div>
                 </StaggerMask>
               </div>
@@ -573,20 +577,25 @@ export const EditorialPaperQuote: React.FC<{
           {/* Editorial fine left margin rule */}
           <div style={{ position: 'absolute', left: 26, top: 28, bottom: 28, width: 2, background: 'rgba(230,57,70,0.28)' }} />
 
-          {/* Homogenized Monochrome Sepia Tea-Steam Ink Sketch (matches archival paper stock!) */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 32, height: 3, background: PALETTE.vermilion }} />
               <span style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, letterSpacing: '0.12em', color: PALETTE.vermilion }}>
-                {beat.author ?? 'dr. Tirta'}
+                {beat.author ?? beat.tag ?? 'CATATAN'}
               </span>
             </div>
-            <svg width="56" height="56" viewBox="0 0 56 56" style={{ opacity: 0.72 }}>
-              <path d={`M 20 18 Q ${17 + Math.sin(frame / 10) * 4} 11, 21 5`} fill="none" stroke="#78716C" strokeWidth="2.2" strokeLinecap="round" />
-              <path d={`M 30 17 Q ${33 + Math.cos(frame / 9) * 4} 10, 29 4`} fill="none" stroke="#78716C" strokeWidth="2.2" strokeLinecap="round" />
-              <path d="M 10 24 L 40 24 L 37 44 C 36 48, 32 50, 25 50 C 18 50, 14 48, 13 44 Z" fill="none" stroke="#292524" strokeWidth="2.5" strokeLinejoin="round" />
-              <path d="M 40 28 C 47 28, 48 39, 39 40" fill="none" stroke="#292524" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
+            {beat.iconifyIcon ? (
+              <IconifyIcon icon={beat.iconifyIcon} width={48} height={48} color="#292524" style={{ opacity: 0.78 }} />
+            ) : beat.visual === 'no-smoke' ? (
+              <svg width="56" height="56" viewBox="0 0 56 56" style={{ opacity: 0.72 }}>
+                <path d={`M 20 18 Q ${17 + Math.sin(frame / 10) * 4} 11, 21 5`} fill="none" stroke="#78716C" strokeWidth="2.2" strokeLinecap="round" />
+                <path d={`M 30 17 Q ${33 + Math.cos(frame / 9) * 4} 10, 29 4`} fill="none" stroke="#78716C" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M 10 24 L 40 24 L 37 44 C 36 48, 32 50, 25 50 C 18 50, 14 48, 13 44 Z" fill="none" stroke="#292524" strokeWidth="2.5" strokeLinejoin="round" />
+                <path d="M 40 28 C 47 28, 48 39, 39 40" fill="none" stroke="#292524" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <IconifyIcon icon="ph:quotes-duotone" width={46} height={46} color="#78716C" style={{ opacity: 0.72 }} />
+            )}
           </div>
 
           <div style={{ fontFamily: FONTS.serif, fontStyle: 'italic', fontSize: 54, lineHeight: 1.26, color: '#1A1816' }}>
@@ -730,13 +739,13 @@ export const EditorialRackDial: React.FC<{
 
           <StaggerMask local={local} order={1} step={5}>
             <div style={{ fontFamily: FONTS.mono, fontSize: 22, fontWeight: 800, letterSpacing: '0.16em', color: PALETTE.stone }}>
-              {beat.unit ?? 'VO2MAX'} · ZONA KRITIS
+              {beat.unit ?? 'INDEKS'}{beat.tag ? ` · ${beat.tag}` : ''}
             </div>
           </StaggerMask>
 
           <StaggerMask local={local} order={2} step={6}>
             <div style={{ fontFamily: FONTS.display, fontSize: 88, lineHeight: 0.94, color: PALETTE.vermilion, textTransform: 'uppercase' }}>
-              {beat.title ?? 'HANCUR LEBUR'}
+              {beat.title ?? 'ZONA KRITIS'}
             </div>
           </StaggerMask>
 
@@ -866,7 +875,7 @@ export const EditorialXrayFilm: React.FC<{
                 color: local >= strikeFrame ? 'rgba(180,174,166,0.52)' : PALETTE.cream,
               }}
             >
-              {beat.leftTitle ?? 'Rontgen tampak bersih'}
+              {beat.leftTitle ?? 'YANG TERLIHAT'}
             </span>
             {local >= strikeFrame && (
               <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={strikeFrame} width={460} strokeWidth={8} />
@@ -887,7 +896,7 @@ export const EditorialXrayFilm: React.FC<{
                 opacity: Math.min(1, revealProg * 1.5),
               }}
             >
-              {beat.rightTitle ?? 'BRONKITIS KRONIS'}
+              {beat.rightTitle ?? 'FAKTA NYATA'}
             </div>
           </div>
 
@@ -1018,9 +1027,20 @@ export const EditorialVictoryChrono: React.FC<{
     easing: MOTION_CURVES.dramaticS,
   });
   const numPop = anticipateIn(local, 10, 20);
-  const shown = Math.round(interpolate(dialSweep, [0, 0.94], [60, 113]));
-  const mm = Math.floor(shown / 60);
-  const ss = String(shown % 60).padStart(2, '0');
+  const timeMatch = beat.targetTime?.match(/^(\d+):(\d{2})$/);
+  const targetSecs = timeMatch ? Number(timeMatch[1]) * 60 + Number(timeMatch[2]) : null;
+  let centerDisplay: string;
+  if (targetSecs !== null) {
+    const shown = Math.round(interpolate(dialSweep, [0, 0.94], [Math.round(targetSecs * 0.5), targetSecs]));
+    const mm = Math.floor(shown / 60);
+    const ss = String(shown % 60).padStart(2, '0');
+    centerDisplay = dialSweep >= 0.93 ? beat.targetTime! : `${mm}:${ss}`;
+  } else if (beat.toNum !== undefined) {
+    const shown = Math.round(interpolate(dialSweep, [0, 0.94], [beat.fromNum ?? 0, beat.toNum]));
+    centerDisplay = `${beat.prefix ?? ''}${shown}${beat.unit ?? ''}`;
+  } else {
+    centerDisplay = beat.targetTime ?? '100%';
+  }
 
   const dialTicks = Array.from({ length: 60 }).map((_, i) => {
     const a = (i * 6 - 90) * (Math.PI / 180);
@@ -1079,8 +1099,8 @@ export const EditorialVictoryChrono: React.FC<{
           {/* TOP THIRD: Animated 6-Month Transformation Track */}
           <div style={{ width: '100%', paddingTop: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONTS.mono, fontSize: 18, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 14 }}>
-              <span style={{ color: PALETTE.stone }}>BULAN 0 · BRONKITIS</span>
-              <span style={{ color: PALETTE.gold }}>BULAN 6 · FINISHER</span>
+              <span style={{ color: PALETTE.stone }}>{beat.leftTitle ?? 'MULAI'}</span>
+              <span style={{ color: PALETTE.gold }}>{beat.rightTitle ?? 'CAPAIAN'}</span>
             </div>
             <div style={{ position: 'relative', height: 4, background: 'rgba(243,239,230,0.18)', borderRadius: 4 }}>
               <div style={{ width: `${(lineSweep * 100).toFixed(1)}%`, height: '100%', background: `linear-gradient(90deg, ${PALETTE.emerald}, ${PALETTE.gold})`, borderRadius: 4 }} />
@@ -1128,10 +1148,10 @@ export const EditorialVictoryChrono: React.FC<{
                   textShadow: '0 10px 32px rgba(0,0,0,0.72)',
                 }}
               >
-                {dialSweep >= 0.93 ? (beat.targetTime ?? '1:53') : `${mm}:${ss}`}
+                {centerDisplay}
               </div>
               <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 700, letterSpacing: '0.18em', color: PALETTE.gold, marginTop: 8 }}>
-                HALF MARATHON
+                {beat.tag ?? beat.unit ?? 'TARGET'}
               </div>
             </div>
           </div>
@@ -1151,7 +1171,7 @@ export const EditorialVictoryChrono: React.FC<{
                   color: PALETTE.gold,
                 }}
               >
-                FINISH SUB-2
+                {beat.title ?? 'TERCAPAI'}
               </div>
             </StaggerMask>
 

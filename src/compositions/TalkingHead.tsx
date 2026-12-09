@@ -13,6 +13,14 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {
+  AdaptiveDuelCompare,
+  AdaptiveMeterShift,
+  AdaptiveMythBuster,
+  AdaptiveProcessFlow,
+  AdaptiveStatImpact,
+  AdaptiveStoryQuote,
+} from '../components/AdaptiveWorlds';
+import {
   BrokenHabitScene,
   GrowthChartScene,
   NotifStackScene,
@@ -191,6 +199,12 @@ const StudioBackdropFallback: React.FC<{ theme: TalkingHeadTheme }> = ({ theme }
 };
 
 const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
+  'adaptive-myth-buster',
+  'adaptive-stat-impact',
+  'adaptive-story-quote',
+  'adaptive-process-flow',
+  'adaptive-meter-shift',
+  'adaptive-duel-compare',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -250,6 +264,13 @@ const OverlayCard: React.FC<{
   const total = Math.max(1, endFrame - startFrame);
   if (local < 0 || remaining <= 0) return null;
 
+  if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;
+  if (beat.type === 'adaptive-story-quote') return <AdaptiveStoryQuote beat={beat} local={local} total={total} />;
+  if (beat.type === 'adaptive-process-flow') return <AdaptiveProcessFlow beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-meter-shift') return <AdaptiveMeterShift beat={beat} local={local} total={total} />;
+  if (beat.type === 'adaptive-duel-compare') return <AdaptiveDuelCompare beat={beat} local={local} total={total} fps={fps} />;
+
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-oxygen-drain') return <WorldOxygenDrain beat={beat} local={local} total={total} />;
@@ -288,7 +309,7 @@ const OverlayCard: React.FC<{
   if (beat.type === 'broken-habit') return <BrokenHabitScene beat={beat} theme={theme} local={local} total={total} fps={fps} />;
   if (beat.type === 'verdict-scale') return <VerdictScaleScene beat={beat} theme={theme} local={local} total={total} fps={fps} />;
   if (beat.type === 'growth-chart') return <GrowthChartScene beat={beat} theme={theme} local={local} total={total} />;
-  if (beat.type === 'timeline-journey') return <TimelineJourneyScene beat={beat} theme={theme} local={local} fps={fps} />;
+  if (beat.type === 'timeline-journey') return <TimelineJourneyScene beat={beat} theme={theme} local={local} total={total} fps={fps} />;
   if (beat.type === 'notif-stack') return <NotifStackScene beat={beat} theme={theme} local={local} total={total} fps={fps} />;
   if (beat.type === 'voice-wave') return <VoiceWaveWidget beat={beat} theme={theme} local={local} />;
 
