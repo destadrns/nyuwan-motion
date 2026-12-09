@@ -1,7 +1,7 @@
 import React from 'react';
 import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FONTS, resolveMoodColors, type TalkingHeadTheme } from '../themes';
-import type { CaptionPhrase, WordToken } from '../types';
+import type { CaptionPhrase, CaptionStyle, WordToken } from '../types';
 import { CurvedUnderline, SparkleStar } from './MotionPrimitives';
 
 const pixelToneColor = (tone: WordToken['tone'], theme: TalkingHeadTheme) => {
@@ -23,11 +23,23 @@ function buildWordTimings(active: CaptionPhrase, text: string, start: number, en
   }));
 }
 
+function resolveCaptionStyle(theme: TalkingHeadTheme, explicit?: CaptionStyle): Exclude<CaptionStyle, 'auto'> | 'clean-underline' {
+  if (explicit && explicit !== 'auto') return explicit;
+  if (theme.id === 'kurzgesagt-cosmos') return 'glass-pill';
+  if (theme.id === 'cartoon-pop' || theme.id === 'fresh-bounce') return 'karaoke-box';
+  if (theme.id === 'editorial-ivory') return 'editorial-serif';
+  if (theme.id === 'monochrome-ink') return 'kinetic-minimal';
+  if (theme.id === 'clean-citrus') return 'clean-underline';
+  if (theme.id === 'arcade-pixel') return 'pixel-arcade';
+  return 'bold-pop';
+}
+
 export const Captions: React.FC<{
   phrases?: CaptionPhrase[];
   theme: TalkingHeadTheme;
+  captionStyle?: CaptionStyle;
   visibility?: number;
-}> = ({ phrases, theme, visibility = 1 }) => {
+}> = ({ phrases, theme, captionStyle = 'auto', visibility = 1 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   if (!phrases || phrases.length === 0 || visibility <= 0.02) return null;
@@ -54,15 +66,174 @@ export const Captions: React.FC<{
   });
   const opacity = Math.min(enterOpacity, exitOpacity) * visibility;
   const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
+  const styleMode = resolveCaptionStyle(theme, captionStyle);
 
-  // Editorial Cinema / Documentary themes (swiss-amber, editorial-ivory, cobalt-studio, monochrome-ink, noir-crimson)
-  if (
-    theme.id === 'swiss-amber' ||
-    theme.id === 'editorial-ivory' ||
-    theme.id === 'cobalt-studio' ||
-    theme.id === 'monochrome-ink' ||
-    theme.id === 'noir-crimson'
-  ) {
+  // 1. EDITORIAL SERIF (Archival magazine / Johnny Harris / Documentary italic emphasis)
+  if (styleMode === 'editorial-serif') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const barAccent = active.mood ? mood.accent : theme.accent;
+    const textAccent = theme.id === 'editorial-ivory' && !active.mood ? '#F5C56B' : barAccent;
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 88,
+          top: theme.captionY,
+          textAlign: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 16 + hideShift}px)`,
+          zIndex: 32,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'baseline',
+            gap: '6px 14px',
+            padding: '14px 28px',
+            borderRadius: 14,
+            background: 'rgba(16, 15, 13, 0.82)',
+            border: `1.5px solid ${barAccent}66`,
+            boxShadow: '0 14px 36px rgba(0,0,0,0.55)',
+          }}
+        >
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            const isHi = token.emphasis || idx === words.length - 1;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: isHi ? FONTS.serif : theme.bodyFont,
+                  fontStyle: isHi ? 'italic' : 'normal',
+                  fontSize: isHi ? 52 : 44,
+                  fontWeight: isHi ? 700 : 600,
+                  color: isNow || isHi ? textAccent : '#F7F3EA',
+                  transform: `translateY(${isNow ? -3 : 0}px)`,
+                  display: 'inline-block',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 2. GLASS PILL (Vibrant Kurzgesagt / Cosmos / Clean Modern frosted capsule)
+  if (styleMode === 'glass-pill') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const accentColor = active.mood ? mood.accent : theme.accent;
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 84,
+          right: 84,
+          top: theme.captionY,
+          display: 'flex',
+          justifyContent: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 18 + hideShift}px) scale(${0.94 + enter * 0.06})`,
+          zIndex: 32,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: '8px 18px',
+            padding: '16px 30px',
+            borderRadius: 28,
+            background: 'rgba(15, 12, 42, 0.82)',
+            border: `2px solid ${accentColor}AA`,
+            boxShadow: `0 12px 34px rgba(0,0,0,0.55), 0 0 24px ${accentColor}33`,
+            maxWidth: 860,
+          }}
+        >
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: theme.bodyFont,
+                  fontSize: 44,
+                  fontWeight: 800,
+                  color: isNow ? theme.secondary : '#FFFFFF',
+                  transform: `scale(${isNow ? 1.09 : 1})`,
+                  display: 'inline-block',
+                  textShadow: isNow ? `0 0 18px ${theme.secondary}88` : 'none',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 3. KINETIC MINIMAL (Dan Koe / ultra-clean high-contrast surgical mono-accent)
+  if (styleMode === 'kinetic-minimal') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const accentColor = active.mood ? mood.accent : theme.accent;
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 96,
+          right: 96,
+          top: theme.captionY + 14,
+          textAlign: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 14 + hideShift}px)`,
+          zIndex: 32,
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px' }}>
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            const spoken = nowSec >= token.startSec;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: theme.bodyFont,
+                  fontSize: 46,
+                  fontWeight: isNow ? 800 : 600,
+                  letterSpacing: '-0.02em',
+                  color: isNow ? accentColor : spoken ? '#FFFFFF' : 'rgba(255,255,255,0.42)',
+                  borderBottom: isNow ? `3px solid ${accentColor}` : '3px solid transparent',
+                  paddingBottom: 3,
+                  textShadow: '0 4px 16px rgba(0,0,0,0.95)',
+                  display: 'inline-block',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. BOLD POP (Swiss Broadcast / Documentary two-tier Display punchline)
+  if (styleMode === 'bold-pop') {
     const setupEnd = active.highlight
       ? active.startSec + (active.endSec - active.startSec) * 0.56
       : active.endSec;
@@ -150,7 +321,7 @@ export const Captions: React.FC<{
     );
   }
 
-  if (theme.id === 'clean-citrus') {
+  if (styleMode === 'clean-underline') {
     const setupEnd = active.highlight
       ? active.startSec + (active.endSec - active.startSec) * 0.54
       : active.endSec;
@@ -235,7 +406,7 @@ export const Captions: React.FC<{
     );
   }
 
-  if (theme.id === 'fresh-bounce') {
+  if (styleMode === 'karaoke-box') {
     const words =
       active.words ??
       buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
@@ -276,7 +447,7 @@ export const Captions: React.FC<{
                   padding: pop ? '6px 18px' : '6px 4px',
                   borderRadius: 18,
                   background: isSpeaking ? theme.accent : 'transparent',
-                  color: isSpeaking ? '#0A1504' : '#FFFFFF',
+                  color: isSpeaking ? (theme.id === 'fresh-bounce' ? '#0A1504' : '#FFFFFF') : '#FFFFFF',
                   transform: `scale(${isSpeaking ? 1.08 : 1})`,
                   textShadow: isSpeaking ? 'none' : '0 5px 18px rgba(0,0,0,0.9)',
                 }}

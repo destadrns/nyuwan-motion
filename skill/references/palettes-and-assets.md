@@ -103,8 +103,25 @@ All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero
 - `whip-blur`: Directional horizontal speed-blur flash across transitions
 - `slow-drift`: Gentle horizontal cinematic pan
 
-### 13 Procedural SFX Cues (`public/sfx/*.wav`)
-`whoosh`, `pop`, `click`, `tick`, `thud`, `slam`, `riser`, `heartbeat`, `flatline`, `chime`, `glitch`, `sparkle`, `keystroke`.
+### 6 Distinct Caption Styles (`TalkingHeadProps.captionStyle`)
+Always assign DIFFERENT `captionStyle` values across clips in a multi-clip batch:
+- `bold-pop`: Two-tier Swiss display punchline (`swiss-amber`, `cobalt-studio`, `noir-crimson`)
+- `editorial-serif`: Warm archival lower-bar with italic Playfair serif emphasis (`editorial-ivory`)
+- `glass-pill`: Frosted cosmic capsule with luminous active-word glow (`kurzgesagt-cosmos`)
+- `karaoke-box`: High-energy word-by-word accent pill pop (`cartoon-pop`, `fresh-bounce`)
+- `kinetic-minimal`: Ultra-clean surgical underline tracking (`monochrome-ink`)
+- `pixel-arcade`: 8-bit retro hard-shadow blocks (`arcade-pixel`)
+
+### 48 Stereo 48kHz SFX Cues + 4 Mood Beds (`public/sfx/*.wav`, see [sound-design-pack.md](./sound-design-pack.md))
+- **Core (13):** `whoosh`, `pop`, `click`, `tick`, `thud`, `chime`, `glitch`, `sparkle`, `keystroke`, `heartbeat`, `flatline`, `riser`, `slam`
+- **Editorial (7):** `paper_flip`, `paper_tear`, `shutter_snap`, `typewriter_clack`, `marker_scribble`, `clock_tick`, `vinyl_drop`
+- **Cartoon (6):** `boing`, `cartoon_zip`, `bubble_pop`, `woodblock`, `comedy_ding`, `whip_crack`
+- **Cosmic (6):** `cosmic_swell`, `crystal_chime`, `laser_sweep`, `sonar_ping`, `orbit_pulse`, `star_twinkle`
+- **Tech/Finance (6):** `glass_tap`, `coin_clink`, `cash_register`, `servo_slide`, `notif_double`, `radar_scan`
+- **Retro/Voxel (5):** `pixel_coin`, `voxel_place`, `retro_powerup`, `pixel_jump`, `crt_static`
+- **Drama (5):** `sub_boom`, `reverse_cymbal`, `tension_sting`, `glass_shatter`, `deep_whoosh`
+- **Ambient Beds (4):** `bed_lofi_warm`, `bed_cosmic_drone`, `bed_tension_pulse`, `bed_editorial_room`
+- **Real Recorded CC0 Foley:** `python scripts/fetch_assets.py sfx "<query>" --download-first` -> reference via `sfx: [{ sec, src: "sfx/custom_xxx.wav" }]`
 
 ---
 

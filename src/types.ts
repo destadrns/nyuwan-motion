@@ -1,4 +1,5 @@
 export type SfxKind =
+  // Core Universal (13)
   | 'whoosh'
   | 'pop'
   | 'click'
@@ -11,13 +12,77 @@ export type SfxKind =
   | 'heartbeat'
   | 'flatline'
   | 'riser'
-  | 'slam';
+  | 'slam'
+  // Editorial / Documentary / Archival (7)
+  | 'paper_flip'
+  | 'paper_tear'
+  | 'shutter_snap'
+  | 'typewriter_clack'
+  | 'marker_scribble'
+  | 'clock_tick'
+  | 'vinyl_drop'
+  // Cartoon / Stick-Figure / Pop (6)
+  | 'boing'
+  | 'cartoon_zip'
+  | 'bubble_pop'
+  | 'woodblock'
+  | 'comedy_ding'
+  | 'whip_crack'
+  // Cosmic / Kurzgesagt / Science (6)
+  | 'cosmic_swell'
+  | 'crystal_chime'
+  | 'laser_sweep'
+  | 'sonar_ping'
+  | 'orbit_pulse'
+  | 'star_twinkle'
+  // Tech / Finance / 3D Breakdown (6)
+  | 'glass_tap'
+  | 'coin_clink'
+  | 'cash_register'
+  | 'servo_slide'
+  | 'notif_double'
+  | 'radar_scan'
+  // Retro / Minecraft Voxel / Low-Poly (5)
+  | 'pixel_coin'
+  | 'voxel_place'
+  | 'retro_powerup'
+  | 'pixel_jump'
+  | 'crt_static'
+  // Drama / Tension / Verdict (5)
+  | 'sub_boom'
+  | 'reverse_cymbal'
+  | 'tension_sting'
+  | 'glass_shatter'
+  | 'deep_whoosh';
+
+export type AmbientBedKind =
+  | 'bed_lofi_warm'
+  | 'bed_cosmic_drone'
+  | 'bed_tension_pulse'
+  | 'bed_editorial_room';
 
 export interface SfxCue {
   sec: number;
-  kind: SfxKind;
+  kind?: SfxKind;
+  src?: string;
+  volume?: number;
+  durationSec?: number;
+}
+
+export interface AmbientBedConfig {
+  kind?: AmbientBedKind;
+  src?: string;
   volume?: number;
 }
+
+export type CaptionStyle =
+  | 'auto'
+  | 'bold-pop'
+  | 'editorial-serif'
+  | 'glass-pill'
+  | 'karaoke-box'
+  | 'kinetic-minimal'
+  | 'pixel-arcade';
 
 export interface WordToken {
   word: string;
@@ -221,12 +286,14 @@ export interface OverlayBeat {
 
 export type TalkingHeadProps = {
   theme: TalkingHeadThemeId;
+  captionStyle?: CaptionStyle;
   durationSec: number;
   fps?: number;
   videoSrc?: string;
   foregroundMaskSrc?: string;
   foregroundWindows?: ForegroundWindow[];
   audioSrc?: string;
+  bgBed?: AmbientBedConfig;
   showSafeZones?: boolean;
   cameraPush?: boolean;
   cameraBeats?: CameraBeat[];

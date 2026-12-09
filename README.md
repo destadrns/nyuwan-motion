@@ -33,7 +33,8 @@ Nyuwanlex menggabungkan pipeline pemrosesan video/audio open-source (CUDA/Vulkan
 - **Editorial Cinema (`EditorialCinema.tsx`) & Showcase Worlds (`LivingMotionWorlds.tsx`):** Grafik elevasi dinamis Vox/Strava, kutipan kertas arsip, dial rack-focus bokeh langsung di atas video live, X-ray film lightbox, kronometer 60-tick dinamis, plus 5 showcase worlds khusus.
 - **Alur Interaktif Tahap 1–4 & Hardening Pipeline (`SKILL.md` & `media_prep.py`):** Intake terpandu, daftar kandidat momen viral bernomor, probe NVENC aktual 1-frame (auto-fallback `libx264`), deteksi hard-cut ganda `HSV + grayscale MAD` + force YuNet, serta coretan `strikeText` satu baris presisi (`title` + `highlightPhrase`).
 - **Fisika 12 Prinsip Animasi (`MotionPhysics.ts`):** Kurva After Effects Speed-Graph (`expoOut`, `dramaticS`, `overshoot`, `crispExit`), anticipation dip, overlapping stagger, dan **Golden Safe Canvas** ketat (`x: 88..920`, `y: 250..1390`, caption di `y: 1215`) agar aman 100% dari tombol kanan dan teks bawah TikTok/Reels/Shorts.
-- **Aset Terbuka Melimpah:** `@iconify/react` (200.000+ ikon vektor), `@remotion/lottie` (animasi Lottie JSON), `roughjs`, 13 efek suara studio prosedural (`public/sfx/`), dan fetcher multi-sumber `scripts/fetch_assets.py` (Iconify, Wikimedia Commons, Pexels API, Lottie).
+- **Aset Terbuka & Sound Design Adaptif Melimpah:** `@iconify/react` (200.000+ ikon vektor), `@remotion/lottie`, `roughjs`, **6 gaya caption distingtif (`captionStyle`)**, **48 stereo 48kHz SFX (6 profil: Editorial, Cartoon, Cosmic, Tech/Finance, Retro/Voxel, Drama) + 4 ambient mood bed** (`public/sfx/`), serta fetcher multi-sumber `scripts/fetch_assets.py` (Iconify, Wikimedia Commons foto & **real CC0 audio/foley `sfx`**, Pexels API, Lottie).
+- **Anti-Slop Multi-Clip:** Saat membuat `>= 2 clip` dari 1 video yang sama, setiap clip otomatis dibedakan di 6 sumbu DNA (palet, `captionStyle`, engine cutaway, transisi, profil sound design, dan ritme kamera) agar tidak kembar.
 
 ---
 
@@ -198,8 +199,9 @@ nyuwanlex/
 │   ├── SKILL.md
 │   └── references/
 │       ├── animation-styles-pack.md         # Panduan 10 gaya animasi 2D/3D warna-warni & cutaway hybrid
+│       ├── sound-design-pack.md             # 48 stereo SFX (6 profil), 4 ambient bed, & real CC0 foley fetcher
 │       ├── motion-direction-masterclass.md  # Golden Safe Zone, 12 prinsip fisika, anti-slop
-│       ├── palettes-and-assets.md           # 10 palet, mood arc, katalog 51 aset visual adaptif
+│       ├── palettes-and-assets.md           # 10 palet, 6 caption style, mood arc, katalog 51 aset visual adaptif
 │       └── 22-repos-playbook.md             # Panduan teknis integrasi stack open-source
 ├── animations/                              # Pack 10 gaya animasi 2D/3D (MIT, Artem Novitckii)
 │   ├── kit/                                 # anim.py, words.py, setup.ps1/sh, font OFL

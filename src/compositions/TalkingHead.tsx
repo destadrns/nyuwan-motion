@@ -66,7 +66,7 @@ import {
 } from '../components/KineticMotion';
 import { PixelHeart, PointerCursor, SparkleStar } from '../components/MotionPrimitives';
 import { SafeZoneOverlay } from '../components/SafeZoneOverlay';
-import { SfxTrack } from '../components/SfxTrack';
+import { AmbientBedTrack, SfxTrack } from '../components/SfxTrack';
 import {
   CinemaAtmosphere,
   DirectionalBlurLayer,
@@ -576,10 +576,12 @@ const OverlayCard: React.FC<{
 
 export const TalkingHead: React.FC<TalkingHeadProps> = ({
   theme: themeId,
+  captionStyle = 'auto',
   videoSrc,
   foregroundMaskSrc,
   foregroundWindows = [],
   audioSrc,
+  bgBed,
   showSafeZones = false,
   cameraPush = true,
   cameraBeats = [],
@@ -761,10 +763,11 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
       ))}
 
       {/* Layer 5: Elastic Word-Synced Captions (auto-fades cleanly when full-stage motion graphics enter) */}
-      <Captions phrases={captions} theme={theme} visibility={captionVisibility} />
+      <Captions phrases={captions} theme={theme} captionStyle={captionStyle} visibility={captionVisibility} />
 
-      {/* Audio & Auto-Ducked SFX */}
+      {/* Audio, Subtle Ambient Bed & Auto-Ducked Adaptive SFX */}
       {resolvedAudio && <Audio src={resolvedAudio} />}
+      <AmbientBedTrack bed={bgBed} />
       <SfxTrack cues={sfx} duckUnderVoice />
 
       <SafeZoneOverlay visible={showSafeZones} />
