@@ -10,6 +10,7 @@ TARGET="antigravity"
 UPDATE=0
 CPU_ONLY=0
 SKIP_BINS=0
+SKIP_ANIMATIONS=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -17,6 +18,7 @@ while [[ $# -gt 0 ]]; do
     --update) UPDATE=1; shift ;;
     --cpu-only) CPU_ONLY=1; shift ;;
     --skip-bins) SKIP_BINS=1; shift ;;
+    --skip-animations) SKIP_ANIMATIONS=1; shift ;;
     *) echo "Unknown flag: $1"; exit 1 ;;
   esac
 done
@@ -58,6 +60,11 @@ fi
 
 echo "[5/6] Generating 13 studio SFX WAV cues..."
 python3 "$REPO_ROOT/scripts/generate_sfx.py"
+
+if [[ "$SKIP_ANIMATIONS" -eq 0 && -f "$REPO_ROOT/animations/kit/setup.sh" ]]; then
+  echo "[5b/6] Setting up Animation Styles Pack (three.js, GSAP, Playwright, HyperFrames)..."
+  bash "$REPO_ROOT/animations/kit/setup.sh"
+fi
 
 printf '%s' "$REPO_ROOT" > "$HOME/.nyuwanlex-root"
 

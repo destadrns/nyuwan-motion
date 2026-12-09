@@ -14,6 +14,16 @@ venv/
 bin/
 vendor/
 
+# Animation Styles Pack runtime deps & build outputs (installed via animations/kit/setup.*)
+animations/kit/node_modules/
+animations/kit/vendor/
+animations/kit/.venv/
+animations/kit/models/
+animations/**/.work/
+animations/**/*.mp4
+animations/**/*.sheet.jpg
+animations/**/*.snaps/
+
 # Raw VODs, rendered outputs, generated SFX, and personal clip projects
 raw/
 output/

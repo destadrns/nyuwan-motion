@@ -15,7 +15,8 @@ param(
     [string]$Target = "antigravity",
     [switch]$Update,
     [switch]$CpuOnly,
-    [switch]$SkipBins
+    [switch]$SkipBins,
+    [switch]$SkipAnimations
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +71,11 @@ if (-not $SkipBins) {
 }
 Write-Host "[5/6] Generating 13 studio SFX WAV cues..." -ForegroundColor Yellow
 python (Join-Path $RepoRoot "scripts\generate_sfx.py")
+
+if (-not $SkipAnimations -and (Test-Path (Join-Path $RepoRoot "animations\kit\setup.ps1"))) {
+    Write-Host "[5b/6] Setting up Animation Styles Pack (three.js, GSAP, Playwright, HyperFrames)..." -ForegroundColor Yellow
+    & powershell -ExecutionPolicy Bypass -File (Join-Path $RepoRoot "animations\kit\setup.ps1")
+}
 
 # 6. Write ~/.nyuwanlex-root pointer & link global skill (junction -> auto-updates on git pull!)
 $RootPointer = Join-Path $HOME ".nyuwanlex-root"
