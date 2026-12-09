@@ -440,7 +440,7 @@ export const NotifStackScene: React.FC<{
         position: 'absolute',
         left: 64,
         right: 160,
-        top: 760,
+        top: 940,
         display: 'flex',
         flexDirection: 'column',
         gap: 14,
