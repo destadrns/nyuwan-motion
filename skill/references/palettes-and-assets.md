@@ -15,7 +15,7 @@
 
 ---
 
-## 2. 8 Broadcast Color Palettes (`TalkingHead`)
+## 2. 10 Broadcast Color Palettes (`TalkingHead`)
 
 Choose intentionally based on story & creator lighting (do NOT default to `noir-crimson`):
 
@@ -29,6 +29,8 @@ Choose intentionally based on story & creator lighting (do NOT default to `noir-
 | `clean-citrus` | Apple Keynote bright UI | Tech reviews, app tutorials, SaaS | `#F8F9FB` white, `#111318` dark cards, `#FF6A00` citrus orange |
 | `fresh-bounce` | Upbeat rounded bento cards | Self-improvement, advice, quick tips | `#0B1604` olive, `#A3E635` lime pills, `#FFFFFF` bento cards |
 | `arcade-pixel` | Retro 8-bit game HUD | Gaming, indie dev, tech trivia | `#0B1026` twilight grid, `#22D3EE` cyan, `#FBBF24` gold, `#FB7185` coral |
+| `kurzgesagt-cosmos` | Vibrant Kurzgesagt flat-vector space | Science, trivia, big comparisons, space, curiosity | `#120B38` cosmic indigo, `#FF4D8D` neon magenta, `#38BDF8` sky glow, `#22C55E` aurora |
+| `cartoon-pop` | Bright cartoon stick-figure explainer world | Fun storytelling, humor, fast explainers, pop facts | `#162B54` cartoon cobalt, `#FF5A36` coral-orange, `#FACC15` comic yellow, `#FFFFFF` crisp cards |
 
 ### Emotional Mood Arc (`mood?: "neutral" | "tension" | "danger" | "victory"`)
 Attach `mood` to individual `overlays`, `behindHead`, and `captions` so color evolves with the story:
@@ -39,7 +41,7 @@ Attach `mood` to individual `overlays`, `behindHead`, and `captions` so color ev
 
 ---
 
-## 3. 50 Reusable Visual Storytelling Assets (`OverlayBeat.type`)
+## 3. 51 Reusable Visual Storytelling Assets + 10 2D/3D Animation Styles (`OverlayBeat.type`)
 
 ### Tier 0: Universal Topic-Agnostic Adaptive Living Worlds + Broadcast Transitions (`src/components/AdaptiveWorlds.tsx` + `src/components/SceneTransition.tsx`, DEFAULT FOR ANY VIDEO TOPIC!)
 Works on **EVERY** niche (nutrition, sleep, psychology, finance, tech, business, history, health, sports) with zero hardcoded visuals! Every scene wraps inside `<SceneTransition>` (`transition?: "color-sweep" | "iris-portal" | "shutter-split" | "whip-slide" | "fade"`, optional `ribbonColors: [hexA, hexB]`) with `<CameraMotionBlur>`, `@remotion/noise` continuous float, dynamic mood color scripts (`neutral`, `tension`, `danger`, `victory`, or `surface: "paper"`), and 200,000+ `@iconify/react` icons (`iconifyIcon`, `leftIcon`, `rightIcon`, `items[].icon`) or transparent PNG `propSrc`:
@@ -49,6 +51,7 @@ Works on **EVERY** niche (nutrition, sleep, psychology, finance, tech, business,
 - **`adaptive-process-flow`**: Animated vertical 3-to-4-step mechanism or cause-effect chain where each node carries its own topic-matched `items[].icon` (Iconify), glowing animated connector line, status color (`good` / `bad`), `time`, `label`, and `detail`. Default transition: `color-sweep`.
 - **`adaptive-meter-shift`**: Animated radial/arc gauge shifting dynamically from `fromNum` to `toNum` (handles both drops and rises automatically!) with topic icon (`iconifyIcon`), `unit`, danger/victory threshold color morph, and verdict `title`. Default transition: `shutter-split`.
 - **`adaptive-duel-compare`**: High-contrast side-by-side or stacked visual duel pitting `leftIcon` + `leftTitle` + `leftDetail` against `rightIcon` + `rightTitle` + `rightDetail` with animated VS spark badge and verdict emphasis. Default transition: `shutter-split`.
+- **`adaptive-clip-cutaway`**: Embeds ANY rendered 2.5–4.5s 9:16 animation MP4 (`clipSrc: "media/<file>.mp4"`, generated via `animations/styles/<style>/build.py`: Kurzgesagt, Map Route 3D, Breakdown 3D, Low-Poly, Minecraft, Stick-Figure, Zach-3D-Films, Graph, Dan Koe) inside our silky `<SceneTransition>` while keeping the speaker's audio continuous! See [animation-styles-pack.md](./animation-styles-pack.md).
 
 > **Universal Transitions on Classic Cutaways too:** `quote-highlight`, `verdict-scale`, `growth-chart`, and `timeline-journey` in `AssetLibrary.tsx` are also wrapped in `<SceneTransition>`, so every full-stage cutaway enters and exits smoothly with motion blur!
 

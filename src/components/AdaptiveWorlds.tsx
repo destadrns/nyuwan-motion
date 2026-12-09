@@ -1,6 +1,6 @@
 import React from 'react';
 import { noise2D } from '@remotion/noise';
-import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Img, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { FONTS } from '../themes';
 import type { OverlayBeat, SceneMood } from '../types';
 import { HandDrawnMarker } from './KineticMotion';
@@ -935,6 +935,62 @@ export const AdaptiveDuelCompare: React.FC<{
           </div>
         </div>
       </div>
+    </SceneTransition>
+  );
+};
+
+/**
+ * 7. ADAPTIVE 2D/3D ANIMATION CLIP CUTAWAY (`adaptive-clip-cutaway`)
+ * Seamlessly embeds a rendered 9:16 animation MP4 from `animations/styles/<style>/`
+ * (Kurzgesagt, 3D Map Route, 3D Breakdown, Low-Poly, Minecraft, Stick-Figure, Zach-3D-Films, Graph, Dan Koe)
+ * inside our silky `SceneTransition` so speaker voiceover stays continuous across vibrant 3D/vector cutaways.
+ */
+export const AdaptiveClipCutaway: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+}> = ({ beat, local, total }) => {
+  const pal = moodPalette(beat.mood, beat.surface, beat.ribbonColors);
+  const clipUrl = resolveAsset(beat.clipSrc ?? beat.bgSrc);
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg={pal.bg}
+    >
+      {clipUrl && (
+        <OffthreadVideo
+          src={clipUrl}
+          muted
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      )}
+      {beat.tag && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 215,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '8px 22px',
+            borderRadius: 999,
+            background: 'rgba(10, 12, 22, 0.72)',
+            border: `1.5px solid ${pal.accent}`,
+            fontFamily: FONTS.mono,
+            fontSize: 18,
+            fontWeight: 800,
+            letterSpacing: '0.14em',
+            color: '#FFFFFF',
+            textTransform: 'uppercase',
+          }}
+        >
+          {beat.tag}
+        </div>
+      )}
     </SceneTransition>
   );
 };

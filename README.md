@@ -10,10 +10,11 @@ Dirancang agar siapa saja bisa menjalankan seluruh alur produksi video pendek se
 
 Nyuwanlex menggabungkan pipeline pemrosesan video/audio open-source (CUDA/Vulkan GPU maupun CPU) dengan engine motion graphics berbasis **Remotion 4 + React + SVG + `@remotion/motion-blur` + `@remotion/noise`**.
 
-### 1. Empat Mode Produksi Utama
+### 1. Lima Mode Produksi Utama
 | Mode | Sumber Input | Hasil |
 | :--- | :--- | :--- |
-| **`TalkingHead`** | Link YouTube / VOD / rekaman `.mp4` | Klip 9:16 60fps dengan smooth gimbal tracking, motion blur, transisi pita warna (`ColorSweepStage`), dunia animasi hidup, overlay editorial Vox/Johnny Harris, behind-head occlusion full-FPS, caption elastis tersinkron kata, dan SFX otomatis. |
+| **`TalkingHead`** | Link YouTube / VOD / rekaman `.mp4` | Klip 9:16 60fps dengan smooth gimbal tracking, motion blur, transisi broadcast (`SceneTransition`), 7 dunia adaptif + cutaway 3D/vektor, overlay editorial Vox/Johnny Harris, behind-head occlusion full-FPS, caption elastis tersinkron kata, dan SFX otomatis. |
+| **`Animation Styles Studio`** | Topik / angka / skrip (tanpa footage!) | 10 gaya animasi 2D/3D warna-warni via GSAP & Three.js (`kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films`) — bisa standalone reel atau disisipkan sebagai cutaway di `TalkingHead` (`adaptive-clip-cutaway`). |
 | **`FacelessExplainer`** | Voice-over `.mp3` / `.wav` / `.m4a` | Video edukasi/explainer 9:16 60fps dengan 5 preset warna WCAG AA (atau 2 warna kustom + preview kontras 1-frame), spotlight stage, 8 layout diagram/perbandingan/terminal, dan caption aman safe-zone. |
 | **`CodeLyric`** | Potongan lagu / audio vokal | Video lirik kode 3D OLED dengan 6 tema OLED gelap, 5 syntax highlighter (`TypeScript`, `Python`, `Rust`, `C++`, `Swift`), kursor tersinkron vokal, pill diagnostik, dan refleksi layar. |
 | **`Fast ASS Burn-In`** | Video bicara cepat tanpa animasi berat | Klip 9:16 face-locked + burn-in subtitle viral 1080×1920 berkecepatan tinggi lewat `pysubs2` + FFmpeg `libass` + NVENC. |
@@ -26,8 +27,9 @@ Nyuwanlex menggabungkan pipeline pemrosesan video/audio open-source (CUDA/Vulkan
 - **Pembersihan Audio Studio:** **DeepFilterNet3** (48kHz native) + normalisasi loudness `-14 LUFS` stereo siap upload Shorts/Reels/TikTok, plus opsi pemisah vokal **Demucs** (`htdemucs`).
 - **AI Upscale & Behind-Head Cutout:** Upscale 2x via **Real-ESRGAN Vulkan**, segmentasi subjek full-FPS via `rembg` + edge feathering + green-spill suppression, serta ekstraktor prop transparan `scripts/make_prop.py`.
 
-### 3. Engine Motion Graphics (50 Aset Visual + 4 Transisi Broadcast + 8 Palet)
-- **Universal Adaptive Living Worlds (`AdaptiveWorlds.tsx` + `SceneTransition.tsx`):** 6 dunia animasi hidup yang **100% adaptif lintas topik apa pun** (`adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`) dengan 200.000+ ikon Iconify/prop dinamis dan 4 transisi broadcast ber-motion blur (`color-sweep`, `iris-portal`, `shutter-split`, `whip-slide`) yang otomatis membungkus semua cutaway klasik (`verdict-scale`, `growth-chart`, `timeline-journey`, `quote-highlight`).
+### 3. Engine Motion Graphics (51 Aset Visual + 10 Gaya 2D/3D + 4 Transisi Broadcast + 10 Palet)
+- **Universal Adaptive Living Worlds (`AdaptiveWorlds.tsx` + `SceneTransition.tsx`):** 7 dunia animasi hidup yang **100% adaptif lintas topik apa pun** (`adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, `adaptive-clip-cutaway`) dengan 200.000+ ikon Iconify/prop dinamis, **10 palet warna** (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), dan 4 transisi broadcast ber-motion blur (`color-sweep`, `iris-portal`, `shutter-split`, `whip-slide`).
+- **Animation Styles Pack (`animations/styles/`):** 10 gaya animasi warna-warni 2D/3D berbasis GSAP, Three.js, Playwright, & HyperFrames (`kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`) + font OFL self-hosted. Terintegrasi dari [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) (MIT License).
 - **Editorial Cinema (`EditorialCinema.tsx`) & Showcase Worlds (`LivingMotionWorlds.tsx`):** Grafik elevasi dinamis Vox/Strava, kutipan kertas arsip, dial rack-focus bokeh langsung di atas video live, X-ray film lightbox, kronometer 60-tick dinamis, plus 5 showcase worlds khusus.
 - **Alur Interaktif Tahap 1–4 & Hardening Pipeline (`SKILL.md` & `media_prep.py`):** Intake terpandu, daftar kandidat momen viral bernomor, probe NVENC aktual 1-frame (auto-fallback `libx264`), deteksi hard-cut ganda `HSV + grayscale MAD` + force YuNet, serta coretan `strikeText` satu baris presisi (`title` + `highlightPhrase`).
 - **Fisika 12 Prinsip Animasi (`MotionPhysics.ts`):** Kurva After Effects Speed-Graph (`expoOut`, `dramaticS`, `overshoot`, `crispExit`), anticipation dip, overlapping stagger, dan **Golden Safe Canvas** ketat (`x: 88..920`, `y: 250..1390`, caption di `y: 1215`) agar aman 100% dari tombol kanan dan teks bawah TikTok/Reels/Shorts.
@@ -195,9 +197,13 @@ nyuwanlex/
 ├── skill/                                   # Sumber tunggal AI Agent Skill (ditautkan global)
 │   ├── SKILL.md
 │   └── references/
+│       ├── animation-styles-pack.md         # Panduan 10 gaya animasi 2D/3D warna-warni & cutaway hybrid
 │       ├── motion-direction-masterclass.md  # Golden Safe Zone, 12 prinsip fisika, anti-slop
-│       ├── palettes-and-assets.md           # 8 palet, mood arc, katalog 50 aset visual adaptif
+│       ├── palettes-and-assets.md           # 10 palet, mood arc, katalog 51 aset visual adaptif
 │       └── 22-repos-playbook.md             # Panduan teknis integrasi stack open-source
+├── animations/                              # Pack 10 gaya animasi 2D/3D (MIT, Artem Novitckii)
+│   ├── kit/                                 # anim.py, words.py, setup.ps1/sh, font OFL
+│   └── styles/                              # kurzgesagt, map-route, breakdown, low-poly, minecraft, stick-figure, zach-d-films, dll.
 ├── scripts/
 │   ├── install.ps1                          # Installer & updater 1-perintah Windows
 │   ├── install.sh                           # Installer & updater 1-perintah macOS/Linux

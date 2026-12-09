@@ -9,17 +9,17 @@ description: >-
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 60fps
 
-Output: video vertikal `1080×1920`, `60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal face-tracking mulus (`YuNet` + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **6 dunia animasi hidup universal adaptif lintas topik (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`: `color-sweep`, `iris-portal`, `shutter-split`, `whip-slide`), overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), caption elastis tersinkron kata, dan 13 SFX prosedural — 100% lokal via Python + FFmpeg + Remotion 4.
+Output: video vertikal `1080×1920`, `60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal face-tracking mulus (`YuNet` + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **7 dunia animasi hidup universal adaptif lintas topik (`AdaptiveWorlds.tsx`, termasuk `adaptive-clip-cutaway`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D warna-warni (`animations/styles/`: Kurzgesagt, Map Route 3D, Exploded Breakdown 3D, Low-Poly PS1, Minecraft Voxel, Stick-Figure, Zach-3D-Films, Graph, Dan Koe, Minimalistic)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, caption elastis tersinkron kata, dan 13 SFX prosedural — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
 
-> **Studio Root (`<NYUWANLEX_ROOT>`):** Baca path di `~/.nyuwanlex-root` atau folder induk skill ini. Jalankan semua perintah `python scripts/...` dan `npx remotion ...` dari `<NYUWANLEX_ROOT>`.
-> **Referensi Teknis (baca saat perlu):** [motion-direction-masterclass.md](./references/motion-direction-masterclass.md) · [palettes-and-assets.md](./references/palettes-and-assets.md) · [22-repos-playbook.md](./references/22-repos-playbook.md)
+> **Studio Root (`<NYUWANLEX_ROOT>`):** Baca path di `~/.nyuwanlex-root` atau folder induk skill ini. Jalankan semua perintah `python scripts/...`, `python animations/...`, dan `npx remotion ...` dari `<NYUWANLEX_ROOT>`.
+> **Referensi Teknis (baca saat perlu):** [animation-styles-pack.md](./references/animation-styles-pack.md) · [motion-direction-masterclass.md](./references/motion-direction-masterclass.md) · [palettes-and-assets.md](./references/palettes-and-assets.md) · [22-repos-playbook.md](./references/22-repos-playbook.md)
 
 ---
 
 ## Aturan Utama
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
 - **Motion Hidup, Organik & 100% Adaptif Sesuai Ucapan:** Tidak perlu dipaksa slot awal/tengah/akhir secara kaku—masukkan motion graphics di **momen yang pas secara cerita** DAN **visualnya wajib nyambung persis dengan yang sedang diucapkan pembicara** pada detik itu.
-  - **UTAMAKAN 6 Dunia Adaptif Universal (`AdaptiveWorlds.tsx`):** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`. Keenamnya 100% bebas topik (isi `iconifyIcon` / `leftIcon` / `rightIcon` dari 200.000+ ikon Iconify atau `propSrc`, plus `mood` & `transition`: `color-sweep` | `iris-portal` | `shutter-split` | `whip-slide` sehingga **setiap perpindahan scene selalu bertransisi mulus dengan motion blur**).
+  - **UTAMAKAN 7 Dunia Adaptif Universal (`AdaptiveWorlds.tsx`) + 10 Gaya Animasi 2D/3D (`animations/styles/`):** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, dan `adaptive-clip-cutaway` (untuk menyisipkan potongan 2.5–4.5 detik hasil render `kurzgesagt`, `map-route`, `breakdown`, `low-poly`, `minecraft`, `graph`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, atau `zach-d-films` langsung ke dalam `TalkingHead` dengan `SceneTransition`!). Lihat [animation-styles-pack.md](./references/animation-styles-pack.md).
   - **DILARANG asal pakai `world-*` spesifik (`LivingMotionWorlds.tsx`):** Adegan `world-cycling-collapse`, `world-warm-tea`, `world-oxygen-drain`, `world-xray-scanner`, `world-marathon-tape` HANYA boleh dipakai jika topik video benar-benar sesuai (sepeda/teh/paru/rontgen/lari). Untuk topik lain (gizi/micin, tidur, psikologi, finansial, teknologi, bisnis, dst.), WAJIB pakai `adaptive-*` atau komponen editorial/data yang sudah dibungkus `SceneTransition` (`editorial-pointer`, `editorial-paper-quote`, `editorial-rack-dial`, `editorial-elevation`, `editorial-victory-chrono`, `verdict-scale`, `timeline-journey`, `growth-chart`, `notif-stack`) + cari ikon relevan via `scripts/fetch_assets.py iconify "<kata>"`.
 - **Durasi Cutaway Singkat & Prioritas Wajah Pembicara:** Setiap cutaway full-screen (`adaptive-*`, `world-*`, `verdict-scale`, `timeline-journey`, `growth-chart`) wajib singkat & punchy: **`2.5–4.5 detik` maksimal** (dilarang menahan cutaway `>5 detik` sampai pembicara terasa hilang tertimpa grafis). Jaga minimal **70–80% total durasi klip** tetap menampilkan wajah & ekspresi pembicara (gunakan overlay ringan non-blocking seperti `editorial-pointer`, `editorial-ticker`, atau `editorial-rack-dial` bila butuh durasi lebih panjang).
 - **Anti-Slop Visual & Transisi Wajib Mulus:** Dilarang tempel slide statis `.jpg`, hard-cut kaku tanpa transisi, atau kotak gelap generik berulang. Variasikan `transition` antar cutaway (`color-sweep` → `iris-portal` → `shutter-split` → `whip-slide`) dan warna `mood` (`neutral` → `tension` → `danger` → `victory`) agar klip terasa berwarna dan mengalir organik.
@@ -37,9 +37,10 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
    - **Sudah punya link YouTube / VOD / file video `.mp4`** → minta link atau path file (→ lanjut Tahap 2).
    - **Sudah punya voiceover / skrip (`FacelessExplainer`)** → minta audio/skrip (→ lanjut Tahap 3).
    - **Sudah punya potongan lagu / lirik (`CodeLyric`)** → minta audio + lirik + bahasa kode (→ lanjut Tahap 3).
+   - **Ingin animasi 2D/3D warna-warni tanpa footage (`Animation Styles Pack`)** → pilih gaya (`kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films`) lalu baca [animation-styles-pack.md](./references/animation-styles-pack.md) dan `animations/styles/<style>/SKILL.md`.
    - **Belum punya video / butuh ide konten dulu** → tanyakan niche/topik (→ lanjut Tahap 2B untuk 10 ide konten).
 2. **Mau buat berapa clip?** (contoh: `1 clip`, `3 clip`, atau `5 clip` sekaligus).
-3. **Preferensi durasi & gaya?** (default: `45–65 detik`, mode `TalkingHead` full motion graphics atau `Fast ASS` cepat; tema warna auto sesuai mood atau pilih dari 8 tema).
+3. **Preferensi durasi & gaya?** (default: `45–65 detik`, mode `TalkingHead` full motion graphics atau `Fast ASS` cepat; tema warna auto sesuai mood atau pilih dari 10 tema termasuk `kurzgesagt-cosmos` & `cartoon-pop`).
 
 *(Jika user sudah kirim link YouTube + minta langsung jalan, catat default `1 clip, 45–75 detik, TalkingHead`, lalu langsung masuk Tahap 2.)*
 
@@ -102,6 +103,7 @@ python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words
   - **Saat ada kutipan kuat atau analogi:** `adaptive-story-quote` (`surface: "paper"` atau mood gelap + `highlightPhrase` + `iconifyIcon`), `editorial-paper-quote`, atau `prop-float`.
   - **Saat membandingkan A vs B / pro vs kontra:** `adaptive-duel-compare` (`leftIcon`, `rightIcon`, `leftTitle`, `rightTitle`) atau `verdict-scale` (sudah dibungkus `SceneTransition`).
   - **Saat ada mekanisme bertahap / kronologi / kesimpulan:** `adaptive-process-flow` (`items[].icon` + `time` + `label` + `detail`), `timeline-journey`, `growth-chart`, atau `editorial-victory-chrono`, dipadukan `cameraBeats` & SFX (`whoosh`, `pop`, `slam`, `riser`, `chime`) seperlunya agar ritme klip terasa hidup.
+  - **Saat momen butuh cutaway 3D / ilustrasi warna-warni tingkat lanjut:** Render klip 2.5–4.5 detik lewat `python animations/styles/<style>/build.py` (`kurzgesagt`, `map-route`, `breakdown`, `low-poly`, `minecraft`, `graph`, `dan-koe`, `minimalistic-graphics`), simpan ke `public/media/<cutaway>.mp4`, lalu sisipkan lewat `adaptive-clip-cutaway` (`clipSrc`, `transition`).
 
 ### 3.3 Konfirmasi Rencana (Singkat)
 Tampilkan ringkasan 1 blok per clip (tema, durasi, daftar beat visual + timing) lalu tanyakan:
@@ -159,6 +161,7 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
-- `src/themes.ts` — 8 tema `TalkingHead`, 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `AdaptiveWorlds.tsx`, `SceneTransition.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx`, `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
+- `src/components/` — `AdaptiveWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx`, `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
 - `scripts/` — `media_prep.py`, `transcribe.py`, `segment_person.py`, `make_prop.py`, `fetch_assets.py`, `generate_sfx.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.

@@ -13,6 +13,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {
+  AdaptiveClipCutaway,
   AdaptiveDuelCompare,
   AdaptiveMeterShift,
   AdaptiveMythBuster,
@@ -201,6 +202,7 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'adaptive-process-flow',
   'adaptive-meter-shift',
   'adaptive-duel-compare',
+  'adaptive-clip-cutaway',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -280,6 +282,7 @@ const OverlayCard: React.FC<{
   if (beat.type === 'adaptive-process-flow') return <AdaptiveProcessFlow beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-meter-shift') return <AdaptiveMeterShift beat={beat} local={local} total={total} />;
   if (beat.type === 'adaptive-duel-compare') return <AdaptiveDuelCompare beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-clip-cutaway') return <AdaptiveClipCutaway beat={beat} local={local} total={total} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

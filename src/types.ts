@@ -45,7 +45,9 @@ export type TalkingHeadThemeId =
   | 'noir-crimson'
   | 'clean-citrus'
   | 'fresh-bounce'
-  | 'arcade-pixel';
+  | 'arcade-pixel'
+  | 'kurzgesagt-cosmos'
+  | 'cartoon-pop';
 
 export type SceneMood = 'neutral' | 'tension' | 'danger' | 'victory';
 
@@ -117,6 +119,7 @@ export interface OverlayBeat {
   surface?: 'paper' | 'white' | 'emerald' | 'dark';
   propSrc?: string;
   bgSrc?: string;
+  clipSrc?: string;
   lottieSrc?: string;
   iconifyIcon?: string;
   leftIcon?: string;
@@ -179,7 +182,8 @@ export interface OverlayBeat {
     | 'adaptive-story-quote'
     | 'adaptive-process-flow'
     | 'adaptive-meter-shift'
-    | 'adaptive-duel-compare';
+    | 'adaptive-duel-compare'
+    | 'adaptive-clip-cutaway';
   title?: string;
   subtitle?: string;
   tag?: string;
