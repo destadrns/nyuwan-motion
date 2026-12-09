@@ -270,24 +270,54 @@ export const EditorialPointer: React.FC<{
           textAlign: goingRight ? 'left' : 'right',
         }}
       >
-        <div style={{ position: 'relative', display: 'inline-block', overflow: 'hidden' }}>
-          <div
-            style={{
-              fontFamily: FONTS.display,
-              fontSize: 80,
-              lineHeight: 0.92,
-              letterSpacing: '0.02em',
-              color: PALETTE.cream,
-              textTransform: 'uppercase',
-              textShadow: '0 8px 26px rgba(0,0,0,0.9)',
-              transform: `translateY(${((1 - textIn) * 105).toFixed(1)}%)`,
-              opacity: Math.min(1, textIn * 1.4),
-            }}
-          >
-            {beat.title}
+        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: goingRight ? 'flex-start' : 'flex-end' }}>
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <div style={{ overflow: 'hidden' }}>
+              <div
+                style={{
+                  fontFamily: FONTS.display,
+                  fontSize: beat.strikeText && !beat.highlightPhrase && (beat.title?.length ?? 0) > 10 ? 64 : 80,
+                  lineHeight: 0.92,
+                  letterSpacing: '0.02em',
+                  color: PALETTE.cream,
+                  textTransform: 'uppercase',
+                  whiteSpace: beat.strikeText && !beat.highlightPhrase ? 'nowrap' : undefined,
+                  textShadow: '0 8px 26px rgba(0,0,0,0.9)',
+                  transform: `translateY(${((1 - textIn) * 105).toFixed(1)}%)`,
+                  opacity: Math.min(1, textIn * 1.4),
+                }}
+              >
+                {beat.title}
+              </div>
+            </div>
+            {beat.strikeText && !beat.highlightPhrase && (
+              <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={320} strokeWidth={8} />
+            )}
           </div>
-          {beat.strikeText && (
-            <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={320} strokeWidth={8} />
+          {beat.highlightPhrase && (
+            <div style={{ position: 'relative', display: 'inline-block', marginTop: 2 }}>
+              <div style={{ overflow: 'hidden' }}>
+                <div
+                  style={{
+                    fontFamily: FONTS.display,
+                    fontSize: (beat.highlightPhrase.length ?? 0) > 10 ? 66 : 84,
+                    lineHeight: 0.92,
+                    letterSpacing: '0.02em',
+                    color: PALETTE.cream,
+                    textTransform: 'uppercase',
+                    whiteSpace: 'nowrap',
+                    textShadow: '0 8px 26px rgba(0,0,0,0.9)',
+                    transform: `translateY(${((1 - textIn) * 105).toFixed(1)}%)`,
+                    opacity: Math.min(1, textIn * 1.4),
+                  }}
+                >
+                  {beat.highlightPhrase}
+                </div>
+              </div>
+              {beat.strikeText && (
+                <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={220} strokeWidth={9} />
+              )}
+            </div>
           )}
         </div>
 

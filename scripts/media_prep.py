@@ -1,5 +1,6 @@
 """Clip Studio Media Engine: PyAV + FFmpeg NVENC + yt-dlp + Norfair face-lock + DeepFilterNet + Demucs + libass + Real-ESRGAN + RIFE."""
 import argparse
+import functools
 import json
 import os
 import shutil
@@ -22,9 +23,19 @@ def run(cmd: list[str], capture: bool = False) -> str:
     return res.stdout if capture else ""
 
 
+@functools.lru_cache(maxsize=1)
 def has_nvenc() -> bool:
-    out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
-    return "h264_nvenc" in out
+    """Probe actual h264_nvenc usability (handles NVIDIA driver/FFmpeg API mismatch cleanly)."""
+    res = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-f", "lavfi", "-i", "color=black:s=256x256:d=0.04",
+            "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    return res.returncode == 0
 
 
 def video_enc_args(cpu: bool = False) -> list[str]:
@@ -82,6 +93,7 @@ def cmd_download(args: argparse.Namespace) -> None:
     fmt = f"bestvideo[height<={args.max_height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={args.max_height}][ext=mp4]/best"
     cmd = [
         sys.executable, "-m", "yt_dlp",
+        *(["--js-runtimes", "node"] if shutil.which("node") else []),
         "-f", fmt,
         "--merge-output-format", "mp4",
         "-o", str(out_dir / "%(id)s.%(ext)s"),
@@ -173,13 +185,14 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         det_h = max(64, int(round(det_w * h / w)))
         detector = cv2.FaceDetectorYN.create(str(yunet_path), "", (det_w, det_h), 0.55, 0.3, 50)
         tracker = Tracker(
-            distance_function="euclidean",
+            distance_function="mean_euclidean",
             distance_threshold=w * 0.2,
             hit_counter_max=max(24, int(fps * 1.8)),
             initialization_delay=0,
             filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
         )
         prev_hist = None
+        prev_gray = None
         last_cx = w / 2.0
         prev_hit = -1
         stride = max(1, args.stride)
@@ -187,30 +200,41 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         for idx, frame in enumerate(inp.decode(vstream)):
             bgr = frame.to_ndarray(format="bgr24")
             small = cv2.resize(bgr, (det_w, det_h))
+            gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
             hist = cv2.calcHist([hsv], [0, 1], None, [16, 16], [0, 180, 0, 256])
             cv2.normalize(hist, hist)
-            if prev_hist is not None and cv2.compareHist(prev_hist, hist, cv2.HISTCMP_CORREL) < 0.55:
-                cut_frames.append(idx)
-                tracker = Tracker(
-                    distance_function="euclidean",
-                    distance_threshold=w * 0.2,
-                    hit_counter_max=max(24, int(fps * 1.8)),
-                    initialization_delay=0,
-                    filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
-                )
+            is_cut = False
+            if prev_hist is not None and prev_gray is not None:
+                hist_corr = cv2.compareHist(prev_hist, hist, cv2.HISTCMP_CORREL)
+                mad = float(np.mean(np.abs(gray.astype(np.float32) - prev_gray.astype(np.float32))))
+                if hist_corr < 0.65 or mad > 24.0:
+                    is_cut = True
+                    cut_frames.append(idx)
+                    prev_hit = -1
+                    tracker = Tracker(
+                        distance_function="mean_euclidean",
+                        distance_threshold=w * 0.2,
+                        hit_counter_max=max(24, int(fps * 1.8)),
+                        initialization_delay=0,
+                        filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
+                    )
             prev_hist = hist
+            prev_gray = gray
 
             dets = []
-            if idx % stride == 0:
+            if idx % stride == 0 or is_cut:
                 _, faces = detector.detect(small)
                 sx = w / det_w
                 sy = h / det_h
                 if faces is not None and len(faces) > 0:
                     best = max(faces, key=lambda f: float(f[2] * f[3]) * float(f[14]))
                     fx, fy, fw, fh = best[0], best[1], best[2], best[3]
-                    dets = [Detection(points=np.array([[(fx + fw / 2) * sx, (fy + fh / 2) * sy]]))]
-                tracked = tracker.update(detections=dets, period=stride)
+                    cx_det = (fx + fw / 2) * sx
+                    dets = [Detection(points=np.array([[cx_det, (fy + fh / 2) * sy]]))]
+                    if is_cut:
+                        last_cx = float(cx_det)
+                tracked = tracker.update(detections=dets, period=1 if is_cut else stride)
             else:
                 tracked = tracker.update(detections=None, period=stride)
 

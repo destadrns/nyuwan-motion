@@ -36,7 +36,7 @@ Use `src/components/MotionPhysics.ts` instead of linear/generic keyframes:
 ## 5. Preferred Cohesive Editorial Components (`src/components/EditorialCinema.tsx`)
 Use these first for documentary, podcast, health, finance, education, and storytelling clips:
 - `editorial-ticker` (minimal top-left chapter note, rising tabular counter, or hairline capacity bar)
-- `editorial-pointer` (refined hairline L-callout in verified open negative space beside speaker)
+- `editorial-pointer` (refined hairline L-callout in verified open negative space beside speaker; use `title` + `highlightPhrase` when `strikeText: true` so the strike cuts dead-center on a single line)
 - `editorial-elevation` (Vox/Strava topographic elevation profile + hero odometer + boiling ink loop)
 - `editorial-paper-quote` (refined archival paper card with homogenized ink line-art + golden marker sweep)
 - `editorial-rack-dial` (seamless live rack-focus bokeh over 60fps speaker + calibrated semicircular medical dial)

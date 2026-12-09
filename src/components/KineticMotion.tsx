@@ -358,24 +358,50 @@ export const KineticCalloutScene: React.FC<{
           </MaskedLine>
         )}
 
-        <div style={{ position: 'relative', display: 'inline-block' }}>
-          <MaskedLine local={local} delay={7} duration={11}>
-            <div
-              style={{
-                fontFamily: FONTS.display,
-                fontSize: 82,
-                lineHeight: 0.92,
-                letterSpacing: '0.02em',
-                color: '#FFFFFF',
-                textShadow: '0 8px 28px rgba(0,0,0,0.92)',
-                textTransform: 'uppercase',
-              }}
-            >
-              {beat.title}
+        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: goingRight ? 'flex-start' : 'flex-end' }}>
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <MaskedLine local={local} delay={7} duration={11}>
+              <div
+                style={{
+                  fontFamily: FONTS.display,
+                  fontSize: beat.strikeText && !beat.highlightPhrase && (beat.title?.length ?? 0) > 10 ? 64 : 82,
+                  lineHeight: 0.92,
+                  letterSpacing: '0.02em',
+                  color: '#FFFFFF',
+                  textShadow: '0 8px 28px rgba(0,0,0,0.92)',
+                  textTransform: 'uppercase',
+                  whiteSpace: beat.strikeText && !beat.highlightPhrase ? 'nowrap' : undefined,
+                }}
+              >
+                {beat.title}
+              </div>
+            </MaskedLine>
+            {beat.strikeText && !beat.highlightPhrase && (
+              <HandDrawnMarker kind="strike" color="#EF4444" local={local} delay={16} width={340} strokeWidth={9} />
+            )}
+          </div>
+          {beat.highlightPhrase && (
+            <div style={{ position: 'relative', display: 'inline-block', marginTop: 2 }}>
+              <MaskedLine local={local} delay={9} duration={11}>
+                <div
+                  style={{
+                    fontFamily: FONTS.display,
+                    fontSize: beat.highlightPhrase.length > 10 ? 66 : 84,
+                    lineHeight: 0.92,
+                    letterSpacing: '0.02em',
+                    color: '#FFFFFF',
+                    textShadow: '0 8px 28px rgba(0,0,0,0.92)',
+                    textTransform: 'uppercase',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {beat.highlightPhrase}
+                </div>
+              </MaskedLine>
+              {beat.strikeText && (
+                <HandDrawnMarker kind="strike" color="#EF4444" local={local} delay={16} width={240} strokeWidth={9} />
+              )}
             </div>
-          </MaskedLine>
-          {beat.strikeText && (
-            <HandDrawnMarker kind="strike" color="#EF4444" local={local} delay={16} width={340} strokeWidth={9} />
           )}
         </div>
 
