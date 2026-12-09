@@ -53,7 +53,13 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
    python scripts/media_prep.py download "<url>" raw --max-height 1080
    python scripts/media_prep.py probe "raw/<id>.mp4"
    ```
-2. **Scan transkrip cepat:** Ambil subtitle/chapter YouTube dulu (`yt-dlp --js-runtimes node --write-auto-subs --sub-lang id --sub-format vtt --skip-download`). Jika tidak ada subtitle YouTube, ekstrak WAV 16kHz dan scan pakai `faster-whisper` (`vad_filter=True`).
+2. **Scan transkrip cepat (hemat bandwidth untuk video panjang / livestream `> 20 menit`):**
+   - Jalankan `python scripts/media_prep.py scan "<URL>" raw` dulu (tanpa download video! ~5 detik: ambil durasi, chapters, `heatmapPeaks` *Most Replayed*, & auto-subtitle `.vtt`).
+   - Jika video `> 20 menit`, **JANGAN download video full**:
+     - Jika ada auto-sub / heatmap → scan langsung & tawarkan kandidat di langkah 3.
+     - Jika URL punya `&t=...` atau user sebut menit incaran → langsung download segmen incaran dengan `python scripts/media_prep.py download "<URL>" raw --section "HH:MM:SS-HH:MM:SS" --name "<slug>"`.
+     - Setelah user pilih klip di Tahap 2, download HD **hanya potongan terpilih** pakai `--section` (buffer ±5 detik).
+   - Jika tidak ada subtitle YouTube & user ingin scan penuh, fallback download audio-only ringan (`m4a`) lalu `faster-whisper` (`vad_filter=True`).
 3. **Tawarkan daftar kandidat momen bernomor** (jumlah kandidat = minimal `jumlah clip diminta + 2`, maksimal 10). Setiap kandidat wajib memuat:
    - **Judul singkat** (5–8 kata, bikin penasaran).
    - **Timestamp & estimasi durasi** (contoh: `00:06:57–00:08:10 · 72s`).

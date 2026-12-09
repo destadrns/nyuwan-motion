@@ -87,16 +87,62 @@ def cmd_probe(args: argparse.Namespace) -> None:
     }, indent=2))
 
 
+def cmd_scan(args: argparse.Namespace) -> None:
+    """Zero-video-download fast scan for long videos/livestreams: metadata, heatmap peaks, chapters, & subtitles."""
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        sys.executable, "-m", "yt_dlp",
+        *(["--js-runtimes", "node"] if shutil.which("node") else []),
+        "--skip-download",
+        "--write-sub", "--write-auto-sub",
+        "--sub-langs", args.sub_langs,
+        "--sub-format", "vtt",
+        "--dump-single-json",
+        "-o", str(out_dir / "%(id)s.%(ext)s"),
+        args.url,
+    ]
+    raw_json = run(cmd, capture=True)
+    info = json.loads(raw_json)
+    vid = info.get("id", "video")
+    heatmap = info.get("heatmap") or []
+    peaks: list[dict] = []
+    for item in sorted(heatmap, key=lambda x: x.get("value", 0), reverse=True):
+        st = float(item.get("start_time", 0))
+        if all(abs(st - p["startSec"]) >= 60 for p in peaks):
+            peaks.append({
+                "startSec": round(st, 1),
+                "endSec": round(float(item.get("end_time", st)), 1),
+                "score": round(float(item.get("value", 0)), 3),
+            })
+        if len(peaks) >= 8:
+            break
+    subs = sorted(str(p) for p in out_dir.glob(f"{vid}*.vtt"))
+    summary = {
+        "id": vid,
+        "title": info.get("title"),
+        "durationSec": info.get("duration"),
+        "chapters": info.get("chapters") or [],
+        "heatmapPeaks": peaks,
+        "subtitles": subs,
+    }
+    scan_path = out_dir / f"{vid}.scan.json"
+    scan_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+
+
 def cmd_download(args: argparse.Namespace) -> None:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     fmt = f"bestvideo[height<={args.max_height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={args.max_height}][ext=mp4]/best"
+    out_tpl = str(out_dir / (f"{args.name}.%(ext)s" if args.name else "%(id)s.%(ext)s"))
     cmd = [
         sys.executable, "-m", "yt_dlp",
         *(["--js-runtimes", "node"] if shutil.which("node") else []),
         "-f", fmt,
         "--merge-output-format", "mp4",
-        "-o", str(out_dir / "%(id)s.%(ext)s"),
+        *(["--download-sections", f"*{args.section}"] if args.section else []),
+        "-o", out_tpl,
         args.url,
     ]
     run(cmd)
@@ -483,10 +529,18 @@ def main() -> None:
     p_probe.add_argument("input")
     p_probe.set_defaults(func=cmd_probe)
 
+    p_scan = sub.add_parser("scan")
+    p_scan.add_argument("url")
+    p_scan.add_argument("output_dir", nargs="?", default="raw")
+    p_scan.add_argument("--sub-langs", default="id,id-orig,en,en-orig")
+    p_scan.set_defaults(func=cmd_scan)
+
     p_dl = sub.add_parser("download")
     p_dl.add_argument("url")
     p_dl.add_argument("output_dir", nargs="?", default="raw")
     p_dl.add_argument("--max-height", type=int, default=1080)
+    p_dl.add_argument("--section", default=None, help="Download only a time range, e.g. 01:40:20-01:41:30")
+    p_dl.add_argument("--name", default=None, help="Custom output basename without extension")
     p_dl.set_defaults(func=cmd_download)
 
     p_clip = sub.add_parser("clip")
