@@ -18,7 +18,7 @@ Output: video vertikal `1080×1920`, `60fps`, audio `-14 LUFS` stereo (DeepFilte
 
 ## Aturan Utama
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
-- **Pacing Motion Merata (Aturan 8–12 Detik):** Dilarang menumpuk motion graphics hanya di akhir video atau membiarkan talking-head polos >12 detik tanpa beat visual. Untuk klip `45–70 detik`, wajib sebar **minimal 4–5 beat visual berbeda** di sepanjang timeline: **Hook (`2–9s`) → Mid-Early (`14–24s`, mekanisme/data/kutipan) → Mid-Late (`30–42s`, contoh/perbandingan/ilustrasi) → Finale (`8–10s` terakhir, kesimpulan/payoff)**, diselingi `cameraBeats` & SFX.
+- **Motion Hidup & Organik (Sesuai Konteks Video):** Tidak perlu dipaksa harus di awal, tengah, atau akhir secara kaku—masukkan motion graphics di **setiap momen yang memang pas secara cerita** (saat pembicara menyebut angka/data, mitos vs fakta, kutipan kuat, mekanisme, peringatan, contoh kontras, atau daftar poin) agar klip terasa hidup secara alami dan tidak dibiarkan polos terlalu lama padahal ada hal menarik yang bisa divisualisasikan.
 - **Anti-Slop Visual:** Dilarang tempel slide statis `.jpg` atau kotak gelap generik berulang. Gunakan `LivingMotionWorlds`, `EditorialCinema`, `KineticMotion`, atau komponen data-driven (`timeline-journey`, `verdict-scale`, `growth-chart`, `stat-slam`, `notif-stack`, `progress-card`) yang 100% sesuai topik (jangan pakai komponen berlabel hardcoded yang tidak relevan).
 - **Anti-Tabrak Kepala & Coretan Presisi:** Ukur bounding box wajah pakai YuNet sebelum menaruh callout. Set `"behindHead": []` dan `"foregroundWindows": []` saat tidak dipakai agar `defaultProps` tidak bocor. Untuk `editorial-pointer` / `kinetic-callout` dengan `strikeText: true`, pisahkan `title` + `highlightPhrase` agar coretan merah tepat memotong tengah kata yang dicoret.
 - **Jangan Taruh VOD Mentah di `public/`:** Simpan download mentah hanya di `raw/`. Hanya klip siap pakai (`public/media/<slug>.mp4`) yang masuk `public/`.
@@ -87,11 +87,11 @@ python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words
 ### 3.2 Ukur Face Bounds & Susun `projects/<slug>/project.json`
 - Ukur posisi wajah `x..y` di beberapa timestamp pakai YuNet agar callout selalu masuk ruang negatif terbuka.
 - Proofread seluruh caption dari `words.json` (perbaiki istilah/typo Whisper, pertahankan timestamp exact).
-- Susun beat visual **merata sepanjang video** di `project.json` (maksimal jeda polos `10–12 detik`, bukan numpuk di akhir!):
-  - **Beat 1 — Hook (`2–9s`):** `editorial-pointer` / `kinetic-callout` (`title` + `highlightPhrase` saat `strikeText: true`) + `punch-in`.
-  - **Beat 2 — Mid-Early (`14–24s`):** Cutaway/visualisasi mekanisme atau data (`stat-slam`, `editorial-rack-dial`, `world-*`, `progress-card`, `ecg-ribbon`, `notif-stack`) dengan `whip-blur` lead-in.
-  - **Beat 3 — Mid-Late (`30–42s`):** Contoh, kutipan, atau perbandingan (`world-warm-tea`, `editorial-paper-quote`, `verdict-scale`, `growth-chart`, `floating-stamp`, `prop-float`).
-  - **Beat 4 — Finale (`8–10s` terakhir):** Payoff/kesimpulan (`timeline-journey`, `verdict-scale`, `editorial-victory-chrono`) + `cameraBeats` & 8–12 SFX.
+- Susun beat visual di `project.json` mengikuti **aliran cerita video** (bukan slot waktu kaku, dan jangan numpuk di satu titik saja):
+  - **Saat ada klaim/mitos yang dibantah:** `editorial-pointer` / `kinetic-callout` (`title` + `highlightPhrase` untuk `strikeText: true`) + `punch-in`.
+  - **Saat pembicara menyebut angka, mekanisme, atau gejala:** `stat-slam`, `editorial-rack-dial`, `world-*`, `progress-card`, `ecg-ribbon`, atau `notif-stack`.
+  - **Saat ada kutipan kuat atau perbandingan:** `world-warm-tea`, `editorial-paper-quote`, `verdict-scale`, `growth-chart`, `floating-stamp`, atau `prop-float`.
+  - **Saat ada poin berurutan / kesimpulan:** `timeline-journey` atau `editorial-victory-chrono`, dipadukan `cameraBeats` & SFX seperlunya agar ritme klip terasa hidup.
 
 ### 3.3 Konfirmasi Rencana (Singkat)
 Tampilkan ringkasan 1 blok per clip (tema, durasi, daftar beat visual + timing) lalu tanyakan:
