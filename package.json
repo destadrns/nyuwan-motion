@@ -1,0 +1,36 @@
+{
+  "name": "nyuwanlex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nyuwanlex: Local 9:16 AI short-form video clipping & living motion-graphics studio for YouTube Shorts, TikTok, and Facebook Reels",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:talking": "remotion render src/index.ts TalkingHead output/demo-talking-head.mp4 --props=projects/demo/talking-head.json",
+    "render:explainer": "remotion render src/index.ts FacelessExplainer output/demo-faceless-explainer.mp4 --props=projects/demo/faceless-explainer.json",
+    "render:lyric": "remotion render src/index.ts CodeLyric output/demo-code-lyric.mp4 --props=projects/demo/code-lyric.json",
+    "typecheck": "tsc --noEmit",
+    "sfx": "python scripts/generate_sfx.py",
+    "setup:bins": "python scripts/setup_bins.py",
+    "verify": "python scripts/verify_stack.py"
+  },
+  "dependencies": {
+    "@iconify/react": "^6.0.5",
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/lottie": "4.0.549",
+    "@remotion/motion-blur": "4.0.549",
+    "@remotion/noise": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "lottie-web": "^5.13.0",
+    "lucide-react": "^1.89.0",
+    "mediabunny": "^1.66.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.549",
+    "roughjs": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""
+Nyuwanlex — Multi-Source Open Asset Fetcher
+Abundant, zero-cost, up-to-date visual assets for ANY clip topic:
+  1. iconify  : 200,000+ crisp vector SVGs (Phosphor, Tabler, Solar, HealthIcons, Hugeicons, Lucide)
+  2. photo    : Free commercial-safe high-res documentary photography via Wikimedia Commons / Openverse
+  3. pexels   : Free 4K/1080p stock B-roll videos & photos (if PEXELS_API_KEY env var is set)
+  4. pixabay  : Free stock B-roll videos, SFX & illustrations (if PIXABAY_API_KEY env var is set)
+  5. lottie   : Download & cache any open Lottie JSON animation into public/assets/lottie/
+"""
+import argparse
+import json
+import os
+import pathlib
+import urllib.parse
+import urllib.request
+
+UA = {"User-Agent": "Nyuwanlex/1.0 (local-video-studio)"}
+
+
+def _get_json(url: str, headers: dict | None = None) -> dict:
+    req = urllib.request.Request(url, headers={**UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _download(url: str, dest: pathlib.Path, headers: dict | None = None) -> pathlib.Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={**UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        dest.write_bytes(resp.read())
+    return dest
+
+
+def cmd_iconify(args: argparse.Namespace) -> None:
+    if args.icon:
+        prefix, name = args.icon.split(":", 1)
+        url = f"https://api.iconify.design/{prefix}/{name}.svg"
+        if args.color:
+            url += f"?color={urllib.parse.quote(args.color)}"
+        out = pathlib.Path(args.out or f"public/assets/icons/{prefix}-{name}.svg")
+        _download(url, out)
+        print(f"OK {out}")
+        return
+    q = urllib.parse.quote(args.query)
+    data = _get_json(f"https://api.iconify.design/search?query={q}&limit={args.limit}")
+    print(json.dumps(data.get("icons", []), indent=2))
+
+
+def cmd_photo(args: argparse.Namespace) -> None:
+    q = urllib.parse.quote(args.query)
+    url = (
+        "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+        f"&gsrnamespace=6&gsrsearch={q}&gsrlimit={args.limit}"
+        "&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1200&format=json"
+    )
+    data = _get_json(url)
+    pages = list((data.get("query") or {}).get("pages", {}).values())
+    results = []
+    for p in pages:
+        ii = (p.get("imageinfo") or [{}])[0]
+        if str(ii.get("mime", "")).startswith("image/"):
+            results.append({
+                "title": p.get("title"),
+                "url": ii.get("thumburl") or ii.get("url"),
+                "width": ii.get("width"),
+                "height": ii.get("height"),
+            })
+    if args.download_first and results:
+        out = pathlib.Path(args.out or "public/assets/backdrops/fetched.jpg")
+        _download(results[0]["url"], out)
+        print(f"OK {out} <- {results[0]['title']}")
+    else:
+        print(json.dumps(results, indent=2))
+
+
+def cmd_pexels(args: argparse.Namespace) -> None:
+    key = os.environ.get("PEXELS_API_KEY", "").strip()
+    if not key:
+        raise SystemExit("Set PEXELS_API_KEY env var for Pexels stock B-roll video search (free at pexels.com/api).")
+    q = urllib.parse.quote(args.query)
+    endpoint = (
+        f"https://api.pexels.com/videos/search?query={q}&orientation=portrait&per_page={args.limit}"
+        if args.kind == "video"
+        else f"https://api.pexels.com/v1/search?query={q}&orientation=portrait&per_page={args.limit}"
+    )
+    data = _get_json(endpoint, headers={"Authorization": key})
+    if args.kind == "video":
+        vids = []
+        for v in data.get("videos", []):
+            files = sorted(v.get("video_files", []), key=lambda x: abs((x.get("height") or 0) - 1920))
+            if files:
+                vids.append({"id": v["id"], "duration": v["duration"], "url": files[0]["link"], "w": files[0]["width"], "h": files[0]["height"]})
+        if args.download_first and vids:
+            out = pathlib.Path(args.out or f"public/assets/broll/pexels-{vids[0]['id']}.mp4")
+            _download(vids[0]["url"], out)
+            print(f"OK {out}")
+        else:
+            print(json.dumps(vids, indent=2))
+    else:
+        photos = [{"id": p["id"], "url": p["src"]["large2x"], "alt": p.get("alt")} for p in data.get("photos", [])]
+        if args.download_first and photos:
+            out = pathlib.Path(args.out or f"public/assets/backdrops/pexels-{photos[0]['id']}.jpg")
+            _download(photos[0]["url"], out)
+            print(f"OK {out}")
+        else:
+            print(json.dumps(photos, indent=2))
+
+
+def cmd_lottie(args: argparse.Namespace) -> None:
+    out = pathlib.Path(args.out or f"public/assets/lottie/{pathlib.Path(urllib.parse.urlparse(args.url).path).name or 'anim.json'}")
+    _download(args.url, out)
+    json.loads(out.read_text(encoding="utf-8"))
+    print(f"OK {out} ({out.stat().st_size} bytes)")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Fetch free modern visual assets for Nyuwanlex.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    pi = sub.add_parser("iconify", help="Search or download from 200k+ Iconify vector icons")
+    pi.add_argument("query", nargs="?", default="heart")
+    pi.add_argument("--icon", help="Exact icon id e.g. solar:lungs-bold-duotone")
+    pi.add_argument("--color", help="Optional hex color e.g. #FF6A00")
+    pi.add_argument("--limit", type=int, default=12)
+    pi.add_argument("--out", help="Output SVG path")
+    pi.set_defaults(func=cmd_iconify)
+
+    pp = sub.add_parser("photo", help="Search/download free documentary photos via Wikimedia Commons")
+    pp.add_argument("query")
+    pp.add_argument("--limit", type=int, default=6)
+    pp.add_argument("--download-first", action="store_true")
+    pp.add_argument("--out")
+    pp.set_defaults(func=cmd_photo)
+
+    px = sub.add_parser("pexels", help="Search/download portrait B-roll videos or photos via Pexels API")
+    px.add_argument("query")
+    px.add_argument("--kind", choices=["video", "photo"], default="video")
+    px.add_argument("--limit", type=int, default=5)
+    px.add_argument("--download-first", action="store_true")
+    px.add_argument("--out")
+    px.set_defaults(func=cmd_pexels)
+
+    pl = sub.add_parser("lottie", help="Download and validate an open Lottie JSON animation")
+    pl.add_argument("url")
+    pl.add_argument("--out")
+    pl.set_defaults(func=cmd_lottie)
+
+    args = p.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

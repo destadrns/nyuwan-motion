@@ -1,0 +1,124 @@
+# Nyuwanlex: Palettes, Emotional Moods, Assets & Schemas
+
+## 1. Universal 9:16 Safe Zones (`1080x1920`)
+
+| Zone | Pixel Coordinates | Rule |
+| :--- | :--- | :--- |
+| Top Danger Zone | `y: 0..170` | Covered by status bar & platform tabs. |
+| Top HUD / Equalizer | `y: 195..290` | Clean space for `voice-wave` or `hud-tag`. |
+| Behind-Head Hero | `y: 185..540` | Align opposite the speaker (`align: "right"` if speaker is on left) so zero letters are chopped. |
+| Floating Visual Stage | `y: 720..1240` | Below speaker chin, above captions. Ideal for `ecg-collapse`, `broken-habit`, `notif-stack`, `progress-card`. |
+| Full-Stage Visuals | `y: 205..1540`, `left: 72`, `right: 148` | Clears right action button rail (`x > 910`). |
+| Caption Zone | `y: 1310..1530`, `left: 72`, `right: 128` | Elastic word-by-word captions above bottom description bar. |
+| Right Button Rail | `x: 910..1080`, `y: 820..1560` | TikTok/Shorts/Reels Like/Comment/Share buttons. Never put key numbers here. |
+| Bottom Danger Zone | `y: 1560..1920` | Covered by handle, caption text, audio ticker. |
+
+---
+
+## 2. 8 Broadcast Color Palettes (`TalkingHead`)
+
+Choose intentionally based on story & creator lighting (do NOT default to `noir-crimson`):
+
+| Theme ID | Visual World / Inspiration | Best Fit | Palette Summary |
+| :--- | :--- | :--- | :--- |
+| `swiss-amber` | High-authority documentary cinema | Health, podcasts, real stories, finance | `#0D1016` slate, `#F7F3EA` ivory, `#F59E0B` amber, `#EF4444` danger, `#10B981` victory |
+| `editorial-ivory` | Vox / Johnny Harris warm archival magazine | Education, explainers, journalism, essays | `#F4EFE6` warm paper, `#141413` ink, `#D9381E` vermilion, `#EAB308` marker |
+| `cobalt-studio` | Modern sports / podcast broadcast | Sports, podcast clips, creator commentary | `#081121` studio cobalt, `#F8FAFC` ice, `#FBBF24` gold, `#38BDF8` telemetry cyan |
+| `monochrome-ink` | Dan Koe minimalist luxury editorial | Philosophy, mindset, solo founder thoughts | `#09090B` obsidian, `#F5F5F4` bone white, `#EAB308` surgical highlighter |
+| `noir-crimson` | High-contrast dark cinema | Intense confession, crime, dramatic hooks | `#070507` noir, `#F43F5E` crimson bloom, `#F5C56B` champagne gold |
+| `clean-citrus` | Apple Keynote bright UI | Tech reviews, app tutorials, SaaS | `#F8F9FB` white, `#111318` dark cards, `#FF6A00` citrus orange |
+| `fresh-bounce` | Upbeat rounded bento cards | Self-improvement, advice, quick tips | `#0B1604` olive, `#A3E635` lime pills, `#FFFFFF` bento cards |
+| `arcade-pixel` | Retro 8-bit game HUD | Gaming, indie dev, tech trivia | `#0B1026` twilight grid, `#22D3EE` cyan, `#FBBF24` gold, `#FB7185` coral |
+
+### Emotional Mood Arc (`mood?: "neutral" | "tension" | "danger" | "victory"`)
+Attach `mood` to individual `overlays`, `behindHead`, and `captions` so color evolves with the story:
+- `neutral`: Theme base color (setup/authority)
+- `tension`: Warm amber `#F59E0B` (rising stakes)
+- `danger`: Surgical red `#EF4444` (climax/warning/crisis)
+- `victory`: Champagne gold `#F5C56B` + emerald `#10B981` (resolution/breakthrough)
+
+---
+
+## 3. 44 Reusable Visual Storytelling Assets (`OverlayBeat.type`)
+
+### Tier 0A: Living Animated Story Worlds + Liquid Color-Sweep Bridges (`src/components/LivingMotionWorlds.tsx`, Primary Recommended!)
+Zero static `.jpg` wallpaper pasting! Rich, vibrant Kurzgesagt × Ordinary Folk × Vox animated story worlds where every background, character, liquid, scanner, and ribbon moves organically inside `GOLDEN_SAFE` (`y: 250..1390`), bridged by dual-ribbon angled `ColorSweepStage` + `<CameraMotionBlur>`:
+- **`world-cycling-collapse`**: Indigo-coral-gold sunset parallax mountains, moving road dashes, spinning-spoke animated cyclist pumping pedals -> shockwave collapse at peak `toNum`.
+- **`world-warm-tea`**: Cozy honey-amber sunlit window rays, falling rain streaks, living illustrated steaming tea cup with rippling liquid surface + sweeping golden marker quote.
+- **`world-oxygen-drain`**: Royal-cobalt to coral glass lungs vessel with sloshing animated wave liquid visibly draining `fromNum -> toNum` + rising oxygen bubbles.
+- **`world-xray-scanner`**: Luminous vertical scanner bar physically sweeping across breathing anatomical lungs, transforming electric-cyan clean ribs (`X-RAY: BERSIH`) in real time into pulsing thermal orange-crimson airways (`SPIROMETRI: RUSAK`).
+- **`world-marathon-tape`**: Radiant emerald-gold sunrise + parallax skyline + sprinting vector runner physically breaking through a snapping finish tape with fluttering ribbons & celebration sparks as `targetTime` locks in.
+
+### Tier 0B: Unified Vox × Johnny Harris Editorial Overlays (`src/components/EditorialCinema.tsx`)
+Zero photobashed sticker clutter, 100% Golden Safe Canvas (`y: 250..1390`, `x: 88..920`), cohesive warm documentary palette + shared 12fps analog film grain + `MotionPhysics.ts` 12-principles easing (`anticipateIn`, `staggeredReveal`, `MOTION_CURVES.dramaticS/expoOut/overshoot`):
+- `editorial-ticker`, `editorial-pointer`, `editorial-elevation`, `editorial-paper-quote`, `editorial-rack-dial`, `editorial-xray-film`, `editorial-habit-break`, `editorial-victory-chrono` (see [motion-direction-masterclass.md](./motion-direction-masterclass.md) for composition, squint-test, and homogenization rules).
+
+### Tier 1: Adaptive Full-Bleed Cinema & Multi-Plane Parallax (`src/components/CinematicScenes.tsx`, Alternative 3D Prop Cutaway Set)
+All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero frozen frames), `@remotion/motion-blur` optical shutter bursts (`FastShutterBlur`), drifting atmospheric dust/bokeh, and auto-suppress bottom captions:
+- **`cinema-road-story`**: Full-bleed photographic backdrop (`bgSrc`) + sweeping translucent kinetic watermark + glowing GPS elevation path + leaning 3D cutout prop (`propSrc`) with micro rumble + impact shake + giant rolling odometer + boiling hand-drawn red circle.
+- **`cinema-torn-quote`**: Full-bleed atmospheric backdrop (`bgSrc`) + tactile deckled jagged torn-paper editorial clipping sweeping smoothly over the scene + Playfair italic quote with animated marker brush + grounded foreground 3D prop (`propSrc`) with animated rising steam/glow.
+- **`cinema-rack-gauge`**: Seamless optical **rack-focus blur** (`backdropFilter: blur(0 -> 15px -> 0)`) directly over the LIVE moving speaker video (zero jarring white cut!) + Iconify 200k+ icon (`iconifyIcon`) + glowing open-air radial gauge + boiling hand-drawn red circle.
+- **`cinema-radiology-verdict`**: Full-bleed moody studio/radiology lightbox backdrop (`bgSrc`) + breathing translucent 3D cutout (`propSrc`) with volumetric scan laser + animated pointer cursor slashing the myth (`leftTitle`) in red marker and activating the real diagnosis (`rightTitle`).
+- **`cinema-victory-track`**: Full-bleed triumphant backdrop (`bgSrc`) pushing continuously forward + lip-synced close-up speaker PiP inset + real 3D cutout (`propSrc`) inside glowing radial chronometer arc + giant rolling `targetTime` + bouncy lime victory stamp.
+
+### Tier 2: Cardless Live-Speaker Overlays (`src/components/KineticMotion.tsx`)
+- **`kinetic-callout`**: Borderless L-shaped animated leader line + pulsing node + masked typography + hand-drawn underline or red `strikeText` slash anchored in verified open negative space beside the speaker (`anchorX`, `anchorY`, `targetX`, `targetY`). Zero card box, zero head collision.
+- **`prop-float`**: Real transparent 3D/editorial PNG cutout (`propSrc`) floating cleanly over live video with realistic drop-shadow (`position`, `tilt`). Set `snapProp: true` to physically snap horizontal objects (e.g., `cigarette-3d.png`) into two rotating halves mid-air with impact sparks and emerald pill stamp.
+- **`ecg-ribbon`**: Borderless edge-to-edge glowing crimson ECG waveform floating transparently at `y: 900..1170` (safely above captions) with live BPM surge and flatline drop.
+- **`pixel-stamina`**: Borderless floating 8-bit pixel heart stamina HUD (`heartsTotal`, `heartsRemaining`) inspired by retro arcade overlays.
+- **`keynote-prop-stage` / `cursor-verdict` / `victory-pip-stage`**: High-key editorial variants (use ONLY when the clip's topic specifically calls for a bright graphic magazine or Apple-tech aesthetic; prefer Tier-1 photographic/rack-focus scenes for documentary & podcast clips).
+
+### Built-In Permanent Asset Libraries (`<NYUWANLEX_ROOT>/public/assets/`)
+- **3D Cutout Props (`props/`):** `road-bike.png`, `lungs-3d.png`, `cigarette-3d.png`, `stopwatch-3d.png`, `teacup-3d.png`, `stethoscope-3d.png` (+ unlimited new props via `scripts/make_prop.py`).
+- **9:16 Cinema Backdrops (`backdrops/`):** `cycling-dawn.jpg`, `warm-window.jpg`, `radiology-room.jpg`, `marathon-sunrise.jpg` (+ unlimited topic-specific backdrops via `scripts/fetch_assets.py photo|pexels` or `image-generator`).
+- **Open Modern Packages:** `@remotion/motion-blur`, `@remotion/noise`, `@remotion/transitions`, `@remotion/lottie` + `lottie-web`, `@iconify/react` (200,000+ icons), `roughjs`.
+
+### Additional Classic & Telemetry Assets (`VisualScenes.tsx` & `AssetLibrary.tsx`)
+- **Telemetry & Medical:** `ecg-collapse`, `xray-vs-spiro`, `broken-habit`.
+- **Editorial & Documentary:** `quote-highlight`, `verdict-scale`, `timeline-journey`, `growth-chart`.
+- **Numbers & Milestones:** `stat-slam`, `stopwatch-victory`.
+- **Live Speaker Micro-Overlays:** `voice-wave` (borderless equalizer), `notif-stack`, `floating-stamp`, `hud-tag`, `progress-card`, `ios-toggle`, `health-bar`, `toast`, `bento-compare`, `cutaway-card`.
+
+### Icons (`OverlayBeat.icon`)
+`heart`, `activity`, `alert`, `stethoscope`, `bike`, `no-smoke`, `flame`, `timer`, `trophy`, `shield`, `scan`, `zap`, `coffee`, `trending`, `quote`, `bell`, `check`, `x`.
+
+### Camera Choreography (`cameraBeats`)
+- `punch-in`: Silky S-curve cubic ease-in-out zoom (`intensity: 0.5..1.1`)
+- `impact-shake`: Damped micro camera impact shake
+- `zoom-out`: Smooth cubic pull-back
+- `whip-blur`: Directional horizontal speed-blur flash across transitions
+- `slow-drift`: Gentle horizontal cinematic pan
+
+### 13 Procedural SFX Cues (`public/sfx/*.wav`)
+`whoosh`, `pop`, `click`, `tick`, `thud`, `slam`, `riser`, `heartbeat`, `flatline`, `chime`, `glitch`, `sparkle`, `keystroke`.
+
+---
+
+## 4. Compact `TalkingHead` Project JSON Example
+
+```json
+{
+  "theme": "swiss-amber",
+  "durationSec": 45.0,
+  "fps": 60,
+  "videoSrc": "media/clip.mp4",
+  "foregroundWindows": [{ "src": "media/clip-fg.webm", "startSec": 5.2, "endSec": 8.8 }],
+  "cameraPush": true,
+  "showSafeZones": false,
+  "cameraBeats": [
+    { "startSec": 5.2, "endSec": 8.7, "mode": "punch-in", "intensity": 0.75 },
+    { "startSec": 9.0, "endSec": 9.5, "mode": "impact-shake", "intensity": 0.9 }
+  ],
+  "behindHead": [
+    { "startSec": 5.4, "endSec": 8.5, "text": "DOKTER AROGAN", "lines": ["DOKTER", "AROGAN"], "align": "right", "y": 215, "fontSize": 176, "mood": "tension" }
+  ],
+  "overlays": [
+    { "startSec": 0.0, "endSec": 5.0, "type": "voice-wave", "tag": "LIVE PODCAST" },
+    { "startSec": 16.5, "endSec": 21.0, "type": "ecg-collapse", "mood": "danger", "peakBpm": 220, "flatlineAtFrac": 0.48, "floating": true }
+  ],
+  "captions": [
+    { "startSec": 5.6, "endSec": 7.2, "setup": "Aku dokter tapi", "highlight": "AROGAN,", "mood": "tension" }
+  ],
+  "sfx": [{ "sec": 5.4, "kind": "riser", "volume": 0.55 }, { "sec": 16.6, "kind": "heartbeat", "volume": 0.7 }]
+}
+```

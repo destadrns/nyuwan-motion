@@ -1,0 +1,58 @@
+{
+  "preset": "obsidian-lavender",
+  "durationSec": 12,
+  "fps": 60,
+  "showSafeZones": false,
+  "scenes": [
+    {
+      "startSec": 0.0,
+      "endSec": 2.8,
+      "layout": "hook",
+      "eyebrow": "SHORT-FORM ENGINE",
+      "headline": "Kenapa Konten Polos Sering Di-Skip?",
+      "badge": "3 DETIK PERTAMA = PENENTU",
+      "caption": "Penonton mutusin scroll atau lanjut dalam 2 detik."
+    },
+    {
+      "startSec": 2.8,
+      "endSec": 5.8,
+      "layout": "grid-problem",
+      "eyebrow": "MASALAH UMUM",
+      "headline": "4 Kesalahan Clip Manual",
+      "cards": [
+        { "tag": "01", "title": "Teks Ketutup UI", "detail": "Kena tombol TikTok & Reels", "status": "error" },
+        { "tag": "02", "title": "Visual Statis", "detail": "Diam lebih dari 3 detik", "status": "error" },
+        { "tag": "03", "title": "Audio Pelan", "detail": "Tidak di -14 LUFS", "status": "error" },
+        { "tag": "04", "title": "Edit Lama", "detail": "Berjam-jam per video", "status": "error" }
+      ],
+      "badge": "SEMUA BISA OTOMATIS",
+      "caption": "Render lewat kode bikin kualitas konsisten."
+    },
+    {
+      "startSec": 5.8,
+      "endSec": 9.0,
+      "layout": "node-diagram",
+      "eyebrow": "1 PIPELINE",
+      "headline": "Sekali Render, Siap 3 Platform",
+      "centerNode": "CLIP STUDIO 9:16",
+      "nodes": ["YT Shorts", "TikTok", "FB Reels", "Safe Zone"],
+      "badge": "1080x1920 · 60 FPS · -14 LUFS",
+      "caption": "Teks & kartu otomatis jaga jarak dari tombol UI."
+    },
+    {
+      "startSec": 9.0,
+      "endSec": 12.0,
+      "layout": "outro-cta",
+      "eyebrow": "SIAP UPLOAD",
+      "headline": "Bangun Gaya Brand Kamu Sendiri",
+      "centerNode": "GASPOL.",
+      "cta": "SIMPAN · MULAI CLIP PERTAMA"
+    }
+  ],
+  "sfx": [
+    { "sec": 0.1, "kind": "whoosh" },
+    { "sec": 2.8, "kind": "pop" },
+    { "sec": 5.8, "kind": "click" },
+    { "sec": 9.0, "kind": "chime" }
+  ]
+}

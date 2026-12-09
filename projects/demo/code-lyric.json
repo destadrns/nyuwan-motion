@@ -1,0 +1,47 @@
+{
+  "theme": "midnight-rose",
+  "language": "rust",
+  "fileName": "december.rs",
+  "folderPath": "src",
+  "branch": "main*",
+  "watermark": "@clip-studio",
+  "durationSec": 10,
+  "fps": 60,
+  "showSafeZones": false,
+  "lines": [
+    { "startSec": 0.2, "endSec": 1.6, "code": "async fn midnight(heart: Heart) {" },
+    {
+      "startSec": 1.8,
+      "endSec": 3.8,
+      "code": "  pain.is_never(\"permanent\");",
+      "diagnostic": { "text": "✓ not permanent", "tone": "ok" }
+    },
+    {
+      "startSec": 4.0,
+      "endSec": 5.9,
+      "code": "  but(tonight).its(\"too quiet\")?;",
+      "diagnostic": { "text": "⚠ 0°C · cold", "tone": "info" }
+    },
+    {
+      "startSec": 6.1,
+      "endSec": 7.7,
+      "code": "  return Err(\"still missing you\");",
+      "squiggly": "Err(\"still missing you\")",
+      "diagnostic": { "text": "! hurts", "tone": "error" }
+    },
+    { "startSec": 7.7, "endSec": 7.9, "code": "}" }
+  ],
+  "outroStartSec": 8.0,
+  "terminalLogs": [
+    { "startSec": 8.1, "text": "dev@oled ~/clip (main*) $ cargo run december.rs", "tone": "cmd" },
+    { "startSec": 8.6, "text": "warn memory(\"december\") moved out of scope", "tone": "warn" },
+    { "startSec": 9.1, "text": "err E0505: cannot drop(heart) while still borrowed", "tone": "error" }
+  ],
+  "sfx": [
+    { "sec": 0.25, "kind": "keystroke" },
+    { "sec": 1.85, "kind": "keystroke" },
+    { "sec": 4.05, "kind": "keystroke" },
+    { "sec": 6.15, "kind": "glitch" },
+    { "sec": 8.1, "kind": "chime" }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "theme": "noir-crimson",
+  "durationSec": 9,
+  "fps": 60,
+  "cameraPush": true,
+  "showSafeZones": false,
+  "behindHead": [
+    {
+      "startSec": 0.0,
+      "endSec": 3.0,
+      "text": "USIA 20-AN",
+      "y": 325
+    },
+    {
+      "startSec": 6.0,
+      "endSec": 9.0,
+      "eyebrow": "PRINSIP INTI",
+      "text": "MULAI DULU",
+      "y": 320
+    }
+  ],
+  "overlays": [
+    {
+      "startSec": 0.0,
+      "endSec": 3.0,
+      "type": "hud-tag",
+      "tag": "[ ATURAN #01 ]"
+    },
+    {
+      "startSec": 3.0,
+      "endSec": 6.0,
+      "type": "cutaway-card",
+      "tag": "FASE EKSPERIMEN",
+      "title": "GAGAL CEPAT, BELAJAR CEPAT",
+      "subtitle": "Yang mahal bukan salah langkah, tapi diam 5 tahun."
+    }
+  ],
+  "captions": [
+    {
+      "startSec": 0.2,
+      "endSec": 1.6,
+      "setup": "Di umur 20-an",
+      "highlight": "JANGAN TAKUT"
+    },
+    {
+      "startSec": 1.6,
+      "endSec": 3.0,
+      "setup": "karena modal terbesar",
+      "highlight": "WAKTU & SKILL"
+    },
+    {
+      "startSec": 6.1,
+      "endSec": 9.0,
+      "setup": "Mulai hari ini,",
+      "highlight": "BUKAN BESOK"
+    }
+  ],
+  "sfx": [
+    { "sec": 0.1, "kind": "whoosh" },
+    { "sec": 1.6, "kind": "pop" },
+    { "sec": 3.0, "kind": "thud" },
+    { "sec": 6.0, "kind": "whoosh" },
+    { "sec": 6.2, "kind": "sparkle" }
+  ]
+}
