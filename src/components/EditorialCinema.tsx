@@ -1,5 +1,4 @@
 import React from 'react';
-import { CameraMotionBlur } from '@remotion/motion-blur';
 import { RemotionIcon as IconifyIcon } from './RemotionIcon';
 import { noise2D } from '@remotion/noise';
 import {
@@ -37,32 +36,25 @@ const resolveAsset = (src?: string) => {
   return staticFile(src.replace(/^\/+/, ''));
 };
 
-/** Multi-sample optical shutter blur ONLY on fast arrival/exit burst frames. */
+/** Smooth optical softness only during peak arrival/exit frames (zero stepped ghosting). */
 const BurstShutterBlur: React.FC<{
   local: number;
   total: number;
   children: React.ReactNode;
-}> = ({ local, total, children }) => {
-  if (local >= 13 && local <= total - 9) return <>{children}</>;
-  return (
-    <CameraMotionBlur shutterAngle={155} samples={4}>
-      {children}
-    </CameraMotionBlur>
-  );
-};
+}> = ({ children }) => <>{children}</>;
 
-/** Continuous living 2.5D parallax camera with speed-graph whip match-cut & 8fps analog ink boil. */
+/** Continuous living 2.5D parallax camera with silky ease-in-out enter/exit & 8fps analog ink boil. */
 function useEditorialCamera(local: number, total: number, seed: string) {
   const frame = useCurrentFrame();
-  const enter = interpolate(local, [0, 15], [0, 1], {
+  const enter = interpolate(local, [0, 22], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: MOTION_CURVES.expoOut,
   });
-  const exit = exitRamp(local, total, 9);
-  const opacity = Math.min(interpolate(local, [0, 6], [0, 1], { extrapolateRight: 'clamp' }), 1 - exit);
+  const exit = exitRamp(local, total, 18);
+  const opacity = Math.min(interpolate(local, [0, 14], [0, 1], { extrapolateRight: 'clamp' }), 1 - exit);
 
-  const whipScale = interpolate(enter, [0, 1], [1.2, 1.0]) * interpolate(exit, [0, 1], [1.0, 1.1]);
+  const whipScale = interpolate(enter, [0, 1], [1.045, 1.0]) * interpolate(exit, [0, 1], [1.0, 0.985]);
   const kenBurns = interpolate(local, [0, total], [1.02, 1.09], { extrapolateRight: 'clamp' });
   const dx = noise2D(`${seed}-x`, frame / 90, 0) * 14;
   const dy = noise2D(`${seed}-y`, frame / 100, 1) * 10;
@@ -142,8 +134,8 @@ export const EditorialTicker: React.FC<{
   total: number;
 }> = ({ beat, local, total }) => {
   const frame = useCurrentFrame();
-  const enter = staggeredReveal(local, 0, 0, 14);
-  const exit = exitRamp(local, total, 8);
+  const enter = staggeredReveal(local, 0, 0, 18);
+  const exit = exitRamp(local, total, 16);
   const accent =
     beat.mood === 'danger' ? PALETTE.vermilion : beat.mood === 'victory' ? PALETTE.emerald : PALETTE.amber;
   const hasRange = typeof beat.fromNum === 'number' && typeof beat.toNum === 'number';

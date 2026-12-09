@@ -140,13 +140,9 @@ function computeCameraTransform(
       scale += p * intensity;
     } else if (b.mode === 'whip-blur') {
       const env = Math.sin((local / total) * Math.PI);
-      const zoomRamp = interpolate(local, [0, total], [0, 0.14 * intensity], {
-        extrapolateRight: 'clamp',
-        easing: Easing.in(Easing.cubic),
-      });
-      scale += zoomRamp;
-      blurX = Math.max(blurX, 16 * env * intensity);
-      tx += (0.5 - local / total) * 26 * env;
+      scale += 0.055 * env * intensity;
+      blurX = Math.max(blurX, 7 * env * intensity);
+      tx += (0.5 - local / total) * 14 * env;
     } else if (b.mode === 'slow-drift') {
       const p = interpolate(local, [0, total], [-1, 1], { easing: Easing.inOut(Easing.sin) });
       tx += p * 18 * intensity;
@@ -236,15 +232,29 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
 
 function computeCaptionVisibility(nowSec: number, overlays: OverlayBeat[]): number {
   let vis = 1;
-  const fade = 0.1;
+  const fade = 0.28;
   for (const b of overlays) {
     const suppresses = b.suppressCaptions ?? FULL_STAGE_OVERLAYS.has(b.type);
     if (!suppresses) continue;
     if (nowSec >= b.startSec + fade && nowSec <= b.endSec - fade) return 0;
     if (nowSec >= b.startSec - fade && nowSec < b.startSec + fade) {
-      vis = Math.min(vis, interpolate(nowSec, [b.startSec - fade, b.startSec + fade], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+      vis = Math.min(
+        vis,
+        interpolate(nowSec, [b.startSec - fade, b.startSec + fade], [1, 0], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+          easing: Easing.inOut(Easing.cubic),
+        }),
+      );
     } else if (nowSec > b.endSec - fade && nowSec <= b.endSec + fade) {
-      vis = Math.min(vis, interpolate(nowSec, [b.endSec - fade, b.endSec + fade], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+      vis = Math.min(
+        vis,
+        interpolate(nowSec, [b.endSec - fade, b.endSec + fade], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+          easing: Easing.inOut(Easing.cubic),
+        }),
+      );
     }
   }
   return vis;

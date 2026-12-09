@@ -1,13 +1,12 @@
 import React from 'react';
-import { CameraMotionBlur } from '@remotion/motion-blur';
-import { AbsoluteFill, interpolate } from 'remotion';
+import { AbsoluteFill, Easing, interpolate } from 'remotion';
 import type { TransitionStyle } from '../types';
-import { MOTION_CURVES, exitRamp } from './MotionPhysics';
+import { MOTION_CURVES } from './MotionPhysics';
 
 /**
- * Universal Broadcast Scene Transition Wrapper (Nyuwanlex).
- * Guarantees EVERY cutaway on ANY video topic enters & exits with real kinetic motion blur,
- * never a flat abrupt cut or pasted static image.
+ * Silky Cinema Scene Transition Wrapper (Nyuwanlex).
+ * Smooth cubic/expo ease-in-out, feathered opacity crossfade, gentle micro-scale settle,
+ * and zero stepped motion-blur ghosting or harsh neon flashes.
  */
 export const SceneTransition: React.FC<{
   styleType?: TransitionStyle;
@@ -28,39 +27,63 @@ export const SceneTransition: React.FC<{
   zIndex = 34,
   children,
 }) => {
-  const contentIn = interpolate(local, [0, 15], [0, 1], {
+  const inFrames = Math.min(26, Math.max(12, Math.round(total * 0.16)));
+  const outFrames = Math.min(24, Math.max(12, Math.round(total * 0.15)));
+
+  const contentIn = interpolate(local, [0, inFrames], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
-    easing: MOTION_CURVES.dramaticS,
+    easing: MOTION_CURVES.expoOut,
   });
-  const contentOut = exitRamp(local, total, 11);
-  const isBurst = local < 17 || local > total - 13;
+  const contentOut = interpolate(local, [total - outFrames, total], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.inOut(Easing.cubic),
+  });
 
+  // Soft opacity envelope so every transition melts into & out of live footage
+  const enterOpacity = interpolate(local, [0, Math.round(inFrames * 0.72)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const exitOpacity = interpolate(local, [total - outFrames, total], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.inOut(Easing.cubic),
+  });
+
+  // Subtle depth settle (gentle breath, never jarring pop)
   const stageScale =
-    interpolate(contentIn, [0, 1], [1.07, 1.0]) * interpolate(contentOut, [0, 1], [1.0, 1.05]);
+    interpolate(contentIn, [0, 1], [1.032, 1.0]) * interpolate(contentOut, [0, 1], [1.0, 0.985]);
+
+  // Subtle optical softness only during peak transition, smoothly decaying to 0px
+  const blurPx = (1 - enterOpacity) * 3.5 + (1 - exitOpacity) * 3.5;
 
   let clipPath: string | undefined;
   let transform = `scale(${stageScale.toFixed(4)})`;
-  let opacity = 1;
-  let overlayRibbons: React.ReactNode = null;
+  let opacity = Math.min(enterOpacity, exitOpacity);
+  let overlaySheen: React.ReactNode = null;
 
   if (styleType === 'iris-portal' || styleType === 'iris-pop') {
     const p = contentIn * (1 - contentOut);
-    const radius = (p * 128).toFixed(2);
+    const radius = (p * 125).toFixed(2);
     clipPath = `circle(${radius}% at 50% 48%)`;
-    if (p > 0.04 && p < 0.96) {
-      overlayRibbons = (
+    const ringOp = Math.sin(p * Math.PI) * 0.52;
+    if (ringOp > 0.01) {
+      overlaySheen = (
         <div
           style={{
             position: 'absolute',
             left: '50%',
             top: '48%',
-            width: `${(p * 240).toFixed(1)}%`,
+            width: `${(p * 238).toFixed(1)}%`,
             aspectRatio: '1 / 1',
             transform: 'translate(-50%, -50%)',
             borderRadius: '50%',
-            border: `14px solid ${ribbonA}`,
-            boxShadow: `0 0 38px ${ribbonB}`,
+            border: `4px solid ${ribbonA}`,
+            boxShadow: `0 0 28px ${ribbonB}66`,
+            opacity: ringOp,
             pointerEvents: 'none',
           }}
         />
@@ -70,69 +93,84 @@ export const SceneTransition: React.FC<{
     const p = contentIn * (1 - contentOut);
     const edge = ((1 - p) * 50).toFixed(2);
     clipPath = `inset(${edge}% 0% ${edge}% 0%)`;
-    if (p > 0.04 && p < 0.96) {
-      overlayRibbons = (
+    const lineOp = Math.sin(p * Math.PI) * 0.55;
+    if (lineOp > 0.01) {
+      overlaySheen = (
         <>
-          <div style={{ position: 'absolute', left: 0, right: 0, top: `${edge}%`, height: 8, background: ribbonA, pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: `${edge}%`, height: 8, background: ribbonB, pointerEvents: 'none' }} />
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: `${edge}%`,
+              height: 3,
+              background: ribbonA,
+              boxShadow: `0 0 18px ${ribbonA}`,
+              opacity: lineOp,
+              pointerEvents: 'none',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: `${edge}%`,
+              height: 3,
+              background: ribbonB,
+              boxShadow: `0 0 18px ${ribbonB}`,
+              opacity: lineOp,
+              pointerEvents: 'none',
+            }}
+          />
         </>
       );
     }
   } else if (styleType === 'whip-slide' || styleType === 'paper-slide') {
-    const tx = (1 - contentIn) * 1080 - contentOut * 1080;
+    const tx = (1 - contentIn) * 140 - contentOut * 140;
     transform = `translateX(${tx.toFixed(1)}px) scale(${stageScale.toFixed(4)})`;
   } else if (styleType === 'fade') {
-    opacity = Math.min(contentIn * 1.4, 1 - contentOut);
+    const ty = (1 - contentIn) * 24 - contentOut * 18;
+    transform = `translateY(${ty.toFixed(1)}px) scale(${stageScale.toFixed(4)})`;
   } else {
-    // Default: 'color-sweep' — dual-tone angled paint ribbons riding right on the leading clip edge
+    // Default: 'color-sweep' — silky diagonal wipe with soft translucent light sheen
     const edgeEnter = contentIn * 116;
     const edgeExit = contentOut * 116;
     const clipLeft = contentOut > 0 ? edgeExit : 0;
     const clipRight = contentIn < 1 ? Math.max(0, 100 - edgeEnter) : 0;
     if (clipRight > 0.2 || clipLeft > 0.2) {
-      clipPath = `polygon(${clipLeft}% 0%, ${100 - clipRight}% 0%, ${100 - clipRight - 14}% 100%, ${clipLeft - 14}% 100%)`;
+      clipPath = `polygon(${clipLeft}% 0%, ${100 - clipRight}% 0%, ${100 - clipRight - 10}% 100%, ${clipLeft - 10}% 100%)`;
     }
-    overlayRibbons = (
+    const enterSheenOp = Math.sin(contentIn * Math.PI) * 0.45;
+    const exitSheenOp = Math.sin(contentOut * Math.PI) * 0.4;
+    overlaySheen = (
       <>
-        {local < 17 && (
-          <>
-            <div
-              style={{
-                position: 'absolute',
-                top: -220,
-                bottom: -220,
-                width: 230,
-                left: `${(edgeEnter - 12).toFixed(1)}%`,
-                background: ribbonA,
-                transform: 'skewX(-10deg)',
-                boxShadow: '0 0 42px rgba(0,0,0,0.3)',
-                pointerEvents: 'none',
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: -220,
-                bottom: -220,
-                width: 105,
-                left: `${(edgeEnter + 4).toFixed(1)}%`,
-                background: ribbonB,
-                transform: 'skewX(-10deg)',
-                pointerEvents: 'none',
-              }}
-            />
-          </>
-        )}
-        {local >= total - 12 && (
+        {enterSheenOp > 0.01 && (
           <div
             style={{
               position: 'absolute',
-              top: -220,
-              bottom: -220,
-              width: 250,
-              left: `${(edgeExit - 18).toFixed(1)}%`,
-              background: ribbonA,
-              transform: 'skewX(-10deg)',
+              top: -180,
+              bottom: -180,
+              width: 240,
+              left: `${(edgeEnter - 12).toFixed(1)}%`,
+              background: `linear-gradient(90deg, transparent 0%, ${ribbonA}88 45%, ${ribbonB}66 70%, transparent 100%)`,
+              transform: 'skewX(-8deg)',
+              opacity: enterSheenOp,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        {exitSheenOp > 0.01 && (
+          <div
+            style={{
+              position: 'absolute',
+              top: -180,
+              bottom: -180,
+              width: 240,
+              left: `${(edgeExit - 14).toFixed(1)}%`,
+              background: `linear-gradient(90deg, transparent 0%, ${ribbonA}77 50%, transparent 100%)`,
+              transform: 'skewX(-8deg)',
+              opacity: exitSheenOp,
               pointerEvents: 'none',
             }}
           />
@@ -141,17 +179,17 @@ export const SceneTransition: React.FC<{
     );
   }
 
-  const content = (
-    <AbsoluteFill style={{ zIndex, overflow: 'hidden', opacity }}>
-      <AbsoluteFill style={{ background: bg, clipPath, transform }}>{children}</AbsoluteFill>
-      {overlayRibbons}
-    </AbsoluteFill>
-  );
-
-  if (!isBurst) return content;
   return (
-    <CameraMotionBlur shutterAngle={150} samples={4}>
-      {content}
-    </CameraMotionBlur>
+    <AbsoluteFill
+      style={{
+        zIndex,
+        overflow: 'hidden',
+        opacity,
+        filter: blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
+      }}
+    >
+      <AbsoluteFill style={{ background: bg, clipPath, transform }}>{children}</AbsoluteFill>
+      {overlaySheen}
+    </AbsoluteFill>
   );
 };

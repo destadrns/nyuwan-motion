@@ -38,12 +38,22 @@ export const Captions: React.FC<{
 
   const mood = resolveMoodColors(theme, active.mood);
   const localFrame = Math.max(0, Math.round((nowSec - active.startSec) * fps));
-  const enter = interpolate(localFrame, [0, 9], [0, 1], {
+  const remFrame = Math.max(0, Math.round((active.endSec - nowSec) * fps));
+  const enter = interpolate(localFrame, [0, 12], [0, 1], {
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
   });
-  const opacity = interpolate(localFrame, [0, 5], [0, 1], { extrapolateRight: 'clamp' }) * visibility;
-  const hideShift = (1 - visibility) * 18;
+  const enterOpacity = interpolate(localFrame, [0, 9], [0, 1], {
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const exitOpacity = interpolate(remFrame, [0, 9], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const opacity = Math.min(enterOpacity, exitOpacity) * visibility;
+  const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
 
   // Editorial Cinema / Documentary themes (swiss-amber, editorial-ivory, cobalt-studio, monochrome-ink, noir-crimson)
   if (

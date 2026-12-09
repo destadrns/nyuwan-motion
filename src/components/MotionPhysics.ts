@@ -66,13 +66,13 @@ export function staggeredReveal(localFrame: number, orderIndex: number, stepFram
 }
 
 /**
- * Faster exit ramp than entrance (per Impeccable + School of Motion timing rules).
+ * Silky ease-in-out exit ramp so scenes melt out cleanly without snapping.
  */
-export function exitRamp(localFrame: number, totalFrames: number, exitFrames = 9): number {
+export function exitRamp(localFrame: number, totalFrames: number, exitFrames = 16): number {
   if (localFrame <= totalFrames - exitFrames) return 0;
   return interpolate(localFrame, [totalFrames - exitFrames, totalFrames], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
-    easing: MOTION_CURVES.crispExit,
+    easing: Easing.inOut(Easing.cubic),
   });
 }
