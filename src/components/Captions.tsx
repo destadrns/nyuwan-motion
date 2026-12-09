@@ -67,8 +67,8 @@ export const Captions: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 72,
-          right: 128,
+          left: 96,
+          right: 96,
           top: theme.captionY,
           textAlign: 'center',
           opacity,
@@ -157,8 +157,8 @@ export const Captions: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 72,
-          right: 128,
+          left: 96,
+          right: 96,
           top: theme.captionY,
           textAlign: 'center',
           opacity,

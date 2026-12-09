@@ -185,8 +185,8 @@ export const AdaptiveMythBuster: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
@@ -382,8 +382,8 @@ export const AdaptiveStatImpact: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
@@ -509,8 +509,8 @@ export const AdaptiveStoryQuote: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
@@ -624,8 +624,8 @@ export const AdaptiveProcessFlow: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
@@ -751,8 +751,8 @@ export const AdaptiveMeterShift: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
@@ -855,8 +855,8 @@ export const AdaptiveDuelCompare: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: GOLDEN_SAFE.left,
-          right: 1080 - GOLDEN_SAFE.right,
+          left: 110,
+          right: 110,
           top: 280,
           bottom: 540,
           display: 'flex',
