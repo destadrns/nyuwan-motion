@@ -62,7 +62,7 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
    - Jika tidak ada subtitle YouTube & user ingin scan penuh, fallback download audio-only ringan (`m4a`) lalu `faster-whisper` (`vad_filter=True`).
 3. **Tawarkan daftar kandidat momen bernomor** (jumlah kandidat = minimal `jumlah clip diminta + 2`, maksimal 10). Setiap kandidat wajib memuat:
    - **Judul singkat** (5–8 kata, bikin penasaran).
-   - **Timestamp & estimasi durasi** (contoh: `00:06:57–00:08:10 · 72s`).
+   - **Timestamp & estimasi durasi** (**WAJIB `45–75 detik`**, jangan pernah di bawah 45 detik; contoh: `00:06:57–00:08:10 · 72s`).
    - **Hook line** (kalimat pembuka 2 detik pertama).
    - **Inti / Payoff** (quote, plot twist, atau insight penutup).
    - **Momen visual terbaik** (2–3 beat yang bakal dianimasikan).
@@ -83,10 +83,15 @@ Untuk setiap clip yang dipilih user di Tahap 2:
 ffmpeg -y -ss <START> -i "raw/<id>.mp4" -t <DUR> -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k "projects/<slug>/slice_16x9.mp4"
 
 # 2. Reframe 9:16 gimbal face-lock + directional motion blur (dual HSV+MAD scene-cut lock)
-python scripts/media_prep.py smart-crop "projects/<slug>/slice_16x9.mp4" "projects/<slug>/slice_9x16.mp4" --stride 2 --motion-blur 1.0
+#    KHUSUS podcast 2 orang 1 kamera wide ATAU podcast multi-cam yang punya kamera 2 host / split-screen 3 orang:
+#    cek contact sheet shot kamera + jalankan transcribe.py DULU pada slice_16x9.mp4 agar tahu timestamp akurat siapa yang bicara, lalu jalankan smart-crop dengan --focus-map "start-end:auto|left|right|center,..." (JANGAN menebak timestamp!)
+python scripts/media_prep.py smart-crop "projects/<slug>/slice_16x9.mp4" "projects/<slug>/slice_9x16.mp4" --stride 2 --motion-blur 0.6
 
 # 3. Bersihkan suara studio (DeepFilterNet3 48kHz + -14 LUFS stereo)
 python scripts/media_prep.py denoise "projects/<slug>/slice_9x16.mp4" "public/media/<slug>.mp4" --atten-lim 14
+
+# 3b. (Wajib jika sumber mentok 1080p untuk TikTok/YT Shorts) Sharpening natural AMD FidelityFX CAS + micro-contrast bt709:
+ffmpeg -y -i "public/media/<slug>.mp4" -vf "cas=strength=0.55,eq=contrast=1.03:saturation=1.04" -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a copy "public/media/<slug>-cas.mp4"
 
 # 4. Transkripsi presisi per kata + ekspor ASS safe-zone
 python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words.json" --lang id --model small --max-words 4 --max-chars 22 --ass "projects/<slug>/subs.ass"
@@ -95,12 +100,19 @@ python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words
 
 ### 3.2 Ukur Face Bounds & Susun `projects/<slug>/project.json`
 - Ukur posisi wajah `x..y` di beberapa timestamp pakai YuNet agar callout selalu masuk ruang negatif terbuka.
-- Proofread seluruh caption dari `words.json` (perbaiki istilah/typo Whisper, pertahankan timestamp exact).
+- **Anti-tabrakan overlay & posisi pinggir (WAJIB):**
+  - Jangan pernah menumpuk `editorial-ticker` dan `editorial-pointer` di timestamp yang sama (keduanya menempati zona atas).
+  - `editorial-pointer` wajib ditempel di pinggir atas aman (`anchorX/targetX: 88` kiri-atas atau `990` kanan-atas, `targetY: 160..210`), teks pendek (maks 2–3 kata / ≤14 karakter per baris) agar **tidak pernah terpotong tepi layar atau menutupi wajah**.
+  - Pada shot **close-up rapat** di mana wajah pembicara memenuhi bagian atas frame, gunakan `editorial-ticker` tipis (bukan `editorial-pointer`) atau taruh di sisi kosong yang berlawanan dengan arah kepala pembicara.
+  - Wajib cek still frame untuk **setiap** `editorial-pointer` & `adaptive-meter-shift` di Visual Gate sebelum render penuh.
+- **BGM opsional (storytelling/emosional):** Tambahkan `"bgm": { "src": "sfx/bgm-warm-ambient.wav", "volume": 0.12 }` di `project.json` (otomatis fade-in/out halus & tipis di bawah suara).
+- **Bersihkan file sementara setelah selesai:** Jalankan `python scripts/media_prep.py cleanup --raw` untuk hapus folder `build-*` & file mentah besar (`raw/*.m4a`, `raw/*_raw.mp4`).
+- **Caption penuh tanpa celah kosong:** Proofread seluruh caption dari `words.json` (perbaiki istilah/typo Whisper, pertahankan timestamp exact) — **JANGAN** melewatkan kalimat yang diucapkan pembicara (semua segmen bicara di luar cutaway penuh wajib muncul di `captions`).
 - Susun beat visual di `project.json` mengikuti **aliran cerita video** (bukan slot waktu kaku, dan jangan numpuk di satu titik saja), selalu pilih ikon Iconify (`iconifyIcon` / `leftIcon` / `rightIcon` / `items[].icon`) atau prop yang benar-benar mewakili kata yang diucapkan pembicara, serta variasikan `transition` (`color-sweep`, `iris-portal`, `shutter-split`, `whip-slide`):
   - **Saat ada klaim/mitos yang dibantah:** `adaptive-myth-buster` (cutaway penuh dengan scanner wipe + `leftIcon`/`rightIcon` sesuai topik) atau `editorial-pointer` / `kinetic-callout` (`title` + `highlightPhrase` untuk `strikeText: true` di atas live speaker) + `punch-in`.
   - **Saat pembicara menyebut angka, harga, statistik, atau gejala:** `adaptive-stat-impact` (`fromNum`→`toNum`, `prefix`, `unit`, `iconifyIcon`), `adaptive-meter-shift` (transisi meteran naik/turun), `editorial-rack-dial`, `editorial-elevation`, atau `notif-stack` / `progress-card`.
   - **Saat ada kutipan kuat atau analogi:** `adaptive-story-quote` (`surface: "paper"` atau mood gelap + `highlightPhrase` + `iconifyIcon`), `editorial-paper-quote`, atau `prop-float`.
-  - **Saat membandingkan A vs B / pro vs kontra:** `adaptive-duel-compare` (`leftIcon`, `rightIcon`, `leftTitle`, `rightTitle`) atau `verdict-scale` (sudah dibungkus `SceneTransition`).
+  - **Saat membandingkan A vs B / pro vs kontra (JARANG — jangan dijadikan default!):** HANYA pakai `adaptive-duel-compare` jika pembicara benar-benar memperdebatkan 2 pilihan/kubu secara eksplisit. Jangan ulangi pola "VS" di setiap klip; variasikan `surface: "paper"` vs gelap dan utamakan `adaptive-meter-shift`, `adaptive-process-flow`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-myth-buster`, `growth-chart`, `timeline-journey`, atau `editorial-pointer` sesuai konteks obrolan.
   - **Saat ada mekanisme bertahap / kronologi / kesimpulan:** `adaptive-process-flow` (`items[].icon` + `time` + `label` + `detail`), `timeline-journey`, `growth-chart`, atau `editorial-victory-chrono`, dipadukan `cameraBeats` & SFX (`whoosh`, `pop`, `slam`, `riser`, `chime`) seperlunya agar ritme klip terasa hidup.
 
 ### 3.3 Konfirmasi Rencana (Singkat)
@@ -133,20 +145,23 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
   - Semua elemen utama aman di dalam `x: 88..920`, `y: 250..1390`?
 - Perbaiki jika ada cacat sebelum lanjut render panjang.
 
-### 4.2 Render Final 60fps & Verifikasi Output
+### 4.2 Render Final HD (TikTok & YT Shorts) & Verifikasi Output
+- **Standar HD TikTok & YT Shorts:** Gunakan `fps: 30` untuk podcast 29.97/30fps (jatah bitrate per frame 2× lebih tajam di TikTok + render 2× lebih cepat; `60fps` hanya untuk sumber 60fps), wajib `--pixel-format=yuv420p --color-space=bt709 --crf=20 --gl=angle` agar terdeteksi HD (bukan SD `yuvj420p/bt470bg`) dan lolos ingest HD TikTok tanpa blur `540p`.
 - **Mode Full Motion Graphics (Remotion):**
   ```bash
-  npx remotion render build-check <CompositionId> output/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=8
+  npx remotion render build-check <CompositionId> output/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
   ```
 - **Mode Fast ASS Burn-In (cepat tanpa Remotion):**
   ```bash
   python scripts/media_prep.py burn-ass "public/media/<slug>.mp4" "projects/<slug>/subs.ass" "output/<slug>-fast.mp4"
   ```
-- **Verifikasi stream akhir & bersih-bersih:**
+- **Verifikasi stream akhir & pembersihan cerdas:**
   ```bash
   python scripts/media_prep.py probe "output/<slug>.mp4"
+  python scripts/media_prep.py cleanup --raw
   ```
-  Hapus folder sementara `build-check/` setelah semua clip selesai. Kirim daftar link file `output/<slug>.mp4` beserta durasi/resolusi/FPS, lalu tawarkan revisi atau lanjut ke nomor clip berikutnya dari Tahap 2.
+  - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
+  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
 
 ---
 

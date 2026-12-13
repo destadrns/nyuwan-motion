@@ -577,6 +577,7 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   foregroundMaskSrc,
   foregroundWindows = [],
   audioSrc,
+  bgm,
   showSafeZones = false,
   cameraPush = true,
   cameraBeats = [],
@@ -600,6 +601,8 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   const resolvedVideo = resolveMedia(videoSrc);
   const resolvedMask = resolveMedia(foregroundMaskSrc);
   const resolvedAudio = resolveMedia(audioSrc);
+  const resolvedBgm = resolveMedia(bgm?.src);
+  const bgmVol = bgm?.volume ?? 0.12;
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg, overflow: 'hidden' }}>
@@ -760,8 +763,22 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
       {/* Layer 5: Elastic Word-Synced Captions (auto-fades cleanly when full-stage motion graphics enter) */}
       <Captions phrases={captions} theme={theme} visibility={captionVisibility} />
 
-      {/* Audio & Auto-Ducked SFX */}
+      {/* Audio, Subtle Ambient BGM (auto-faded) & Auto-Ducked SFX */}
       {resolvedAudio && <Audio src={resolvedAudio} />}
+      {resolvedBgm && (
+        <Audio
+          src={resolvedBgm}
+          loop
+          volume={(f) => {
+            const fadeIn = interpolate(f, [0, Math.round(fps * 1.5)], [0, 1], { extrapolateRight: 'clamp' });
+            const fadeOut = interpolate(f, [Math.max(0, durationInFrames - Math.round(fps * 2.0)), durationInFrames], [1, 0], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            return bgmVol * fadeIn * fadeOut;
+          }}
+        />
+      )}
       <SfxTrack cues={sfx} duckUnderVoice />
 
       <SafeZoneOverlay visible={showSafeZones} />

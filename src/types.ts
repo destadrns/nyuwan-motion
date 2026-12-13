@@ -223,6 +223,7 @@ export type TalkingHeadProps = {
   foregroundMaskSrc?: string;
   foregroundWindows?: ForegroundWindow[];
   audioSrc?: string;
+  bgm?: { src: string; volume?: number };
   showSafeZones?: boolean;
   cameraPush?: boolean;
   cameraBeats?: CameraBeat[];
@@ -284,6 +285,7 @@ export type FacelessExplainerProps = {
   durationSec: number;
   fps?: number;
   audioSrc?: string;
+  bgm?: { src: string; volume?: number };
   showSafeZones?: boolean;
   scenes: ExplainerScene[];
   sfx?: SfxCue[];
