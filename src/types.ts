@@ -284,7 +284,9 @@ export interface OverlayBeat {
     | 'anim-cake-lab'
     | 'anim-cake-why'
     | 'anim-gobekli-pillar'
-    | 'anim-archaeology-timeline';
+    | 'anim-archaeology-timeline'
+    | 'anim-ultraman-timer'
+    | 'anim-lactic-flush';
   title?: string;
   subtitle?: string;
   tag?: string;

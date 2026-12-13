@@ -46,9 +46,10 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
   6. **Ritme Kamera:** wajib beda dinamika (`slow-drift` + `zoom-out` dokumenter tenang vs `punch-in` + `impact-shake` + `whip-blur` cepat).
 - **Subtitle WAJIB Borderless (DILARANG Card/Kotak Gelap) & Font Modern:**
   - **NO SUBTITLE CARD:** DILARANG membungkus kalimat subtitle dalam kotak/card gelap persegi panjang (`background: rgba(...)` + border) karena terkesan kaku dan menutupi footage! Semua mode modern (`editorial-serif`, `bold-pop`, `glass-pill`, `kinetic-minimal`, `clean-underline`) wajib **teks mengambang bersih tanpa card**, tajam di atas latar apapun lewat `WebkitTextStroke` (`3px` gelap) + `paintOrder: 'stroke fill'` + multi-layer cinematic shadow.
-  - **Standar Tipografi Modern (`src/themes.ts`):** Gunakan **`Bricolage Grotesque`** (Display/Impact), **`Plus Jakarta Sans`** (Sans/Body & Caption), **`Fraunces`** (Bold Editorial Italic Serif), **`Oswald`** (Headline), dan **`JetBrains Mono`** (Stamp/Ticker). Dilarang kembali ke font generik tipis/datar (`Inter`/`Montserrat`/`Instrument Serif`).
-- **DILARANG GAMBAR STATIS GOYANG-GOYANG & WAJIB TIMING PRESISI PER KATA (`WORD-LOCKED SYNC`):**
-  - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / LottieFiles), mekanisme UI bergerak nyata (mengetik huruf demi huruf, switch/toggle berbalik, grafik/meteran berjalan, laser scan, coretan slash), animasi 2D/3D (`animations/styles/`), atau video B-roll bergerak (`fetch_assets.py video`).
+  - **Standar Tipografi Modern (`src/themes.ts`):** Gunakan **`Bricolage Grotesque`** (Display/Impact), **`Montserrat 900`** (`FONTS.captionBold` khusus subtitle `bold-pop` tegas), **`Plus Jakarta Sans`** (Sans/Body & Caption), **`Fraunces`** (Bold Editorial Italic Serif), **`Oswald`** (Headline), dan **`JetBrains Mono`** (Stamp/Ticker).
+- **DILARANG GAMBAR STATIS GOYANG-GOYANG, HEMAT KUOTA ONLINE DULU, & WAJIB TIMING PRESISI PER KATA (`WORD-LOCKED SYNC`):**
+  - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / `useanim`), mekanisme UI bergerak nyata (mengetik huruf demi huruf, switch/toggle berbalik, grafik/meteran berjalan, laser scan, coretan slash), animasi vektor/kode fluid (`PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`), animasi 2D/3D (`animations/styles/` dengan `template.html` dikustomisasi), atau video B-roll bergerak (`fetch_assets.py video`).
+  - **HEMAT KUOTA — CARI ONLINE GRATIS DULU (`scripts/fetch_assets.py`):** Utamakan cari foto nyata CC0, video B-roll, Lottie, & ikon SVG gratis lewat `scripts/fetch_assets.py` dulu; gunakan `image-generator` (Nano Banana) **hanya sebagai fallback** jika objeknya imajinatif atau tidak tersedia online. Padukan animasi vektor/kode (0 kuota gambar) dengan `adaptive-editorial-stage` (foto nyata + prop) secara hybrid.
   - **DILARANG TEMPLATE ABSTRAK POLOS / GEOMETRI KAKU:** Dilarang menempelkan batang garis kosong (`minimalistic-graphics` default), pohon garis polos (`dan-koe` default), atau siluet kaku generik ke podcast cerita manusia.
   - **WAJIB TIMING TERKUNCI KE KATA (`WORD-LOCKED SYNC`):** DILARANG menebak-nebak detik mulai/selesai animasi! Setiap `overlay.startSec` WAJIB dikunci tepat pada `word.startSec - 0.08` dari **kata pemicu sebenarnya** di `words.json` (contoh: animasi searching baru mulai tepat saat pembicara mengucapkan kata *"searching"*, bukan 5 detik sebelumnya; quote baru masuk tepat saat kalimat quote mulai diucapkan!).
   - **GERBANG WAJIB `scripts/verify_sync.py`:** Sebelum render final, WAJIB jalankan `python scripts/verify_sync.py projects/<slug>/project.json` dan baca cetakan `BEFORE / DURING / AFTER` untuk memastikan **100% animasi & teks persis menyamai kalimat yang sedang diucapkan detik itu**.
@@ -191,22 +192,23 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 - Perbaiki jika ada cacat sebelum lanjut render panjang.
 
 ### 4.2 Render Final HD (TikTok & YT Shorts) & Verifikasi Output
+- **Folder Output Wajib Per Video YouTube (`output/<video-slug>/`):** JANGAN pernah menaruh `.mp4` langsung berantakan di root `output/`. Setiap link YouTube / video sumber wajib dibuatkan subfolder tersendiri yang rapi (misal `output/pandji-felix-putbal/<clip-slug>.mp4`, `output/raditya-dika-dr-tirta/<clip-slug>.mp4`).
 - **Standar HD TikTok & YT Shorts:** Gunakan `fps: 30` untuk podcast 29.97/30fps (jatah bitrate per frame 2× lebih tajam di TikTok + render 2× lebih cepat; `60fps` hanya untuk sumber 60fps), wajib `--pixel-format=yuv420p --color-space=bt709 --crf=20 --gl=angle` agar terdeteksi HD (bukan SD `yuvj420p/bt470bg`) dan lolos ingest HD TikTok tanpa blur `540p`.
 - **Mode Full Motion Graphics (Remotion):**
   ```bash
-  npx remotion render build-check <CompositionId> output/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
+  npx remotion render build-check <CompositionId> output/<video-slug>/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
   ```
 - **Mode Fast ASS Burn-In (cepat tanpa Remotion):**
   ```bash
-  python scripts/media_prep.py burn-ass "public/media/<slug>.mp4" "projects/<slug>/subs.ass" "output/<slug>-fast.mp4"
+  python scripts/media_prep.py burn-ass "public/media/<slug>.mp4" "projects/<slug>/subs.ass" "output/<video-slug>/<slug>-fast.mp4"
   ```
 - **Verifikasi stream akhir & pembersihan cerdas:**
   ```bash
-  python scripts/media_prep.py probe "output/<slug>.mp4"
+  python scripts/media_prep.py probe "output/<video-slug>/<slug>.mp4"
   python scripts/media_prep.py cleanup --raw
   ```
   - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
-  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
+  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<video-slug>/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
 
 ---
 

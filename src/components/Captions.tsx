@@ -306,11 +306,11 @@ export const Captions: React.FC<{
           >
             <span
               style={{
-                fontFamily: theme.displayFont,
-                fontSize: 68,
-                fontWeight: 800,
+                fontFamily: FONTS.captionBold,
+                fontSize: 66,
+                fontWeight: 900,
                 lineHeight: 1.04,
-                letterSpacing: '-0.025em',
+                letterSpacing: '-0.02em',
                 textTransform: 'uppercase',
                 color: accentColor,
                 WebkitTextStroke: '4px rgba(0,0,0,0.88)',

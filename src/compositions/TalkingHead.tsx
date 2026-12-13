@@ -54,6 +54,7 @@ import {
   AnimGobekliPillar,
   AnimIqraTimeline,
 } from '../components/PutbalMotionWorlds';
+import { AnimLacticFlush, AnimUltramanTimer } from '../components/SportMotionWorlds';
 import {
   BrokenHabitScene,
   GrowthChartScene,
@@ -247,6 +248,8 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'anim-cake-why',
   'anim-gobekli-pillar',
   'anim-archaeology-timeline',
+  'anim-ultraman-timer',
+  'anim-lactic-flush',
   'adaptive-myth-buster',
   'adaptive-stat-impact',
   'adaptive-story-quote',
@@ -353,6 +356,8 @@ const OverlayCard: React.FC<{
   if (beat.type === 'anim-cake-why') return <AnimCakeWhy beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-gobekli-pillar') return <AnimGobekliPillar beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-archaeology-timeline') return <AnimArchaeologyTimeline beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-ultraman-timer') return <AnimUltramanTimer beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-lactic-flush') return <AnimLacticFlush beat={beat} local={local} total={total} />;
 
   if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;
