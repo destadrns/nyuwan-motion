@@ -258,7 +258,8 @@ export interface OverlayBeat {
     | 'anim-hourglass-meaning'
     | 'anim-digital-shelf'
     | 'anim-stomach-acid'
-    | 'anim-meal-clock';
+    | 'anim-meal-clock'
+    | 'anim-audience-stage';
   title?: string;
   subtitle?: string;
   tag?: string;

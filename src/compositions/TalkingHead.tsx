@@ -29,6 +29,7 @@ import {
   AnimKurzgesagt,
   AnimLifeMilestone,
   AnimMealClock,
+  AnimAudienceStage,
   AnimMinimalGraph,
   AnimMinimalSteps,
   AnimStomachAcid,
@@ -218,6 +219,7 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'anim-digital-shelf',
   'anim-stomach-acid',
   'anim-meal-clock',
+  'anim-audience-stage',
   'adaptive-myth-buster',
   'adaptive-stat-impact',
   'adaptive-story-quote',
@@ -308,6 +310,7 @@ const OverlayCard: React.FC<{
   if (beat.type === 'anim-digital-shelf') return <AnimDigitalShelf beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-stomach-acid') return <AnimStomachAcid beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-meal-clock') return <AnimMealClock beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-audience-stage') return <AnimAudienceStage beat={beat} local={local} total={total} />;
 
   if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;

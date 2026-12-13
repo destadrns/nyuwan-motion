@@ -1571,4 +1571,268 @@ export const AnimMealClock: React.FC<{
   );
 };
 
+/**
+ * 11. LIVE TV STAGE & AUDIENCE JOURNEY (`anim-audience-stage`)
+ * Warm Archival Parchment (#F6F1E7) + Terracotta (#C8553D) + Deep Pine (#1F5673) editorial illustration:
+ * Route arc (BIMA -> JAKARTA) above a live broadcast comedy stage with sweeping spotlights,
+ * pulsing ON AIR indicator, and a highlighted front-row spectator holding a gleaming cooking pot (panci).
+ */
+export const AnimAudienceStage: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+}> = ({ beat, local, total }) => {
+  const headIn = interpolate(local, [4, 20], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const routeP = interpolate(local, [8, Math.round(total * 0.48)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const potRise = interpolate(local, [Math.round(total * 0.24), Math.round(total * 0.56)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const tagIn = interpolate(local, [Math.round(total * 0.45), Math.round(total * 0.68)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const livePulse = 0.55 + 0.45 * Math.sin(local * 0.26);
+  const beamSwing = Math.sin(local * 0.08) * 14;
+  const potBob = Math.sin(local * 0.16) * 6 * potRise;
+
+  // Quadratic Bezier point along Bima (200, 565) -> control (520, 465) -> Jakarta (840, 565)
+  const t = routeP;
+  const inv = 1 - t;
+  const pinX = inv * inv * 200 + 2 * inv * t * 520 + t * t * 840;
+  const pinY = inv * inv * 565 + 2 * inv * t * 465 + t * t * 565;
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA="#C8553D"
+      ribbonB="#1F5673"
+      bg="#F6F1E7"
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(180deg, #FAF6EE 0%, #F2E9D8 58%, #E9DEC9 100%)',
+        }}
+      />
+
+      {/* Editorial header inside golden safe zone */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 265,
+          left: 88,
+          right: 110,
+          textAlign: 'center',
+          opacity: headIn,
+          transform: `translateY(${((1 - headIn) * 18).toFixed(1)}px)`,
+        }}
+      >
+        <div
+          style={{
+            fontFamily: FONTS.mono,
+            fontSize: 20,
+            fontWeight: 800,
+            letterSpacing: '0.2em',
+            color: '#C8553D',
+            textTransform: 'uppercase',
+          }}
+        >
+          {beat.tag ?? 'OVJ LIVE · SUBUH SAHUR'}
+        </div>
+        <div
+          style={{
+            fontFamily: FONTS.display,
+            fontSize: 58,
+            lineHeight: 1.02,
+            color: '#16181C',
+            marginTop: 10,
+            textTransform: 'uppercase',
+          }}
+        >
+          {beat.title ?? 'RIGEN BAWA PANCI'}
+        </div>
+      </div>
+
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
+        {/* Travel arc: BIMA -> JAKARTA */}
+        <path
+          d="M 200 565 Q 520 465 840 565"
+          fill="none"
+          stroke="#CBD5E1"
+          strokeWidth={4}
+          strokeDasharray="10 10"
+        />
+        <path
+          d="M 200 565 Q 520 465 840 565"
+          fill="none"
+          stroke="#C8553D"
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeDasharray={`${(routeP * 690).toFixed(1)} 900`}
+        />
+        {/* Origin BIMA */}
+        <circle cx={200} cy={565} r={11} fill="#1F5673" stroke="#FAF6EE" strokeWidth={4} />
+        <text x={200} y={604} textAnchor="middle" fill="#1F5673" fontFamily={FONTS.mono} fontSize={20} fontWeight={800}>
+          {beat.leftTitle ?? 'BIMA'}
+        </text>
+        {/* Destination JAKARTA */}
+        <circle cx={840} cy={565} r={11} fill={routeP > 0.9 ? '#C8553D' : '#94A3B8'} stroke="#FAF6EE" strokeWidth={4} />
+        <text x={840} y={604} textAnchor="middle" fill="#16181C" fontFamily={FONTS.mono} fontSize={20} fontWeight={800}>
+          {beat.rightTitle ?? 'JAKARTA'}
+        </text>
+        {/* Moving travel bead */}
+        <circle cx={pinX} cy={pinY} r={14} fill="#C8553D" opacity={0.22} />
+        <circle cx={pinX} cy={pinY} r={7} fill="#C8553D" />
+
+        {/* Live TV Broadcast Stage Frame (centered inside x: 96..920) */}
+        <rect
+          x={96}
+          y={645}
+          width={836}
+          height={565}
+          rx={28}
+          fill="#1A222B"
+          stroke="#16181C"
+          strokeWidth={4}
+        />
+
+        {/* Studio truss & lights */}
+        <line x1={128} y1={688} x2={900} y2={688} stroke="#334155" strokeWidth={6} strokeLinecap="round" />
+        {/* Pulsing ON AIR pill */}
+        <rect x={736} y={666} width={166} height={42} rx={21} fill="#2A1215" stroke="#DC2626" strokeWidth={2} />
+        <circle cx={764} cy={687} r={7} fill="#EF4444" opacity={livePulse} />
+        <text x={782} y={694} fill="#FECACA" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} letterSpacing="0.1em">
+          LIVE 03:30
+        </text>
+
+        {/* Sweeping warm spotlight cones */}
+        <polygon
+          points={`280,688 ${(175 + beamSwing).toFixed(1)},1045 ${(445 + beamSwing).toFixed(1)},1045`}
+          fill="#F59E0B"
+          opacity={0.14}
+        />
+        <polygon
+          points={`690,688 ${(545 - beamSwing).toFixed(1)},1045 ${(815 - beamSwing).toFixed(1)},1045`}
+          fill="#E8A849"
+          opacity={0.16}
+        />
+        <circle cx={280} cy={692} r={10} fill="#FBBF24" />
+        <circle cx={690} cy={692} r={10} fill="#FBBF24" />
+
+        {/* Wooden TV comedy stage floor */}
+        <path d="M 140 995 L 888 995 L 928 1062 L 100 1062 Z" fill="#C8553D" opacity={0.88} />
+        <line x1={140} y1={995} x2={888} y2={995} stroke="#FDE68A" strokeWidth={3} strokeOpacity={0.7} />
+
+        {/* Stage silhouettes (comedians performing on OVJ stage) */}
+        {[350, 485, 615].map((sx, idx) => (
+          <g key={idx} opacity={0.85}>
+            <circle cx={sx} cy={878} r={22} fill="#F6F1E7" />
+            <rect x={sx - 24} y={904} width={48} height={74} rx={18} fill={idx === 1 ? '#E8A849' : '#334155'} />
+            <line x1={sx} y1={978} x2={sx - 10} y2={1008} stroke="#F6F1E7" strokeWidth={7} strokeLinecap="round" />
+            <line x1={sx} y1={978} x2={sx + 10} y2={1008} stroke="#F6F1E7" strokeWidth={7} strokeLinecap="round" />
+          </g>
+        ))}
+
+        {/* Audience pit (lower stage foreground) */}
+        <rect x={100} y={1062} width={828} height={144} rx={12} fill="#111820" />
+        {[170, 260, 350, 680, 770, 855].map((ax, idx) => (
+          <g key={idx} opacity={0.42}>
+            <circle cx={ax} cy={1130} r={20} fill="#5D736B" />
+            <path d={`M ${ax - 28} 1206 Q ${ax} 1148 ${ax + 28} 1206 Z`} fill="#1F5673" />
+          </g>
+        ))}
+
+        {/* Highlighted spectator (Rigen) raising gleaming stainless PANCI */}
+        <g transform={`translate(514, ${(1112 - potBob).toFixed(1)})`}>
+          {/* Warm halo behind spectator + pot */}
+          <circle cx={0} cy={-48} r={88 * potRise} fill="#F59E0B" opacity={0.18} />
+          {/* Raised arms */}
+          <line x1={-22} y1={22} x2={-54} y2={-38 * potRise} stroke="#E8A849" strokeWidth={11} strokeLinecap="round" />
+          <line x1={22} y1={22} x2={54} y2={-38 * potRise} stroke="#E8A849" strokeWidth={11} strokeLinecap="round" />
+          {/* Body & head */}
+          <path d="M -38 94 Q 0 18 38 94 Z" fill="#C8553D" />
+          <circle cx={0} cy={14} r={24} fill="#F2C9A0" />
+          <path d="M -24 10 Q -20 -16 0 -14 Q 20 -16 24 10 Z" fill="#16181C" />
+
+          {/* Illustrated stainless steel PANCI (cooking pot with handles + lid + specular shine) */}
+          <g transform={`translate(0, ${(-52 * potRise).toFixed(1)}) scale(${(0.35 + potRise * 0.65).toFixed(3)})`}>
+            {/* Side handles */}
+            <path d="M -60 -12 C -80 -12, -80 12, -60 12" fill="none" stroke="#CBD5E1" strokeWidth={7} strokeLinecap="round" />
+            <path d="M 60 -12 C 80 -12, 80 12, 60 12" fill="none" stroke="#CBD5E1" strokeWidth={7} strokeLinecap="round" />
+            {/* Pot body */}
+            <rect x={-58} y={-24} width={116} height={68} rx={14} fill="#E2E8F0" stroke="#475569" strokeWidth={3.5} />
+            <rect x={-40} y={-16} width={18} height={50} rx={8} fill="#FFFFFF" opacity={0.8} />
+            {/* Lid + knob */}
+            <path d="M -64 -24 Q 0 -52 64 -24 Z" fill="#CBD5E1" stroke="#475569" strokeWidth={3.5} />
+            <rect x={-14} y={-50} width={28} height={11} rx={5} fill="#C8553D" />
+            {/* Sparkles around pot */}
+            <circle cx={-82} cy={-44} r={5} fill="#FBBF24" opacity={tagIn} />
+            <circle cx={84} cy={-38} r={6} fill="#FBBF24" opacity={tagIn} />
+            <circle cx={72} cy={-64} r={4} fill="#FDE68A" opacity={tagIn} />
+          </g>
+        </g>
+      </svg>
+
+      {/* Bottom editorial takeaway inside safe zone */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 1246,
+          left: 88,
+          right: 110,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          opacity: tagIn,
+          transform: `translateY(${((1 - tagIn) * 16).toFixed(1)}px)`,
+        }}
+      >
+        <div
+          style={{
+            fontFamily: FONTS.display,
+            fontSize: 36,
+            color: '#FAF6EE',
+            background: '#C8553D',
+            padding: '10px 28px',
+            borderRadius: 12,
+            boxShadow: '0 14px 30px rgba(200,85,61,0.28)',
+          }}
+        >
+          {beat.highlightPhrase ?? 'PENONTON UNDIAN PANCI'}
+        </div>
+        {beat.subtitle && (
+          <div
+            style={{
+              fontFamily: FONTS.sans,
+              fontSize: 25,
+              fontWeight: 600,
+              color: '#3F3F46',
+              marginTop: 12,
+              lineHeight: 1.35,
+            }}
+          >
+            {beat.subtitle}
+          </div>
+        )}
+      </div>
+    </SceneTransition>
+  );
+};
+
+
 
