@@ -1,7 +1,8 @@
-import { loadFont as loadDisplay } from '@remotion/google-fonts/Montserrat';
-import { loadFont as loadSans } from '@remotion/google-fonts/Inter';
+import { loadFont as loadDisplay } from '@remotion/google-fonts/BricolageGrotesque';
+import { loadFont as loadSans } from '@remotion/google-fonts/PlusJakartaSans';
 import { loadFont as loadJetBrains } from '@remotion/google-fonts/JetBrainsMono';
-import { loadFont as loadSerif } from '@remotion/google-fonts/InstrumentSerif';
+import { loadFont as loadSerif } from '@remotion/google-fonts/Fraunces';
+import { loadFont as loadCondensed } from '@remotion/google-fonts/Oswald';
 import { loadFont as loadPixel } from '@remotion/google-fonts/PressStart2P';
 import type {
   CodeLyricThemeId,
@@ -11,10 +12,11 @@ import type {
 } from './types';
 
 export const FONTS = {
-  display: loadDisplay('normal', { weights: ['700', '800', '900'], subsets: ['latin'] }).fontFamily,
+  display: loadDisplay('normal', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
   sans: loadSans('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
-  mono: loadJetBrains('normal', { weights: ['400', '700', '800'], subsets: ['latin'] }).fontFamily,
-  serif: loadSerif('italic', { weights: ['400'], subsets: ['latin'] }).fontFamily,
+  mono: loadJetBrains('normal', { weights: ['500', '700', '800'], subsets: ['latin'] }).fontFamily,
+  serif: loadSerif('italic', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
+  condensed: loadCondensed('normal', { weights: ['600', '700'], subsets: ['latin'] }).fontFamily,
   pixel: loadPixel('normal', { weights: ['400'], subsets: ['latin'] }).fontFamily,
 };
 

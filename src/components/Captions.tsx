@@ -68,7 +68,7 @@ export const Captions: React.FC<{
   const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
   const styleMode = resolveCaptionStyle(theme, captionStyle);
 
-  // 1. EDITORIAL SERIF (Archival magazine / Johnny Harris / Documentary italic emphasis)
+  // 1. EDITORIAL SERIF (Borderless floating documentary typography — ZERO clunky box/card!)
   if (styleMode === 'editorial-serif') {
     const words =
       active.words ??
@@ -79,12 +79,12 @@ export const Captions: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 88,
-          right: 88,
+          left: 84,
+          right: 84,
           top: theme.captionY,
           textAlign: 'center',
           opacity,
-          transform: `translateY(${(1 - enter) * 16 + hideShift}px)`,
+          transform: `translateY(${(1 - enter) * 14 + hideShift}px)`,
           zIndex: 32,
         }}
       >
@@ -95,11 +95,7 @@ export const Captions: React.FC<{
             justifyContent: 'center',
             alignItems: 'baseline',
             gap: '6px 14px',
-            padding: '14px 28px',
-            borderRadius: 14,
-            background: 'rgba(16, 15, 13, 0.82)',
-            border: `1.5px solid ${barAccent}66`,
-            boxShadow: '0 14px 36px rgba(0,0,0,0.55)',
+            maxWidth: 880,
           }}
         >
           {words.map((token, idx) => {
@@ -111,11 +107,17 @@ export const Captions: React.FC<{
                 style={{
                   fontFamily: isHi ? FONTS.serif : theme.bodyFont,
                   fontStyle: isHi ? 'italic' : 'normal',
-                  fontSize: isHi ? 52 : 44,
-                  fontWeight: isHi ? 700 : 600,
-                  color: isNow || isHi ? textAccent : '#F7F3EA',
-                  transform: `translateY(${isNow ? -3 : 0}px)`,
+                  fontSize: isHi ? 56 : 48,
+                  fontWeight: 800,
+                  letterSpacing: isHi ? '-0.01em' : '-0.02em',
+                  color: isNow || isHi ? textAccent : '#FFFFFF',
+                  transform: `translateY(${isNow ? -4 : 0}px) scale(${isNow ? 1.07 : 1})`,
                   display: 'inline-block',
+                  WebkitTextStroke: '3px rgba(10, 10, 12, 0.85)',
+                  paintOrder: 'stroke fill',
+                  textShadow: isNow
+                    ? `0 4px 18px rgba(0,0,0,0.95), 0 0 22px ${textAccent}55`
+                    : '0 5px 18px rgba(0,0,0,0.94), 0 10px 28px rgba(0,0,0,0.72)',
                 }}
               >
                 {token.word}
@@ -127,12 +129,12 @@ export const Captions: React.FC<{
     );
   }
 
-  // 2. GLASS PILL (Vibrant Kurzgesagt / Cosmos / Clean Modern frosted capsule)
+  // 2. GLASS PILL (Borderless vibrant kinetic glow — ZERO enclosing dark card!)
   if (styleMode === 'glass-pill') {
     const words =
       active.words ??
       buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
-    const accentColor = active.mood ? mood.accent : theme.accent;
+    const accentColor = active.mood ? mood.accent : theme.secondary;
     return (
       <div
         style={{
@@ -143,7 +145,7 @@ export const Captions: React.FC<{
           display: 'flex',
           justifyContent: 'center',
           opacity,
-          transform: `translateY(${(1 - enter) * 18 + hideShift}px) scale(${0.94 + enter * 0.06})`,
+          transform: `translateY(${(1 - enter) * 16 + hideShift}px) scale(${0.95 + enter * 0.05})`,
           zIndex: 32,
         }}
       >
@@ -152,13 +154,8 @@ export const Captions: React.FC<{
             display: 'inline-flex',
             flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: '8px 18px',
-            padding: '16px 30px',
-            borderRadius: 28,
-            background: 'rgba(15, 12, 42, 0.82)',
-            border: `2px solid ${accentColor}AA`,
-            boxShadow: `0 12px 34px rgba(0,0,0,0.55), 0 0 24px ${accentColor}33`,
-            maxWidth: 860,
+            gap: '8px 16px',
+            maxWidth: 880,
           }}
         >
           {words.map((token, idx) => {
@@ -167,13 +164,18 @@ export const Captions: React.FC<{
               <span
                 key={`${token.word}-${idx}`}
                 style={{
-                  fontFamily: theme.bodyFont,
-                  fontSize: 44,
+                  fontFamily: theme.displayFont,
+                  fontSize: isNow ? 54 : 48,
                   fontWeight: 800,
-                  color: isNow ? theme.secondary : '#FFFFFF',
-                  transform: `scale(${isNow ? 1.09 : 1})`,
+                  letterSpacing: '-0.02em',
+                  color: isNow ? accentColor : '#FFFFFF',
+                  transform: `translateY(${isNow ? -4 : 0}px) scale(${isNow ? 1.08 : 1})`,
                   display: 'inline-block',
-                  textShadow: isNow ? `0 0 18px ${theme.secondary}88` : 'none',
+                  WebkitTextStroke: '3.5px rgba(8, 10, 20, 0.88)',
+                  paintOrder: 'stroke fill',
+                  textShadow: isNow
+                    ? `0 0 24px ${accentColor}99, 0 6px 20px rgba(0,0,0,0.92)`
+                    : '0 5px 18px rgba(0,0,0,0.94)',
                 }}
               >
                 {token.word}
@@ -213,13 +215,15 @@ export const Captions: React.FC<{
                 key={`${token.word}-${idx}`}
                 style={{
                   fontFamily: theme.bodyFont,
-                  fontSize: 46,
-                  fontWeight: isNow ? 800 : 600,
+                  fontSize: 48,
+                  fontWeight: isNow ? 800 : 700,
                   letterSpacing: '-0.02em',
-                  color: isNow ? accentColor : spoken ? '#FFFFFF' : 'rgba(255,255,255,0.42)',
-                  borderBottom: isNow ? `3px solid ${accentColor}` : '3px solid transparent',
+                  color: isNow ? accentColor : spoken ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
+                  borderBottom: isNow ? `4px solid ${accentColor}` : '4px solid transparent',
                   paddingBottom: 3,
-                  textShadow: '0 4px 16px rgba(0,0,0,0.95)',
+                  WebkitTextStroke: '3px rgba(0,0,0,0.85)',
+                  paintOrder: 'stroke fill',
+                  textShadow: '0 5px 18px rgba(0,0,0,0.95)',
                   display: 'inline-block',
                 }}
               >
@@ -271,11 +275,13 @@ export const Captions: React.FC<{
                   key={`${w.word}-${idx}`}
                   style={{
                     fontFamily: theme.bodyFont,
-                    fontSize: 44,
-                    fontWeight: 700,
-                    color: isNow ? setupTextColor : 'rgba(255,255,255,0.82)',
-                    letterSpacing: '-0.01em',
-                    textShadow: '0 4px 18px rgba(0,0,0,0.95)',
+                    fontSize: 46,
+                    fontWeight: 800,
+                    color: isNow ? setupTextColor : 'rgba(255,255,255,0.88)',
+                    letterSpacing: '-0.02em',
+                    WebkitTextStroke: '3px rgba(0,0,0,0.85)',
+                    paintOrder: 'stroke fill',
+                    textShadow: '0 5px 18px rgba(0,0,0,0.95)',
                     transform: `translateY(${(1 - wEnter) * 14 + (isNow ? -2 : 0)}px)`,
                     opacity: wEnter,
                     display: 'inline-block',
@@ -301,16 +307,18 @@ export const Captions: React.FC<{
             <span
               style={{
                 fontFamily: theme.displayFont,
-                fontSize: 66,
-                fontWeight: 900,
+                fontSize: 68,
+                fontWeight: 800,
                 lineHeight: 1.04,
                 letterSpacing: '-0.025em',
                 textTransform: 'uppercase',
                 color: accentColor,
+                WebkitTextStroke: '4px rgba(0,0,0,0.88)',
+                paintOrder: 'stroke fill',
                 textShadow:
                   theme.id === 'noir-crimson'
                     ? `0 0 24px ${accentColor}88, 0 8px 24px rgba(0,0,0,0.92)`
-                    : '0 6px 22px rgba(0,0,0,0.88)',
+                    : '0 6px 22px rgba(0,0,0,0.92)',
               }}
             >
               {active.highlight}
@@ -450,7 +458,9 @@ export const Captions: React.FC<{
                   background: isSpeaking ? theme.accent : 'transparent',
                   color: isSpeaking ? (theme.id === 'fresh-bounce' ? '#0A1504' : '#FFFFFF') : '#FFFFFF',
                   transform: `scale(${isSpeaking ? 1.08 : 1})`,
-                  textShadow: isSpeaking ? 'none' : '0 5px 18px rgba(0,0,0,0.9)',
+                  WebkitTextStroke: isSpeaking ? '0px transparent' : '3px rgba(0,0,0,0.85)',
+                  paintOrder: 'stroke fill',
+                  textShadow: isSpeaking ? 'none' : '0 5px 18px rgba(0,0,0,0.92)',
                 }}
               >
                 {token.word}

@@ -25,6 +25,8 @@ Cocok untuk membuat short 9:16 langsung dari topik, skrip, atau angka:
    *(Opsional kustomisasi adegan baru dengan gaya yang sama: salin `template.html` ke samping `spec.json`, ubah adegan GSAP/Three.js, lalu set `"template": "my-scene.html"` di `spec.json`.)*
 
 ### B. Mode Hybrid Cutaway di Dalam `TalkingHead` (`adaptive-clip-cutaway`)
+> **ATURAN KERAS ANTI-SLOP:** DILARANG menempelkan template default abstrak kosong (`minimalistic-graphics` batang garis polos + titik hitam, `dan-koe` garis pohon polos) ke dalam podcast cerita manusia/komedi/refleksi! Setiap cutaway wajib 100% relevan dengan objek nyata ucapan pembicara — **WAJIB salin & kustomisasi `template.html`** (ubah bentuk, warna, ilustrasi, & tipografi sesuai topik) atau gunakan aset ilustrasi/prop nyata (`image-generator` + `make_prop.py` / `fetch_assets.py`).
+
 Untuk membuat klip podcast/YouTube terasa jauh lebih hidup, berwarna, dan tidak monoton:
 1. Render potongan 2.5–4.5 detik (atur `"out": "../../../public/media/<cutaway>.mp4"` atau salin MP4 ke `public/media/<cutaway>.mp4`).
 2. Pasang di `overlays` pada `projects/<slug>/project.json` — otomatis masuk & keluar dengan transisi broadcast mulus (`SceneTransition`) dan audio pembicara tetap mengalir:
