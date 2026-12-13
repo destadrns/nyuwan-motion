@@ -7,18 +7,43 @@ Abundant, zero-cost, up-to-date visual assets for ANY clip topic:
   3. pexels   : Free 4K/1080p stock B-roll videos & photos (if PEXELS_API_KEY env var is set)
   4. pixabay  : Free stock B-roll videos, SFX & illustrations (if PIXABAY_API_KEY env var is set)
   5. lottie   : Download & cache any open Lottie JSON animation into public/assets/lottie/
-  6. sfx      : Search & download real recorded CC0/public-domain audio & foley via Wikimedia Commons (auto-normalized 48kHz stereo WAV)
+  6. noto     : Search/download from 881 Google Noto Animated Lottie JSONs (CC BY 4.0, no API key)
+  7. useanim  : Search/download from 302 MIT useAnimations Lottie UI micro-interactions (no API key)
+  8. bgm      : Search/download from 1,111+ CC0-1.0 real recorded BGM tracks (SoundSafari/CC0-1.0-Music)
+  9. video    : Search/download real moving CC0/open B-roll videos via Wikimedia Commons (no API key)
+ 10. sfx      : Search/download real recorded CC0/public-domain audio & foley via Wikimedia Commons (48kHz stereo WAV)
 """
 import argparse
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import urllib.parse
 import urllib.request
 
-UA = {"User-Agent": "Nyuwanlex/1.0 (local-video-studio)"}
+UA = {"User-Agent": "Nyuwanlex/2.0 (local-video-studio)"}
+
+
+def _find_ffmpeg() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    candidates = [
+        pathlib.Path("bin/ffmpeg.exe"),
+        pathlib.Path("C:/ffmpeg/bin/ffmpeg.exe"),
+    ]
+    if local_app:
+        candidates.append(pathlib.Path(local_app) / "Microsoft/WinGet/Links/ffmpeg.exe")
+        winget_pkgs = pathlib.Path(local_app) / "Microsoft/WinGet/Packages"
+        if winget_pkgs.exists():
+            candidates.extend(winget_pkgs.glob("Gyan.FFmpeg*/**/bin/ffmpeg.exe"))
+    for c in candidates:
+        if c.exists():
+            return str(c)
+    return "ffmpeg"
 
 
 def _get_json(url: str, headers: dict | None = None) -> dict:
@@ -165,6 +190,95 @@ def cmd_noto(args: argparse.Namespace) -> None:
         print(json.dumps(matches, indent=2))
 
 
+def cmd_useanim(args: argparse.Namespace) -> None:
+    """Search & download from 302 MIT-licensed useAnimations Lottie JSON icons (no API key)."""
+    q = args.query.strip().lower()
+    listing = _get_json("https://api.github.com/repos/useAnimations/react-useanimations/contents/icons")
+    matches = []
+    for item in listing:
+        name = str(item.get("name", ""))
+        if not name.endswith(".json"):
+            continue
+        stem = name[:-5]
+        if not q or q in stem.lower():
+            matches.append({
+                "name": stem,
+                "url": item.get("download_url") or f"https://raw.githubusercontent.com/useAnimations/react-useanimations/master/icons/{name}",
+            })
+    matches = matches[: args.limit]
+    if args.download_first and matches:
+        pick = matches[0]
+        out = pathlib.Path(args.out or f"public/assets/lottie/ua-{pick['name']}.json")
+        _download(pick["url"], out)
+        json.loads(out.read_text(encoding="utf-8"))
+        print(f"OK {out} ({out.stat().st_size} bytes) <- useAnimations/{pick['name']}")
+    else:
+        print(json.dumps(matches, indent=2))
+
+
+def cmd_bgm(args: argparse.Namespace) -> None:
+    """Search & download from 1,111+ CC0-1.0 real recorded BGM tracks (SoundSafari/CC0-1.0-Music, no API key)."""
+    q = args.query.strip().lower()
+    sources = ["freepd.com", "pixbay.com", "chosic.com"] if args.source == "all" else [f"{args.source}.com"]
+    tokens = [t for t in q.replace("-", " ").split() if t]
+    matches = []
+    for folder in sources:
+        try:
+            listing = _get_json(f"https://api.github.com/repos/SoundSafari/CC0-1.0-Music/contents/{folder}")
+        except Exception:
+            continue
+        for item in listing:
+            name = str(item.get("name", ""))
+            if not name.lower().endswith((".mp3", ".wav", ".ogg")):
+                continue
+            low = name.lower()
+            if not tokens or all(t in low for t in tokens):
+                matches.append({
+                    "source": folder,
+                    "title": name,
+                    "sizeKB": round((item.get("size") or 0) / 1024),
+                    "url": item.get("download_url"),
+                })
+    if not matches and tokens:
+        for folder in sources:
+            try:
+                listing = _get_json(f"https://api.github.com/repos/SoundSafari/CC0-1.0-Music/contents/{folder}")
+            except Exception:
+                continue
+            for item in listing:
+                name = str(item.get("name", ""))
+                if not name.lower().endswith((".mp3", ".wav", ".ogg")):
+                    continue
+                if any(t in name.lower() for t in tokens):
+                    matches.append({
+                        "source": folder,
+                        "title": name,
+                        "sizeKB": round((item.get("size") or 0) / 1024),
+                        "url": item.get("download_url"),
+                    })
+    matches = matches[: args.limit]
+    if args.download_first and matches:
+        pick = matches[0]
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in (q or pick["title"].rsplit(".", 1)[0]).lower()).strip("_") or "track"
+        out = pathlib.Path(args.out or f"public/sfx/bgm_{safe}.mp3")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="nyuwan_bgm_") as td:
+            raw = pathlib.Path(td) / "raw_bgm"
+            _download(pick["url"], raw)
+            cmd = [
+                _find_ffmpeg(), "-y", "-v", "error", "-i", str(raw),
+                "-t", str(args.max_sec),
+                "-ar", "48000", "-ac", "2",
+                "-af", f"loudnorm=I=-18:TP=-1.5:LRA=11,afade=t=in:st=0:d=1.2,afade=t=out:st={max(1.0, args.max_sec - 2.0)}:d=2.0",
+                "-b:a", "128k",
+                str(out),
+            ]
+            subprocess.run(cmd, check=True)
+        print(f"OK {out} (CC0-1.0, {out.stat().st_size // 1024} KB) <- {pick['source']}/{pick['title']}")
+    else:
+        print(json.dumps(matches, indent=2))
+
+
 def cmd_video(args: argparse.Namespace) -> None:
     """Search & download real moving CC0/open-license B-roll videos from Wikimedia Commons (no API key)."""
     q = urllib.parse.quote(f"{args.query} filetype:video")
@@ -197,7 +311,7 @@ def cmd_video(args: argparse.Namespace) -> None:
             raw = pathlib.Path(td) / "raw_video"
             _download(results[0]["url"], raw)
             cmd = [
-                "ffmpeg", "-y", "-v", "error", "-i", str(raw),
+                _find_ffmpeg(), "-y", "-v", "error", "-i", str(raw),
                 "-t", str(args.max_sec),
                 "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30",
                 "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
@@ -242,7 +356,7 @@ def cmd_sfx(args: argparse.Namespace) -> None:
             raw = pathlib.Path(td) / "raw_audio"
             _download(results[0]["url"], raw)
             cmd = [
-                "ffmpeg", "-y", "-v", "error", "-i", str(raw),
+                _find_ffmpeg(), "-y", "-v", "error", "-i", str(raw),
                 "-t", str(args.max_sec),
                 "-ar", "48000", "-ac", "2",
                 "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
@@ -292,6 +406,22 @@ def main() -> None:
     pn.add_argument("--download-first", action="store_true")
     pn.add_argument("--out")
     pn.set_defaults(func=cmd_noto)
+
+    pu = sub.add_parser("useanim", help="Search/download from 302 MIT useAnimations Lottie JSON icons (no API key)")
+    pu.add_argument("query", nargs="?", default="", help="Keyword (e.g. alert, check, heart, lock, activity, search)")
+    pu.add_argument("--limit", type=int, default=15)
+    pu.add_argument("--download-first", action="store_true")
+    pu.add_argument("--out")
+    pu.set_defaults(func=cmd_useanim)
+
+    pb = sub.add_parser("bgm", help="Search/download from 1,111+ CC0-1.0 real BGM tracks (SoundSafari/CC0-1.0-Music)")
+    pb.add_argument("query", nargs="?", default="", help="Mood/genre keyword (e.g. jazz, chill, comedy, piano, suspense, action, guitar)")
+    pb.add_argument("--source", choices=["all", "freepd", "chosic", "pixbay"], default="all")
+    pb.add_argument("--limit", type=int, default=10)
+    pb.add_argument("--download-first", action="store_true")
+    pb.add_argument("--max-sec", type=float, default=90.0)
+    pb.add_argument("--out")
+    pb.set_defaults(func=cmd_bgm)
 
     pv = sub.add_parser("video", help="Search/download real moving CC0/open B-roll videos via Wikimedia Commons")
     pv.add_argument("query")

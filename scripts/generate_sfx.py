@@ -869,6 +869,170 @@ def gen_bed_editorial_room():
     return l, r
 
 
+def gen_bed_documentary_marimba():
+    """Vox / Johnny Harris subtle investigative wooden marimba ostinato (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    notes = (261.63, 329.63, 392.0, 329.63, 293.66, 392.0, 440.0, 392.0)
+    step = 0.375  # 80 BPM eighth-notes
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        idx = int(t / step) % len(notes)
+        dt = t % step
+        f = notes[idx]
+        env = math.exp(-dt * 11.5)
+        marimba = (math.sin(2 * math.pi * f * dt) * 0.75 + math.sin(2 * math.pi * f * 4.0 * dt) * 0.12 * math.exp(-dt * 24)) * env
+        pad = math.sin(2 * math.pi * 130.81 * t) * 0.16
+        pan_l = 0.65 if idx % 2 == 0 else 0.45
+        pan_r = 0.45 if idx % 2 == 0 else 0.65
+        l.append((marimba * pan_l + pad) * 0.42)
+        r.append((marimba * pan_r + pad) * 0.42)
+    return l, r
+
+
+def gen_bed_comedy_pizzicato():
+    """Light playful bouncy pizzicato strings for comedy/banter podcasts (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    notes = (261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 293.66)
+    step = 0.5
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        idx = int(t / step) % len(notes)
+        dt = t % step
+        f = notes[idx]
+        pluck = (math.sin(2 * math.pi * f * dt) + 0.35 * math.sin(2 * math.pi * f * 2 * dt)) * math.exp(-dt * 15.0)
+        bass = math.sin(2 * math.pi * (f * 0.5) * dt) * math.exp(-dt * 9.0) * 0.35
+        l.append((pluck * 0.6 + bass) * 0.36)
+        r.append((pluck * 0.52 + bass * 0.9) * 0.36)
+    return l, r
+
+
+def gen_bed_emotional_piano():
+    """Warm reflective felt piano arpeggio for storytelling & family moments (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    # Cmaj9 -> Am9 -> Fmaj7 -> G6 slow felt arpeggio
+    prog = (
+        (261.63, 329.63, 392.0, 493.88),
+        (220.0, 261.63, 329.63, 392.0),
+        (174.61, 220.0, 261.63, 329.63),
+        (196.0, 246.94, 293.66, 392.0),
+    )
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        bar = int(t / 3.0) % 4
+        bt = t % 3.0
+        ch = prog[bar]
+        s_l = s_r = 0.0
+        for k, f in enumerate(ch):
+            dt = bt - k * 0.65
+            if dt >= 0:
+                env = math.exp(-dt * 1.65)
+                v = (math.sin(2 * math.pi * f * dt) * 0.8 + math.sin(2 * math.pi * f * 2 * dt) * 0.12) * env
+                s_l += v * (0.6 if k % 2 == 0 else 0.45)
+                s_r += v * (0.45 if k % 2 == 0 else 0.6)
+        l.append(s_l * 0.26)
+        r.append(s_r * 0.26)
+    return l, r
+
+
+def gen_bed_cyber_synth():
+    """Clean futuristic tech/AI pulsing arpeggio & airy sub pad (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    notes = (220.0, 261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 261.63)
+    step = 0.25
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        idx = int(t / step) % len(notes)
+        dt = t % step
+        f = notes[idx]
+        arp = math.sin(2 * math.pi * f * dt) * math.exp(-dt * 14.0) * 0.35
+        sub = math.sin(2 * math.pi * 55.0 * t) * (0.35 + 0.15 * math.sin(2 * math.pi * t * 0.5))
+        l.append((arp * 0.7 + sub) * 0.38)
+        r.append((arp * 0.5 + sub * 0.95) * 0.38)
+    return l, r
+
+
+def gen_bed_retro_chiptune():
+    """Soft nostalgic 8-bit triangle-wave game loop (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    notes = (261.63, 329.63, 392.0, 523.25, 392.0, 329.63)
+    step = 0.25
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        idx = int(t / step) % len(notes)
+        dt = t % step
+        f = notes[idx]
+        tri = (2.0 / math.pi) * math.asin(math.sin(2 * math.pi * f * dt)) * math.exp(-dt * 8.0)
+        bass = (2.0 / math.pi) * math.asin(math.sin(2 * math.pi * 130.81 * t)) * 0.25
+        l.append((tri * 0.45 + bass) * 0.36)
+        r.append((tri * 0.40 + bass) * 0.36)
+    return l, r
+
+
+def gen_bed_cinematic_strings():
+    """Wide inspiring orchestral string swell for career milestones & motivation (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    chord = (130.81, 196.0, 261.63, 329.63, 392.0)
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        swell = 0.62 + 0.38 * math.sin(2 * math.pi * (t / 6.0) - math.pi / 2)
+        sl = sum(math.sin(2 * math.pi * (f * 1.001) * t) for f in chord) / len(chord)
+        sr = sum(math.sin(2 * math.pi * (f * 0.999) * t + 0.9) for f in chord) / len(chord)
+        l.append(sl * swell * 0.34)
+        r.append(sr * swell * 0.34)
+    return l, r
+
+
+def gen_bed_jazz_cafe():
+    """Warm electric piano jazz seventh chords for relaxed Indonesian podcasts (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    prog = (
+        (146.83, 174.61, 220.0, 261.63),  # Dm7
+        (196.0, 246.94, 293.66, 349.23),  # G7
+        (130.81, 164.81, 196.0, 246.94),  # Cmaj7
+        (164.81, 196.0, 246.94, 293.66),  # Em7
+    )
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        bar = int(t / 3.0) % 4
+        bt = t % 3.0
+        env = math.exp(-bt * 0.65)
+        ch = prog[bar]
+        sl = sum(math.sin(2 * math.pi * f * t) for f in ch) / len(ch)
+        sr = sum(math.sin(2 * math.pi * (f + 0.3) * t + 0.5) for f in ch) / len(ch)
+        l.append(sl * env * 0.38)
+        r.append(sr * env * 0.38)
+    return l, r
+
+
+def gen_bed_dark_thriller():
+    """Deep ominous minor drone & slow heartbeat sub for intense twists/warnings (12s loop)."""
+    dur = 12.0
+    n = int(SR * dur)
+    l, r = [], []
+    for i in range(n):
+        t = i / SR
+        hb = math.exp(-((t % 1.2) * 14.0)) + 0.6 * math.exp(-(((t - 0.22) % 1.2) * 16.0))
+        sub = math.sin(2 * math.pi * 49.0 * t) * (0.4 + 0.55 * hb)
+        eerie = math.sin(2 * math.pi * 146.83 * t) * 0.14 + math.sin(2 * math.pi * 155.56 * t) * 0.12
+        l.append((sub * 0.65 + eerie) * 0.34)
+        r.append((sub * 0.65 - eerie * 0.85) * 0.34)
+    return l, r
+
+
 GENERATORS = {
     # Core Universal (13)
     "whoosh": gen_whoosh,
@@ -925,11 +1089,19 @@ GENERATORS = {
     "tension_sting": gen_tension_sting,
     "glass_shatter": gen_glass_shatter,
     "deep_whoosh": gen_deep_whoosh,
-    # Seamless Subtle Ambient Mood Beds (4)
+    # Seamless Subtle Ambient Mood Beds (12 adaptive musical beds)
     "bed_lofi_warm": gen_bed_lofi_warm,
     "bed_cosmic_drone": gen_bed_cosmic_drone,
     "bed_tension_pulse": gen_bed_tension_pulse,
     "bed_editorial_room": gen_bed_editorial_room,
+    "bed_documentary_marimba": gen_bed_documentary_marimba,
+    "bed_comedy_pizzicato": gen_bed_comedy_pizzicato,
+    "bed_emotional_piano": gen_bed_emotional_piano,
+    "bed_cyber_synth": gen_bed_cyber_synth,
+    "bed_retro_chiptune": gen_bed_retro_chiptune,
+    "bed_cinematic_strings": gen_bed_cinematic_strings,
+    "bed_jazz_cafe": gen_bed_jazz_cafe,
+    "bed_dark_thriller": gen_bed_dark_thriller,
 }
 
 

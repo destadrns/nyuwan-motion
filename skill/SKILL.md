@@ -9,25 +9,34 @@ description: >-
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 60fps
 
-Output: video vertikal `1080×1920`, `60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal face-tracking mulus (`YuNet` + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **7 dunia animasi hidup universal adaptif lintas topik (`AdaptiveWorlds.tsx`, termasuk `adaptive-clip-cutaway`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D warna-warni (`animations/styles/`: Kurzgesagt, Map Route 3D, Exploded Breakdown 3D, Low-Poly PS1, Minecraft Voxel, Stick-Figure, Zach-3D-Films, Graph, Dan Koe, Minimalistic)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **6 gaya caption distingtif (`captionStyle`)**, serta **48 stereo SFX adaptif (6 profil gaya) + 4 ambient mood bed + real CC0 foley fetcher** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
+Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal face-tracking mulus (`YuNet` + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **8 Living Kinetic Engines organik bebas gambar statis (`LivingKineticEngines.tsx`)**, **7 dunia animasi universal adaptif (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D warna-warni (`animations/styles/`)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **6 gaya caption borderless (`captionStyle`)**, **1,183+ vektor Lottie hidup (`36` bundled offline + Google Noto & useAnimations fetcher)**, serta **48 stereo SFX (6 profil gaya) + 12 mood bed + 1,111+ real CC0-1.0 BGM (`8` bundled offline + `fetch_assets.py bgm`) + real CC0 foley** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
 
 > **Studio Root (`<NYUWANLEX_ROOT>`):** Baca path di `~/.nyuwanlex-root` atau folder induk skill ini. Jalankan semua perintah `python scripts/...`, `python animations/...`, dan `npx remotion ...` dari `<NYUWANLEX_ROOT>`.
-> **Referensi Teknis (baca saat perlu):** [animation-styles-pack.md](./references/animation-styles-pack.md) · [sound-design-pack.md](./references/sound-design-pack.md) · [motion-direction-masterclass.md](./references/motion-direction-masterclass.md) · [palettes-and-assets.md](./references/palettes-and-assets.md) · [22-repos-playbook.md](./references/22-repos-playbook.md)
+> **Referensi Teknis (baca saat perlu):** [living-motion-craft.md](./references/living-motion-craft.md) · [sound-design-pack.md](./references/sound-design-pack.md) · [animation-styles-pack.md](./references/animation-styles-pack.md) · [motion-direction-masterclass.md](./references/motion-direction-masterclass.md) · [palettes-and-assets.md](./references/palettes-and-assets.md) · [22-repos-playbook.md](./references/22-repos-playbook.md)
 
 ---
 
 ## Aturan Utama
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
 - **Motion Hidup, Organik & 100% Adaptif Sesuai Ucapan:** Tidak perlu dipaksa slot awal/tengah/akhir secara kaku—masukkan motion graphics di **momen yang pas secara cerita** DAN **visualnya wajib nyambung persis dengan yang sedang diucapkan pembicara** pada detik itu.
-  - **UTAMAKAN Living Kinetic Engines (`LivingKineticEngines.tsx`) + Dunia Adaptif Universal (`AdaptiveWorlds.tsx`) + 10 Gaya Animasi 2D/3D (`animations/styles/`):**
-    - **Living Engines (GERAK ASLI, NOL GAMBAR GOYANG):** `living-search-scan` (typing huruf-per-huruf di search bar + progress sweep + kartu hasil berurutan + laser scan + Lottie bergerak + stamp slam), `living-rule-breaker` (daftar aturan/switch animasi + coretan slash diagonal + Lottie bergerak + verdict override), `living-lottie-stage` (latar grid/radar bergerak + hero vektor Lottie 60fps via `@remotion/lottie` + teks muncul per kata), dan `living-lottie-badge` (reaksi Lottie bergerak non-blocking di ruang atas pembicara!).
-    - **Sumber Aset Bergerak Bebas API Key (`scripts/fetch_assets.py`):**
-      - `python scripts/fetch_assets.py noto "<keyword>" --download-first --out public/assets/lottie/<nama>.json` (881 animasi vektor Lottie JSON resmi Google Noto — api, target, monocle, roket, uang, pesawat, tawa, centang, dll.).
-      - `python scripts/fetch_assets.py video "<query>" --download-first --out public/media/<nama>.mp4` (B-roll video bergerak asli CC0/open dari Wikimedia Commons, auto-crop `1080×1920 30fps bt709`).
+  - **UTAMAKAN 8 Living Kinetic Engines (`LivingKineticEngines.tsx`) + Dunia Adaptif Universal (`AdaptiveWorlds.tsx`) + 10 Gaya Animasi 2D/3D (`animations/styles/`):**
+    - **8 Living Engines (GERAK ASLI, NOL GAMBAR GOYANG — lihat [living-motion-craft.md](./references/living-motion-craft.md)):**
+      1. `living-search-scan` (typing huruf-per-huruf di search bar + progress sweep + hasil berurutan + laser scan + Lottie + stamp slam)
+      2. `living-rule-breaker` (daftar aturan/switch berbalik OFF + coretan slash diagonal + Lottie + verdict override)
+      3. `living-lottie-stage` (latar grid/radar bergerak + hero vektor Lottie 60fps + teks muncul per kata + punchline serif)
+      4. `living-lottie-badge` (reaksi Lottie bergerak + teks borderless non-blocking di ruang atas pembicara)
+      5. `living-chat-convo` (indikator ketik `•••` memantul → gelembung dialog kiri/kanan bertahap + Lottie reaksi)
+      6. `living-news-reel` (ticker breaking-news berjalan terus + halaman koran editorial mendarat + sapuan stabilo + Lottie)
+      7. `living-score-race` (bar perbandingan balapan halus + angka tabular menghitung live + glow pemenang + Lottie)
+      8. `living-mind-map` (hub Lottie pusat + kabel Bezier menyala dengan pulsa bergerak + 3–4 node konsep satelit)
+    - **Sumber Aset Hidup & BGM Melimpah Bebas API Key (`scripts/sync_asset_packs.py` & `scripts/fetch_assets.py`):**
+      - **36 Living Lottie Siap Offline** (`public/assets/lottie/catalog.json`: 24 Google Noto + 12 `useAnimations`) + on-demand dari **1,183+ vektor Lottie**: `python scripts/fetch_assets.py noto "<keyword>" --download-first` (`881` Google Noto) & `python scripts/fetch_assets.py useanim "<keyword>" --download-first` (`302` MIT `useAnimations`).
+      - **12 Mood Bed Stereo + 8 Real CC0 BGM Offline** (`public/sfx/bgm_catalog.json`) + on-demand dari **1,111+ lagu CC0-1.0** (`SoundSafari/CC0-1.0-Music`): `python scripts/fetch_assets.py bgm "<mood>" --download-first`.
+      - **Video B-Roll Bergerak CC0/Open:** `python scripts/fetch_assets.py video "<query>" --download-first --out public/media/<nama>.mp4` (auto-crop `1080×1920 30fps bt709`).
     - **Universal Worlds lainnya:** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, `adaptive-clip-cutaway` (untuk potongan 2.5–4.5s `animations/styles/` yang sudah dikustomisasi). Lihat [animation-styles-pack.md](./references/animation-styles-pack.md).
   - **DILARANG asal pakai `world-*` spesifik (`LivingMotionWorlds.tsx`):** Adegan `world-cycling-collapse`, `world-warm-tea`, `world-oxygen-drain`, `world-xray-scanner`, `world-marathon-tape` HANYA boleh dipakai jika topik video benar-benar sesuai (sepeda/teh/paru/rontgen/lari). Untuk topik lain (gizi/micin, tidur, psikologi, finansial, teknologi, bisnis, dst.), WAJIB pakai `adaptive-*` atau komponen editorial/data yang sudah dibungkus `SceneTransition` (`editorial-pointer`, `editorial-paper-quote`, `editorial-rack-dial`, `editorial-elevation`, `editorial-victory-chrono`, `verdict-scale`, `timeline-journey`, `growth-chart`, `notif-stack`) + cari ikon relevan via `scripts/fetch_assets.py iconify "<kata>"`.
 - **Durasi Cutaway Singkat & Prioritas Wajah Pembicara:** Setiap cutaway full-screen (`adaptive-*`, `world-*`, `verdict-scale`, `timeline-journey`, `growth-chart`) wajib singkat & punchy: **`2.5–4.5 detik` maksimal** (dilarang menahan cutaway `>5 detik` sampai pembicara terasa hilang tertimpa grafis). Jaga minimal **70–80% total durasi klip** tetap menampilkan wajah & ekspresi pembicara (gunakan overlay ringan non-blocking seperti `editorial-pointer`, `editorial-ticker`, atau `editorial-rack-dial` bila butuh durasi lebih panjang).
-- **Sound Design Adaptif (WAJIB Sesuai Latar Visual):** Jangan pakai `whoosh`/`pop`/`slam` generik yang sama untuk semua video! Pilih 1 dari **6 Profil Sound Design** di [sound-design-pack.md](./references/sound-design-pack.md) (`editorial`, `cartoon`, `cosmic`, `tech`, `retro`, `drama`) + opsional `bgBed` halus (`volume: 0.08–0.13`) agar suara transisi, foley, dan atmosfer menyatu dengan gaya visual clip (atau unduh foley nyata CC0 via `python scripts/fetch_assets.py sfx "<kata>" --download-first`).
+- **Sound Design & BGM Adaptif (WAJIB Sesuai Latar Visual):** Jangan pakai `whoosh`/`pop`/`slam` atau BGM generik yang sama untuk semua video! Pilih 1 dari **6 Profil Sound Design** + **12 Procedural Mood Beds** ATAU **8+ Real CC0-1.0 BGM** (1,111+ tersedia via `fetch_assets.py bgm`) di [sound-design-pack.md](./references/sound-design-pack.md) (`editorial`, `cartoon`, `cosmic`, `tech`, `retro`, `drama`, `volume: 0.08–0.13`) agar suara transisi, foley, dan musik menyatu dengan gaya visual clip.
 - **ANTI-SLOP MULTI-CLIP (WAJIB saat diminta `>= 2 clip` dari 1 video / 1 permintaan):** DILARANG KERAS mendaur ulang formula desain yang sama antar clip dalam satu batch! Setiap clip WAJIB memiliki **identitas editing berbeda di seluruh 6 Sumbu DNA**:
   1. **`theme` (Palet Warna):** wajib beda total per clip (misal Clip 1 `editorial-ivory` vs Clip 2 `kurzgesagt-cosmos` vs Clip 3 `cartoon-pop` / `monochrome-ink` / `cobalt-studio`).
   2. **`captionStyle` (Tipografi Subtitle):** wajib beda per clip (`bold-pop`, `editorial-serif`, `glass-pill`, `karaoke-box`, `kinetic-minimal`, `pixel-arcade`).
@@ -158,10 +167,11 @@ Tampilkan ringkasan 1 blok per clip (`theme`, `captionStyle`, `soundProfile` + `
 ## Tahap 4: Visual Gate, Render & Delivery
 Jalankan dari sini sampai semua clip selesai tanpa berhenti (kecuali ada temuan cacat di Visual Gate yang perlu diperbaiki dulu).
 
-### 4.0 Cek Stack & SFX (sekali per mesin)
+### 4.0 Cek Stack, SFX & Starter Asset Packs (sekali per mesin)
 ```bash
 python scripts/verify_stack.py
 python scripts/generate_sfx.py
+python scripts/sync_asset_packs.py
 ```
 Jika `node_modules` atau `bin/` belum ada, jalankan `npm install` dan `python scripts/setup_bins.py`.
 
@@ -210,6 +220,6 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
 - `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `AdaptiveWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx`, `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/components/` — `LivingKineticEngines.tsx` (8 living engines), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx`, `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
 - `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
-- `scripts/` — `media_prep.py`, `transcribe.py`, `segment_person.py`, `make_prop.py`, `fetch_assets.py`, `generate_sfx.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.
+- `scripts/` — `media_prep.py`, `transcribe.py`, `verify_sync.py`, `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.

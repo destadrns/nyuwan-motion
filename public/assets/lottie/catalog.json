@@ -1,0 +1,435 @@
+[
+  {
+    "id": "noto-fire",
+    "src": "assets/lottie/noto-fire.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "energy",
+      "roast",
+      "hot",
+      "viral",
+      "passion"
+    ]
+  },
+  {
+    "id": "noto-monocle",
+    "src": "assets/lottie/noto-monocle.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "search",
+      "inspect",
+      "factcheck",
+      "investigate"
+    ]
+  },
+  {
+    "id": "noto-target",
+    "src": "assets/lottie/noto-target.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "goal",
+      "focus",
+      "bullseye",
+      "accurate"
+    ]
+  },
+  {
+    "id": "noto-rocket",
+    "src": "assets/lottie/noto-rocket.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "growth",
+      "startup",
+      "launch",
+      "fast",
+      "success"
+    ]
+  },
+  {
+    "id": "noto-lightbulb",
+    "src": "assets/lottie/noto-lightbulb.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "idea",
+      "insight",
+      "mindset",
+      "aha"
+    ]
+  },
+  {
+    "id": "noto-laugh",
+    "src": "assets/lottie/noto-laugh.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "comedy",
+      "funny",
+      "joke",
+      "banter"
+    ]
+  },
+  {
+    "id": "noto-mindblown",
+    "src": "assets/lottie/noto-mindblown.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "shock",
+      "plot-twist",
+      "mindblown",
+      "wow"
+    ]
+  },
+  {
+    "id": "noto-money-wings",
+    "src": "assets/lottie/noto-money-wings.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "finance",
+      "spending",
+      "cost",
+      "business"
+    ]
+  },
+  {
+    "id": "noto-heart-red",
+    "src": "assets/lottie/noto-heart-red.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "love",
+      "family",
+      "health",
+      "care"
+    ]
+  },
+  {
+    "id": "noto-warning",
+    "src": "assets/lottie/noto-warning.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "danger",
+      "alert",
+      "myth",
+      "caution"
+    ]
+  },
+  {
+    "id": "noto-check",
+    "src": "assets/lottie/noto-check.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "verified",
+      "truth",
+      "approve",
+      "correct"
+    ]
+  },
+  {
+    "id": "noto-cross",
+    "src": "assets/lottie/noto-cross.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "wrong",
+      "myth",
+      "reject",
+      "false"
+    ]
+  },
+  {
+    "id": "noto-clap",
+    "src": "assets/lottie/noto-clap.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "applause",
+      "respect",
+      "achievement",
+      "stage"
+    ]
+  },
+  {
+    "id": "noto-sparkles",
+    "src": "assets/lottie/noto-sparkles.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "magic",
+      "highlight",
+      "polish",
+      "clean"
+    ]
+  },
+  {
+    "id": "noto-eyes",
+    "src": "assets/lottie/noto-eyes.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "watch",
+      "notice",
+      "secret",
+      "curious"
+    ]
+  },
+  {
+    "id": "noto-clock",
+    "src": "assets/lottie/noto-clock.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "time",
+      "deadline",
+      "history",
+      "routine"
+    ]
+  },
+  {
+    "id": "noto-trophy",
+    "src": "assets/lottie/noto-trophy.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "victory",
+      "champion",
+      "award",
+      "milestone"
+    ]
+  },
+  {
+    "id": "noto-brain",
+    "src": "assets/lottie/noto-brain.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "psychology",
+      "mental",
+      "smart",
+      "science"
+    ]
+  },
+  {
+    "id": "noto-lightning",
+    "src": "assets/lottie/noto-lightning.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "speed",
+      "impact",
+      "energy",
+      "breakthrough"
+    ]
+  },
+  {
+    "id": "noto-star",
+    "src": "assets/lottie/noto-star.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "celebrity",
+      "star",
+      "spotlight",
+      "quality"
+    ]
+  },
+  {
+    "id": "noto-megaphone",
+    "src": "assets/lottie/noto-megaphone.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "news",
+      "breaking",
+      "announcement",
+      "podcast"
+    ]
+  },
+  {
+    "id": "noto-crown",
+    "src": "assets/lottie/noto-crown.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "king",
+      "legend",
+      "leader",
+      "top"
+    ]
+  },
+  {
+    "id": "noto-100",
+    "src": "assets/lottie/noto-100.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "facts",
+      "perfect",
+      "agree",
+      "real"
+    ]
+  },
+  {
+    "id": "noto-thinking",
+    "src": "assets/lottie/noto-thinking.json",
+    "source": "google-noto",
+    "license": "CC-BY-4.0",
+    "tags": [
+      "question",
+      "doubt",
+      "debate",
+      "analyze"
+    ]
+  },
+  {
+    "id": "ua-activity",
+    "src": "assets/lottie/ua-activity.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "pulse",
+      "health",
+      "ecg",
+      "signal",
+      "live"
+    ]
+  },
+  {
+    "id": "ua-alert-triangle",
+    "src": "assets/lottie/ua-alert-triangle.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "warning",
+      "danger",
+      "caution"
+    ]
+  },
+  {
+    "id": "ua-alert-octagon",
+    "src": "assets/lottie/ua-alert-octagon.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "stop",
+      "myth",
+      "blocked"
+    ]
+  },
+  {
+    "id": "ua-aperture",
+    "src": "assets/lottie/ua-aperture.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "camera",
+      "cinema",
+      "focus",
+      "lens"
+    ]
+  },
+  {
+    "id": "ua-checkbox",
+    "src": "assets/lottie/ua-checkbox.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "checklist",
+      "done",
+      "habit",
+      "approve"
+    ]
+  },
+  {
+    "id": "ua-heart",
+    "src": "assets/lottie/ua-heart.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "like",
+      "love",
+      "care",
+      "favorite"
+    ]
+  },
+  {
+    "id": "ua-infinity",
+    "src": "assets/lottie/ua-infinity.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "loop",
+      "consistency",
+      "forever",
+      "process"
+    ]
+  },
+  {
+    "id": "ua-lock",
+    "src": "assets/lottie/ua-lock.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "privacy",
+      "secret",
+      "rule",
+      "security"
+    ]
+  },
+  {
+    "id": "ua-microphone",
+    "src": "assets/lottie/ua-microphone.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "podcast",
+      "voice",
+      "stage",
+      "comedy"
+    ]
+  },
+  {
+    "id": "ua-search-x",
+    "src": "assets/lottie/ua-search-x.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "search",
+      "scan",
+      "not-found",
+      "investigate"
+    ]
+  },
+  {
+    "id": "ua-settings",
+    "src": "assets/lottie/ua-settings.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "system",
+      "mechanism",
+      "tech",
+      "engine"
+    ]
+  },
+  {
+    "id": "ua-thumbs-up",
+    "src": "assets/lottie/ua-thumbs-up.json",
+    "source": "useAnimations",
+    "license": "MIT",
+    "tags": [
+      "agree",
+      "approve",
+      "positive",
+      "win"
+    ]
+  }
+]
