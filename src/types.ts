@@ -326,6 +326,16 @@ export interface OverlayBeat {
   showPip?: boolean;
 }
 
+export interface WatermarkConfig {
+  src?: string;
+  text?: string;
+  position?: 'top-left' | 'top-center' | 'above-caption';
+  opacity?: number;
+  size?: number;
+  fontSize?: number;
+  rounded?: boolean;
+}
+
 export type TalkingHeadProps = {
   theme: TalkingHeadThemeId;
   captionStyle?: CaptionStyle;
@@ -337,6 +347,7 @@ export type TalkingHeadProps = {
   audioSrc?: string;
   bgBed?: AmbientBedConfig;
   bgm?: { src: string; volume?: number };
+  watermark?: WatermarkConfig;
   showSafeZones?: boolean;
   cameraPush?: boolean;
   cameraBeats?: CameraBeat[];
@@ -399,6 +410,7 @@ export type FacelessExplainerProps = {
   fps?: number;
   audioSrc?: string;
   bgm?: { src: string; volume?: number };
+  watermark?: WatermarkConfig;
   showSafeZones?: boolean;
   scenes: ExplainerScene[];
   sfx?: SfxCue[];

@@ -18,9 +18,22 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 
 ## Aturan Utama
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
-- **Tracking Pembicara Aktif (Active Speaker Tracking — WAJIB di Podcast/Diskusi `>= 2` Orang):**
-  - `scripts/media_prep.py smart-crop` kini **otomatis mengaktifkan Active Speaker Detection (ASD)** secara default: mengukur gerak bibir/rahang pada landmark mulut YuNet di resolusi penuh + gating energi audio RMS + histeresis anti-jitter (`hold >= 0.90s`) sehingga gimbal mulus otomatis mengunci & bergeser ke **orang yang sedang berbicara** (bukan wajah terbesar yang sedang diam).
-  - Gunakan `--dry-run` untuk audit perpindahan pembicara sebelum crop bila ragu, atau `--focus-map` jika ingin override manual pada sudut kamera ekstrem.
+- **Tracking Pembicara Aktif & Anti-Poster (Non-Causal Active Speaker Tracking — WAJIB di Podcast/Diskusi):**
+  - `scripts/media_prep.py smart-crop` kini menjalankan **Non-Causal Per-Shot Active Speaker Solver** secara default:
+    1. **Anti-Poster / Objek Dinding Statis (`purgedStaticObjects`):** Mengukur gerak piksel kepala (`head_diffs`) dan variasi posisi sepanjang shot; otomatis membuang false-positive poster, helm, atau objek diam di tepi layar (`< 8.5%` / `> 91.5%`).
+    2. **Zero-Lag Frame-0 Speaker Lock:** Melakukan lookahead `0.85s` di awal setiap shot agar sejak frame 0 langsung mengunci pembicara yang sebenarnya (bukan menebak berdasarkan luas kotak).
+    3. **Lip-Motion ASD + Audio RMS + Side-Profile Fallback (`0.36`):** Mengukur gerak bibir/rahang landmark mulut YuNet resolusi penuh + gating audio RMS + histeresis anti-jitter (`hold >= 0.95s`, `sustain >= 0.30s`) + interpolasi gap dua arah dalam shot yang sama.
+  - Gunakan `--dry-run` untuk inspeksi `purgedStaticObjects`, `minCenterX..maxCenterX`, dan `speakerSwitches` tanpa render.
+- **Optical Centering & Anti-Void Composition (WAJIB untuk Semua Scene Animasi):**
+  - **JANGAN menumpuk animasi di bagian atas lalu menyisakan ruang kosong luas di bawah!** Seluruh cutaway (`LivingKineticEngines.tsx`, `NarrativeStoryFlow.tsx`, `AdaptiveWorlds.tsx`) wajib **optically centered** di tengah Golden Safe Viewport (`top: 220..bottom: 470`, `justifyContent: 'center'`) sehingga nyaman di mata penonton walau kontennya cuma 2 poin.
+  - **Isi Kedalaman Visual Sesuai Cerita (BUKAN Asal Penuh):** Selalu lengkapi cutaway yang ringkas dengan **foto atmosfer kontekstual yang 100% sesuai topik (`beat.bgSrc` via `fetch_assets.py photo`)** yang di-blend halus di belakang stage (`opacity 14–22%` + blur), plus aset Lottie/Iconify relevan dan elemen progresif sesuai alur — dilarang keras menempel aset acak hanya supaya tampak ramai.
+- **Watermark Transparan Lintas Platform (`WatermarkOverlay.tsx`):**
+  - **Referensi Posisi Optimal (YouTube Shorts + TikTok + Facebook Reels Universal Safe Zone `1080×1920`):**
+    - **`top-left` (Default Terbaik):** `x: 64, y: 255` — tepat di bawah header/tab aplikasi, bebas dari rail tombol kanan (`150–205px`), bebas dari teks/caption bawah (`510–672px`), dan tidak menutupi wajah.
+    - **`top-center` (Jika sumber punya logo kiri-atas seperti *"CLOSE THE DOOR"*):** `y: 248`, rata tengah agar tidak bertabrakan dengan logo podcast sumber.
+    - **`above-caption` (Anti-crop ekstra):** `y: 1135`, rata tengah halus di atas zona subtitle.
+  - **Transparansi & Ukuran Ideal:** `opacity: 0.24` (rentang optimal `0.15–0.30`), lebar `110–140px` (`8–12%` lebar layar), warna putih monokrom + subtle drop shadow agar tetap terbaca di latar gelap maupun terang.
+  - **Konfigurasi di `project.json`:** `"watermark": { "text": "@BatasDetik", "position": "top-left", "opacity": 0.24 }` (atau `"src": "assets/watermark-user.png"` jika user memberi file logo sendiri). Untuk semua klip milik pemilik studio ke depannya, aktifkan watermark transparan secara default (pakai `top-center` bila footage sumber sudah ada logo di kiri atas).
 - **Motion Sesuai Alur Cerita (Story-Driven Choreography, BUKAN Tempel Aset Lalu Digoyang):**
   - **Wajib Storyboard 3-Beat (`Setup -> Pivot/Transformasi -> Payoff`):** Sebelum memilih overlay, pecah dulu alur cerita pembicara menjadi 3 beat naratif agar animasi benar-benar **berkembang mengikuti cerita** (prinsip `remotion-dev/skills` + `iart-ai/motion-skills`), bukan sekadar menempel gambar/ikon statis lalu digoyang `sin()` naik-turun!
   - **UTAMAKAN Narrative Story Flow (`NarrativeStoryFlow.tsx` dengan `@remotion/paths`) + Living Engines + Dunia Adaptif + 10 Gaya 2D/3D:**
@@ -90,8 +103,11 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
    - **Sudah punya potongan lagu / lirik (`CodeLyric`)** → minta audio + lirik + bahasa kode (→ lanjut Tahap 3).
    - **Ingin animasi 2D/3D warna-warni tanpa footage (`Animation Styles Pack`)** → pilih gaya (`kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films`) lalu baca [animation-styles-pack.md](./references/animation-styles-pack.md) dan `animations/styles/<style>/SKILL.md`.
    - **Belum punya video / butuh ide konten dulu** → tanyakan niche/topik (→ lanjut Tahap 2B untuk 10 ide konten).
-2. **Mau buat berapa clip?** (contoh: `1 clip`, `3 clip`, atau `5 clip` sekaligus).
-3. **Preferensi durasi & gaya?** (default: `45–65 detik`, mode `TalkingHead` full motion graphics atau `Fast ASS` cepat; tema warna auto sesuai mood atau pilih dari 10 tema termasuk `kurzgesagt-cosmos` & `cartoon-pop`).
+2. **Mau buat berapa clip?** (contoh: `1 clip`, `3 clip`, atau `5 clip` — maks 5 klip per wave).
+3. **Sudah punya watermark / logo sendiri?** *(WAJIB ditanyakan sebelum mulai produksi klip!)*
+   - Jika **sudah punya** (file PNG transparan / teks handle channel) → minta path file atau teksnya lalu pasang di `project.json` (`watermark: { src/text, position: "top-left" | "top-center", opacity: 0.24 }`).
+   - Jika **belum punya** → tawarkan langsung: mau saya buatkan watermark transparan (teks `@NamaChannel` / logo transparan), pakai default channel user (`@BatasDetik`), atau tanpa watermark?
+4. **Preferensi durasi & gaya?** (default: `45–65 detik`, mode `TalkingHead` full motion graphics, subtitle kalem `calm-clean` / `calm-serif` / `calm-underline`, tema & dunia visual adaptif 1 clip 1 design).
 
 *(Jika user sudah kirim link YouTube + minta langsung jalan, catat default `1 clip, 45–75 detik, TalkingHead`, lalu langsung masuk Tahap 2.)*
 
@@ -240,6 +256,6 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
 - `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePaths`), `LivingKineticEngines.tsx` (8 living engines + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/components/` — `WatermarkOverlay.tsx` (cross-platform transparent watermark), `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePath`), `LivingKineticEngines.tsx` (8 optically-centered living engines + contextual `bgSrc` + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
 - `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
 - `scripts/` — `media_prep.py` (Active Speaker Detection ASD + gimbal smooth crop), `transcribe.py`, `asset_picker.py` (anti-duplicate open-asset selector), `verify_sync.py` (word-lock + `--batch` anti-slop auditor), `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.

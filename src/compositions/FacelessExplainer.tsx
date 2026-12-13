@@ -10,6 +10,7 @@ import {
 } from 'remotion';
 import { SafeZoneOverlay } from '../components/SafeZoneOverlay';
 import { SfxTrack } from '../components/SfxTrack';
+import { WatermarkOverlay } from '../components/WatermarkOverlay';
 import { FONTS, resolveExplainerPalette, type ExplainerPalette } from '../themes';
 import type { ExplainerScene, FacelessExplainerProps } from '../types';
 
@@ -567,6 +568,7 @@ export const FacelessExplainer: React.FC<FacelessExplainerProps> = ({
   preset = 'obsidian-lavender',
   customColors,
   audioSrc,
+  watermark,
   showSafeZones = false,
   scenes,
   sfx = [],
@@ -707,6 +709,7 @@ export const FacelessExplainer: React.FC<FacelessExplainerProps> = ({
 
       {audioSrc && <Audio src={staticFile(audioSrc.replace(/^\/+/, ''))} />}
       <SfxTrack cues={sfx} duckUnderVoice />
+      <WatermarkOverlay watermark={watermark} />
       <SafeZoneOverlay visible={showSafeZones} />
     </AbsoluteFill>
   );

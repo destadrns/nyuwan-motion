@@ -105,6 +105,7 @@ import {
 import { PixelHeart, PointerCursor, SparkleStar } from '../components/MotionPrimitives';
 import { SafeZoneOverlay } from '../components/SafeZoneOverlay';
 import { AmbientBedTrack, SfxTrack } from '../components/SfxTrack';
+import { WatermarkOverlay } from '../components/WatermarkOverlay';
 import {
   CinemaAtmosphere,
   DirectionalBlurLayer,
@@ -681,6 +682,7 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   audioSrc,
   bgBed,
   bgm,
+  watermark,
   showSafeZones = false,
   cameraPush = true,
   cameraBeats = [],
@@ -865,6 +867,9 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
 
       {/* Layer 5: Elastic Word-Synced Captions (auto-fades cleanly when full-stage motion graphics enter) */}
       <Captions phrases={captions} theme={theme} captionStyle={captionStyle} visibility={captionVisibility} />
+
+      {/* Layer 6: Cross-Platform Transparent Watermark (Universal Safe Zone, subtle 15-30% opacity) */}
+      <WatermarkOverlay watermark={watermark} />
 
       {/* Audio, Subtle Ambient Bed / BGM (auto-faded) & Auto-Ducked Adaptive SFX */}
       {resolvedAudio && <Audio src={resolvedAudio} />}

@@ -107,7 +107,32 @@ export const NarrativeJourneyPath: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AbsoluteFill style={{ background: pal.bgGrad }} />
+      <AbsoluteFill style={{ background: pal.bgGrad, overflow: 'hidden' }}>
+        {beat.bgSrc && (
+          <>
+            <Img
+              src={resolveMedia(beat.bgSrc)!}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                opacity: pal.isLight ? 0.14 : 0.22,
+                filter: 'blur(3px) saturate(0.88)',
+                transform: `scale(${(1.04 + drawP * 0.08).toFixed(4)})`,
+              }}
+            />
+            <AbsoluteFill
+              style={{
+                background: pal.isLight
+                  ? 'radial-gradient(circle at 50% 45%, rgba(245,240,230,0.72) 0%, rgba(245,240,230,0.92) 100%)'
+                  : 'radial-gradient(circle at 50% 45%, rgba(10,14,22,0.52) 0%, rgba(7,10,16,0.88) 100%)',
+              }}
+            />
+          </>
+        )}
+      </AbsoluteFill>
 
       {/* Header */}
       <div
@@ -258,10 +283,35 @@ export const NarrativeMorphShift: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AbsoluteFill style={{ background: pal.bgGrad }} />
+      <AbsoluteFill style={{ background: pal.bgGrad, overflow: 'hidden' }}>
+        {beat.bgSrc && (
+          <>
+            <Img
+              src={resolveMedia(beat.bgSrc)!}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                opacity: pal.isLight ? 0.14 : 0.22,
+                filter: 'blur(3px) saturate(0.88)',
+                transform: `scale(${(1.04 + morphP * 0.08).toFixed(4)})`,
+              }}
+            />
+            <AbsoluteFill
+              style={{
+                background: pal.isLight
+                  ? 'radial-gradient(circle at 50% 45%, rgba(245,240,230,0.72) 0%, rgba(245,240,230,0.92) 100%)'
+                  : 'radial-gradient(circle at 50% 45%, rgba(10,14,22,0.52) 0%, rgba(7,10,16,0.88) 100%)',
+              }}
+            />
+          </>
+        )}
+      </AbsoluteFill>
 
       {/* Top narrative cue */}
-      <div style={{ position: 'absolute', left: 88, right: 110, top: 270, textAlign: 'center', opacity: intro }}>
+      <div style={{ position: 'absolute', left: 88, right: 108, top: 315, textAlign: 'center', opacity: intro }}>
         <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 700, letterSpacing: '0.22em', color: pal.accent, textTransform: 'uppercase' }}>
           {beat.tag ?? 'TITIK BALIK'}
         </div>

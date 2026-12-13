@@ -3,6 +3,7 @@ import { Lottie, type LottieAnimationData } from '@remotion/lottie';
 import {
   AbsoluteFill,
   Easing,
+  Img,
   continueRender,
   delayRender,
   interpolate,
@@ -128,21 +129,63 @@ function livingPalette(mood?: SceneMood, surface?: OverlayBeat['surface'], ribbo
   };
 }
 
-/** Living animated geometric wave & moving dot-matrix backdrop (never a dead static wallpaper). */
+/** Living animated geometric wave, subtle contextual photo blend & moving dot-matrix backdrop (never a dead static wallpaper or empty void). */
 const AnimatedKineticBg: React.FC<{
   pal: ReturnType<typeof livingPalette>;
   local: number;
   fps: number;
-}> = ({ pal, local, fps }) => {
+  bgSrc?: string;
+}> = ({ pal, local, fps, bgSrc }) => {
   const t = local / Math.max(1, fps);
   const gridShiftY = (t * 28) % 64;
   const ringR1 = 220 + ((t * 95) % 440);
   const ringO1 = Math.max(0, 1 - (ringR1 - 220) / 440) * (pal.isLight ? 0.14 : 0.2);
   const ringR2 = 220 + (((t + 2.2) * 95) % 440);
   const ringO2 = Math.max(0, 1 - (ringR2 - 220) / 440) * (pal.isLight ? 0.14 : 0.2);
+  const bgUrl = bgSrc ? resolveLottieUrl(bgSrc) : undefined;
+  const kb = 1.04 + Math.min(0.08, t * 0.018);
 
   return (
     <AbsoluteFill style={{ background: pal.bgGrad, overflow: 'hidden' }}>
+      {/* Optional contextual documentary photo blended subtly behind the stage for rich topic grounding */}
+      {bgUrl && (
+        <Img
+          src={bgUrl}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            opacity: pal.isLight ? 0.13 : 0.22,
+            filter: 'blur(3px) saturate(0.85)',
+            transform: `scale(${kb.toFixed(4)})`,
+          }}
+        />
+      )}
+      {bgUrl && (
+        <AbsoluteFill
+          style={{
+            background: pal.isLight
+              ? 'radial-gradient(circle at 50% 45%, rgba(244,239,230,0.68) 0%, rgba(244,239,230,0.92) 100%)'
+              : 'radial-gradient(circle at 50% 45%, rgba(10,12,18,0.52) 0%, rgba(7,8,12,0.88) 100%)',
+          }}
+        />
+      )}
+      {/* Soft ambient focal spotlight behind optical center */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '44%',
+          width: 780,
+          height: 780,
+          transform: 'translate(-50%, -50%)',
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${pal.accent}${pal.isLight ? '16' : '22'} 0%, transparent 68%)`,
+          pointerEvents: 'none',
+        }}
+      />
       {/* Slowly scrolling editorial coordinate grid */}
       <div
         style={{
@@ -157,8 +200,8 @@ const AnimatedKineticBg: React.FC<{
       />
       {/* Continuously expanding living radar ripples + undulating horizon wave */}
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-        <circle cx={540} cy={820} r={ringR1} fill="none" stroke={pal.accent} strokeWidth={2.5} opacity={ringO1} />
-        <circle cx={540} cy={820} r={ringR2} fill="none" stroke={pal.secondary} strokeWidth={2} opacity={ringO2} />
+        <circle cx={540} cy={860} r={ringR1} fill="none" stroke={pal.accent} strokeWidth={2.5} opacity={ringO1} />
+        <circle cx={540} cy={860} r={ringR2} fill="none" stroke={pal.secondary} strokeWidth={2} opacity={ringO2} />
         <path
           d={`M 0 1440 Q 270 ${(1380 + Math.sin(t * 2.4) * 36).toFixed(1)} 540 1440 T 1080 1440`}
           fill="none"
@@ -230,17 +273,19 @@ export const LivingSearchScan: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
       <div
         style={{
           position: 'absolute',
           left: 88,
-          right: 110,
-          top: 255,
+          right: 108,
+          top: 220,
+          bottom: 470,
           display: 'flex',
           flexDirection: 'column',
-          gap: 24,
+          justifyContent: 'center',
+          gap: 26,
         }}
       >
         {/* Header row with live frame-synced Lottie character/icon */}
@@ -479,9 +524,9 @@ export const LivingRuleBreaker: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
-      <div style={{ position: 'absolute', left: 88, right: 110, top: 260, display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ position: 'absolute', left: 88, right: 108, top: 220, bottom: 470, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 24 }}>
         <div style={{ opacity: headIn, transform: `translateY(${((1 - headIn) * 16).toFixed(1)}px)` }}>
           <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.secondary, textTransform: 'uppercase' }}>
             {beat.tag ?? 'ATURAN VS REALITA'}
@@ -637,15 +682,15 @@ export const LivingLottieStage: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
       <div
         style={{
           position: 'absolute',
           left: 88,
-          right: 110,
-          top: 280,
-          bottom: 530,
+          right: 108,
+          top: 230,
+          bottom: 470,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -843,9 +888,9 @@ export const LivingChatConvo: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
-      <div style={{ position: 'absolute', left: 88, right: 110, top: 255, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ position: 'absolute', left: 88, right: 108, top: 220, bottom: 470, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26 }}>
         {/* Header + live Lottie */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', opacity: headIn }}>
           <div>
@@ -859,8 +904,19 @@ export const LivingChatConvo: React.FC<{
           {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={118} playbackRate={1.15} onDark={!pal.isLight} />}
         </div>
 
-        {/* Sequential chat bubbles */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginTop: 8 }}>
+        {/* Sequential chat bubbles inside sleek translucent thread stage (prevents empty hollow feeling) */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 20,
+            padding: '28px 26px',
+            borderRadius: 26,
+            background: pal.isLight ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.035)',
+            border: `1.5px solid ${pal.border}`,
+            boxShadow: pal.isLight ? '0 18px 42px rgba(0,0,0,0.07)' : '0 22px 52px rgba(0,0,0,0.45)',
+          }}
+        >
           {items.map((item, idx) => {
             const start = Math.round(total * (0.12 + idx * 0.17));
             const pop = spring({
@@ -982,7 +1038,7 @@ export const LivingNewsReel: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
       {/* Live scrolling breaking-news ticker strip */}
       <div
@@ -1018,22 +1074,30 @@ export const LivingNewsReel: React.FC<{
         </div>
       </div>
 
-      {/* Editorial front-page sheet */}
+      {/* Editorial front-page sheet (optically centered inside Golden Safe Zone) */}
       <div
         style={{
           position: 'absolute',
           left: 88,
-          right: 110,
-          top: 360,
-          padding: '44px 42px',
-          borderRadius: 24,
-          background: pal.panel,
-          border: `2px solid ${pal.border}`,
-          boxShadow: pal.isLight ? '0 26px 60px rgba(0,0,0,0.12)' : '0 28px 66px rgba(0,0,0,0.62)',
-          transform: `translateY(${((1 - sheetIn) * 60).toFixed(1)}px) rotate(${((1 - sheetIn) * -2).toFixed(2)}deg)`,
-          opacity: Math.min(1, sheetIn * 1.4),
+          right: 108,
+          top: 320,
+          bottom: 470,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
         }}
       >
+        <div
+          style={{
+            padding: '44px 42px',
+            borderRadius: 24,
+            background: pal.panel,
+            border: `2px solid ${pal.border}`,
+            boxShadow: pal.isLight ? '0 26px 60px rgba(0,0,0,0.12)' : '0 28px 66px rgba(0,0,0,0.62)',
+            transform: `translateY(${((1 - sheetIn) * 60).toFixed(1)}px) rotate(${((1 - sheetIn) * -2).toFixed(2)}deg)`,
+            opacity: Math.min(1, sheetIn * 1.4),
+          }}
+        >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `2px solid ${pal.border}`, paddingBottom: 20, marginBottom: 28 }}>
           <div>
             <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, color: pal.accent, letterSpacing: '0.2em' }}>
@@ -1074,6 +1138,7 @@ export const LivingNewsReel: React.FC<{
             {beat.subtitle}
           </div>
         )}
+        </div>
       </div>
     </SceneTransition>
   );
@@ -1108,9 +1173,9 @@ export const LivingScoreRace: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
-      <div style={{ position: 'absolute', left: 88, right: 110, top: 275, display: 'flex', flexDirection: 'column', gap: 28 }}>
+      <div style={{ position: 'absolute', left: 88, right: 108, top: 220, bottom: 470, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 30 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', opacity: headIn }}>
           <div>
             <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase' }}>
@@ -1206,9 +1271,9 @@ export const LivingMindMap: React.FC<{
       ribbonB={pal.ribbonB}
       bg={pal.bg}
     >
-      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} bgSrc={beat.bgSrc} />
 
-      <div style={{ position: 'absolute', left: 88, right: 110, top: 255, textAlign: 'center', opacity: headIn }}>
+      <div style={{ position: 'absolute', left: 88, right: 108, top: 295, textAlign: 'center', opacity: headIn }}>
         <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase' }}>
           {beat.tag ?? 'PETA KONSEP'}
         </div>
