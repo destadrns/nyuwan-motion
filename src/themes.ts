@@ -1,7 +1,7 @@
-import { loadFont as loadBebas } from '@remotion/google-fonts/BebasNeue';
-import { loadFont as loadJakarta } from '@remotion/google-fonts/PlusJakartaSans';
+import { loadFont as loadDisplay } from '@remotion/google-fonts/Montserrat';
+import { loadFont as loadSans } from '@remotion/google-fonts/Inter';
 import { loadFont as loadJetBrains } from '@remotion/google-fonts/JetBrainsMono';
-import { loadFont as loadPlayfair } from '@remotion/google-fonts/PlayfairDisplay';
+import { loadFont as loadSerif } from '@remotion/google-fonts/InstrumentSerif';
 import { loadFont as loadPixel } from '@remotion/google-fonts/PressStart2P';
 import type {
   CodeLyricThemeId,
@@ -11,10 +11,10 @@ import type {
 } from './types';
 
 export const FONTS = {
-  display: loadBebas('normal', { weights: ['400'], subsets: ['latin'] }).fontFamily,
-  sans: loadJakarta('normal', { weights: ['600', '700', '800'], subsets: ['latin'] }).fontFamily,
+  display: loadDisplay('normal', { weights: ['700', '800', '900'], subsets: ['latin'] }).fontFamily,
+  sans: loadSans('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
   mono: loadJetBrains('normal', { weights: ['400', '700', '800'], subsets: ['latin'] }).fontFamily,
-  serif: loadPlayfair('italic', { weights: ['600'], subsets: ['latin'] }).fontFamily,
+  serif: loadSerif('italic', { weights: ['400'], subsets: ['latin'] }).fontFamily,
   pixel: loadPixel('normal', { weights: ['400'], subsets: ['latin'] }).fontFamily,
 };
 

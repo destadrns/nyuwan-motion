@@ -22,6 +22,18 @@ import {
   AdaptiveStoryQuote,
 } from '../components/AdaptiveWorlds';
 import {
+  AnimDanKoe,
+  AnimDigitalShelf,
+  AnimExplodedBreakdown,
+  AnimHourglassMeaning,
+  AnimKurzgesagt,
+  AnimLifeMilestone,
+  AnimMealClock,
+  AnimMinimalGraph,
+  AnimMinimalSteps,
+  AnimStomachAcid,
+} from '../components/MinimalMotionWorlds';
+import {
   BrokenHabitScene,
   GrowthChartScene,
   NotifStackScene,
@@ -196,6 +208,16 @@ const StudioBackdropFallback: React.FC<{ theme: TalkingHeadTheme }> = ({ theme }
 };
 
 const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
+  'anim-dan-koe',
+  'anim-minimal-steps',
+  'anim-minimal-graph',
+  'anim-exploded-breakdown',
+  'anim-kurzgesagt',
+  'anim-life-milestone',
+  'anim-hourglass-meaning',
+  'anim-digital-shelf',
+  'anim-stomach-acid',
+  'anim-meal-clock',
   'adaptive-myth-buster',
   'adaptive-stat-impact',
   'adaptive-story-quote',
@@ -275,6 +297,17 @@ const OverlayCard: React.FC<{
   const remaining = endFrame - frame;
   const total = Math.max(1, endFrame - startFrame);
   if (local < 0 || remaining <= 0) return null;
+
+  if (beat.type === 'anim-dan-koe') return <AnimDanKoe beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-minimal-steps') return <AnimMinimalSteps beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-minimal-graph') return <AnimMinimalGraph beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-exploded-breakdown') return <AnimExplodedBreakdown beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-kurzgesagt') return <AnimKurzgesagt beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-life-milestone') return <AnimLifeMilestone beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-hourglass-meaning') return <AnimHourglassMeaning beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-digital-shelf') return <AnimDigitalShelf beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-stomach-acid') return <AnimStomachAcid beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-meal-clock') return <AnimMealClock beat={beat} local={local} total={total} />;
 
   if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;
@@ -582,6 +615,7 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   foregroundWindows = [],
   audioSrc,
   bgBed,
+  bgm,
   showSafeZones = false,
   cameraPush = true,
   cameraBeats = [],
@@ -605,6 +639,8 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   const resolvedVideo = resolveMedia(videoSrc);
   const resolvedMask = resolveMedia(foregroundMaskSrc);
   const resolvedAudio = resolveMedia(audioSrc);
+  const resolvedBgm = resolveMedia(bgm?.src);
+  const bgmVol = bgm?.volume ?? 0.12;
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bg, overflow: 'hidden' }}>
@@ -765,9 +801,23 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
       {/* Layer 5: Elastic Word-Synced Captions (auto-fades cleanly when full-stage motion graphics enter) */}
       <Captions phrases={captions} theme={theme} captionStyle={captionStyle} visibility={captionVisibility} />
 
-      {/* Audio, Subtle Ambient Bed & Auto-Ducked Adaptive SFX */}
+      {/* Audio, Subtle Ambient Bed / BGM (auto-faded) & Auto-Ducked Adaptive SFX */}
       {resolvedAudio && <Audio src={resolvedAudio} />}
       <AmbientBedTrack bed={bgBed} />
+      {resolvedBgm && (
+        <Audio
+          src={resolvedBgm}
+          loop
+          volume={(f) => {
+            const fadeIn = interpolate(f, [0, Math.round(fps * 1.5)], [0, 1], { extrapolateRight: 'clamp' });
+            const fadeOut = interpolate(f, [Math.max(0, durationInFrames - Math.round(fps * 2.0)), durationInFrames], [1, 0], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            return bgmVol * fadeIn * fadeOut;
+          }}
+        />
+      )}
       <SfxTrack cues={sfx} duckUnderVoice />
 
       <SafeZoneOverlay visible={showSafeZones} />

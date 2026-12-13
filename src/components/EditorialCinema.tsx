@@ -222,34 +222,45 @@ export const EditorialPointer: React.FC<{
   total: number;
 }> = ({ beat, local, total }) => {
   const frame = useCurrentFrame();
-  const accent = beat.mood === 'danger' ? PALETTE.vermilion : PALETTE.amber;
+  const accent =
+    beat.mood === 'danger' ? PALETTE.vermilion : beat.mood === 'victory' ? PALETTE.emerald : PALETTE.amber;
   const lineDraw = staggeredReveal(local, 0, 0, 13);
   const textIn = staggeredReveal(local, 1, 5, 14);
   const subIn = staggeredReveal(local, 2, 5, 14);
   const exit = exitRamp(local, total, 8);
 
   const ax = beat.anchorX ?? 468;
-  const ay = beat.anchorY ?? 360;
   const tx = beat.targetX ?? 548;
   const ty = beat.targetY ?? 280;
   const goingRight = tx >= ax;
-  const endX = goingRight ? Math.min(GOLDEN_SAFE.right, tx + 310) : Math.max(GOLDEN_SAFE.left, tx - 310);
-  const pathD = `M ${ax} ${ay} L ${tx} ${ty} L ${endX} ${ty}`;
+  const boxWidth = 260;
+  const maxLeft = 1080 - 88 - boxWidth;
+  const boxLeft = goingRight
+    ? Math.max(GOLDEN_SAFE.left, Math.min(maxLeft, tx))
+    : Math.max(GOLDEN_SAFE.left, Math.min(maxLeft, tx - boxWidth));
+  const alignRight = boxLeft >= maxLeft - 140;
+  const lineStartX = alignRight ? 1080 - 88 : boxLeft;
+  const lineEndX = alignRight ? 1080 - 88 - boxWidth : boxLeft + boxWidth;
+  const pathD = `M ${lineStartX} ${ty} L ${lineEndX} ${ty}`;
+
+  const titleLen = beat.title?.length ?? 0;
+  const hlLen = beat.highlightPhrase?.length ?? 0;
+  const titleSize = titleLen > 16 ? 40 : titleLen > 12 ? 46 : 52;
+  const hlSize = hlLen > 16 ? 34 : hlLen > 12 ? 42 : hlLen > 9 ? 48 : 54;
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none', zIndex: 25, opacity: 1 - exit }}>
       <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
-        <circle cx={ax} cy={ay} r={14 + Math.sin(frame / 5) * 3} fill={accent} opacity={0.25 * lineDraw} />
-        <circle cx={ax} cy={ay} r={6} fill={PALETTE.cream} stroke={accent} strokeWidth={3} opacity={lineDraw} />
+        <circle cx={lineStartX} cy={ty} r={10 + Math.sin(frame / 5) * 2} fill={accent} opacity={0.25 * lineDraw} />
+        <circle cx={lineStartX} cy={ty} r={4.5} fill={PALETTE.cream} stroke={accent} strokeWidth={2.5} opacity={lineDraw} />
         <path
           d={pathD}
           fill="none"
           stroke={accent}
           strokeWidth={3}
           strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={560}
-          strokeDashoffset={560 * (1 - lineDraw)}
+          strokeDasharray={boxWidth}
+          strokeDashoffset={boxWidth * (1 - lineDraw)}
           style={{ filter: 'drop-shadow(0 3px 8px rgba(0,0,0,0.75))' }}
         />
       </svg>
@@ -257,25 +268,29 @@ export const EditorialPointer: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: goingRight ? Math.min(560, tx + 8) : Math.max(GOLDEN_SAFE.left, tx - 325),
+          ...(alignRight ? { right: 88, left: 88 } : { left: boxLeft, right: 88 }),
           top: ty + 16,
-          width: 335,
-          textAlign: goingRight ? 'left' : 'right',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: alignRight ? 'flex-end' : 'flex-start',
+          textAlign: alignRight ? 'right' : 'left',
+          transform: `translateY(${((1 - textIn) * 14).toFixed(1)}px)`,
+          opacity: Math.min(1, textIn * 1.4),
         }}
       >
-        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: goingRight ? 'flex-start' : 'flex-end' }}>
-          <div style={{ position: 'relative', display: 'inline-block' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: alignRight ? 'flex-end' : 'flex-start', maxWidth: 480 }}>
+          <div style={{ position: 'relative', display: 'inline-block', maxWidth: '100%' }}>
             <div style={{ overflow: 'hidden' }}>
               <div
                 style={{
                   fontFamily: FONTS.display,
-                  fontSize: beat.strikeText && !beat.highlightPhrase && (beat.title?.length ?? 0) > 10 ? 64 : 80,
-                  lineHeight: 0.92,
-                  letterSpacing: '0.02em',
+                  fontSize: titleSize,
+                  lineHeight: 0.98,
+                  letterSpacing: '0.01em',
                   color: PALETTE.cream,
                   textTransform: 'uppercase',
                   whiteSpace: beat.strikeText && !beat.highlightPhrase ? 'nowrap' : undefined,
-                  textShadow: '0 8px 26px rgba(0,0,0,0.9)',
+                  textShadow: '0 6px 20px rgba(0,0,0,0.92)',
                   transform: `translateY(${((1 - textIn) * 105).toFixed(1)}%)`,
                   opacity: Math.min(1, textIn * 1.4),
                 }}
@@ -284,22 +299,25 @@ export const EditorialPointer: React.FC<{
               </div>
             </div>
             {beat.strikeText && !beat.highlightPhrase && (
-              <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={320} strokeWidth={8} />
+              <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={280} strokeWidth={7} />
             )}
           </div>
           {beat.highlightPhrase && (
-            <div style={{ position: 'relative', display: 'inline-block', marginTop: 2 }}>
+            <div style={{ position: 'relative', display: 'inline-block', marginTop: 6, maxWidth: '100%' }}>
               <div style={{ overflow: 'hidden' }}>
                 <div
                   style={{
                     fontFamily: FONTS.display,
-                    fontSize: (beat.highlightPhrase.length ?? 0) > 10 ? 66 : 84,
-                    lineHeight: 0.92,
-                    letterSpacing: '0.02em',
-                    color: PALETTE.cream,
+                    fontSize: hlSize,
+                    lineHeight: 0.98,
+                    letterSpacing: '0.01em',
+                    color: '#090A0D',
+                    background: accent,
+                    padding: '6px 14px 4px 14px',
+                    borderRadius: 7,
                     textTransform: 'uppercase',
                     whiteSpace: 'nowrap',
-                    textShadow: '0 8px 26px rgba(0,0,0,0.9)',
+                    boxShadow: `0 8px 22px rgba(0,0,0,0.55)`,
                     transform: `translateY(${((1 - textIn) * 105).toFixed(1)}%)`,
                     opacity: Math.min(1, textIn * 1.4),
                   }}
@@ -308,7 +326,7 @@ export const EditorialPointer: React.FC<{
                 </div>
               </div>
               {beat.strikeText && (
-                <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={220} strokeWidth={9} />
+                <HandDrawnMarker kind="strike" color={PALETTE.vermilion} local={local} delay={15} width={200} strokeWidth={8} />
               )}
             </div>
           )}

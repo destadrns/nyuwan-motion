@@ -242,8 +242,24 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         last_cx = w / 2.0
         prev_hit = -1
         stride = max(1, args.stride)
+        focus_map: list[tuple[float, float, str]] = []
+        if getattr(args, "focus_map", None):
+            for part in args.focus_map.split(","):
+                part = part.strip()
+                if not part or ":" not in part:
+                    continue
+                rng, side = part.rsplit(":", 1)
+                a_s, b_s = rng.split("-", 1)
+                focus_map.append((float(a_s), float(b_s), side.strip()))
+        prev_focus = getattr(args, "focus", "auto")
 
         for idx, frame in enumerate(inp.decode(vstream)):
+            now_sec = idx / fps
+            cur_focus = getattr(args, "focus", "auto")
+            for a_s, b_s, side in focus_map:
+                if a_s <= now_sec < b_s:
+                    cur_focus = side
+                    break
             bgr = frame.to_ndarray(format="bgr24")
             small = cv2.resize(bgr, (det_w, det_h))
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
@@ -251,7 +267,19 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             hist = cv2.calcHist([hsv], [0, 1], None, [16, 16], [0, 180, 0, 256])
             cv2.normalize(hist, hist)
             is_cut = False
-            if prev_hist is not None and prev_gray is not None:
+            if cur_focus != prev_focus:
+                is_cut = True
+                cut_frames.append(idx)
+                prev_hit = -1
+                tracker = Tracker(
+                    distance_function="mean_euclidean",
+                    distance_threshold=w * 0.2,
+                    hit_counter_max=max(24, int(fps * 1.8)),
+                    initialization_delay=0,
+                    filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
+                )
+            prev_focus = cur_focus
+            if not is_cut and prev_hist is not None and prev_gray is not None:
                 hist_corr = cv2.compareHist(prev_hist, hist, cv2.HISTCMP_CORREL)
                 mad = float(np.mean(np.abs(gray.astype(np.float32) - prev_gray.astype(np.float32))))
                 if hist_corr < 0.65 or mad > 24.0:
@@ -274,7 +302,15 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                 sx = w / det_w
                 sy = h / det_h
                 if faces is not None and len(faces) > 0:
-                    best = max(faces, key=lambda f: float(f[2] * f[3]) * float(f[14]))
+                    focus = cur_focus
+                    if focus == "left":
+                        best = min(faces, key=lambda f: float(f[0] + f[2] * 0.5))
+                    elif focus == "right":
+                        best = max(faces, key=lambda f: float(f[0] + f[2] * 0.5))
+                    elif focus == "center":
+                        best = min(faces, key=lambda f: abs(float(f[0] + f[2] * 0.5) - det_w * 0.5))
+                    else:
+                        best = max(faces, key=lambda f: float(f[2] * f[3]) * float(f[14]))
                     fx, fy, fw, fh = best[0], best[1], best[2], best[3]
                     cx_det = (fx + fw / 2) * sx
                     dets = [Detection(points=np.array([[cx_det, (fy + fh / 2) * sy]]))]
@@ -342,6 +378,9 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                     cropped = np.ascontiguousarray(bgr[:, x0 : x0 + crop_w])
                     if blur_shutter > 0.0:
                         cropped = _apply_directional_blur(cropped, vx, shutter=blur_shutter)
+                    if crop_w < 1080:
+                        cropped = cv2.resize(cropped, (1080, 1920), interpolation=cv2.INTER_LANCZOS4)
+                        cropped = cv2.addWeighted(cropped, 1.38, cv2.GaussianBlur(cropped, (0, 0), 1.4), -0.38, 0)
                     vf = av.VideoFrame.from_ndarray(cropped, format="bgr24").reformat(
                         width=1080, height=1920, format="yuv420p", interpolation=av.video.reformatter.Interpolation.LANCZOS
                     )
@@ -521,6 +560,28 @@ def cmd_slowmo(args: argparse.Namespace) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def cmd_cleanup(args: argparse.Namespace) -> None:
+    """Remove temporary build-* dirs and (with --raw) large raw downloads to free disk space."""
+    freed = 0
+    removed: list[str] = []
+    for p in ROOT.glob("build-*"):
+        if p.is_dir():
+            freed += sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+            shutil.rmtree(p, ignore_errors=True)
+            removed.append(str(p.relative_to(ROOT)))
+    if args.raw or args.all_raw:
+        raw_dir = ROOT / "raw"
+        if raw_dir.exists():
+            pats = ("*.mp4", "*.m4a", "*.webm", "*.mkv", "*.pcm", "*.part") if args.all_raw else ("*.m4a", "*_raw.mp4", "*.pcm", "*.part")
+            for pat in pats:
+                for f in raw_dir.glob(pat):
+                    if f.is_file():
+                        freed += f.stat().st_size
+                        f.unlink(missing_ok=True)
+                        removed.append(str(f.relative_to(ROOT)))
+    print(json.dumps({"removed": removed, "freedMB": round(freed / (1024 * 1024), 2)}, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Clip Studio Media Pipeline")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -538,7 +599,7 @@ def main() -> None:
     p_dl = sub.add_parser("download")
     p_dl.add_argument("url")
     p_dl.add_argument("output_dir", nargs="?", default="raw")
-    p_dl.add_argument("--max-height", type=int, default=1080)
+    p_dl.add_argument("--max-height", type=int, default=2160)
     p_dl.add_argument("--section", default=None, help="Download only a time range, e.g. 01:40:20-01:41:30")
     p_dl.add_argument("--name", default=None, help="Custom output basename without extension")
     p_dl.set_defaults(func=cmd_download)
@@ -556,6 +617,8 @@ def main() -> None:
     p_sc.add_argument("input")
     p_sc.add_argument("output")
     p_sc.add_argument("--stride", type=int, default=2, help="Detect face every N frames (Norfair interpolates between)")
+    p_sc.add_argument("--focus", choices=["auto", "left", "right", "center"], default="auto", help="Lock onto left/right/center face in 2-person shots")
+    p_sc.add_argument("--focus-map", default=None, help="Timestamp speaker switch map, e.g. 0-10:right,10-13:left,13-53:right")
     p_sc.add_argument("--motion-blur", type=float, default=0.85, help="Directional pan motion blur shutter scale (default: 0.85)")
     p_sc.add_argument("--no-motion-blur", action="store_true")
     p_sc.add_argument("--cpu", action="store_true")
@@ -606,6 +669,11 @@ def main() -> None:
     p_sm.add_argument("--realtime", action="store_true", help="Optical-flow real-time smooth upgrade to --fps preserving audio duration")
     p_sm.add_argument("--cpu", action="store_true")
     p_sm.set_defaults(func=cmd_slowmo)
+
+    p_clean = sub.add_parser("cleanup")
+    p_clean.add_argument("--raw", action="store_true", help="Remove large raw/*.m4a, *_raw.mp4, *.pcm files")
+    p_clean.add_argument("--all-raw", action="store_true", help="Remove ALL raw video/audio files in raw/ (keeps transcripts)")
+    p_clean.set_defaults(func=cmd_cleanup)
 
     args = parser.parse_args()
     args.func(args)

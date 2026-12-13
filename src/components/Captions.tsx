@@ -301,15 +301,16 @@ export const Captions: React.FC<{
             <span
               style={{
                 fontFamily: theme.displayFont,
-                fontSize: 106,
-                lineHeight: 0.92,
-                letterSpacing: '0.025em',
+                fontSize: 66,
+                fontWeight: 900,
+                lineHeight: 1.04,
+                letterSpacing: '-0.025em',
                 textTransform: 'uppercase',
                 color: accentColor,
                 textShadow:
                   theme.id === 'noir-crimson'
-                    ? `0 0 28px ${accentColor}99, 0 8px 26px rgba(0,0,0,0.96)`
-                    : '0 8px 24px rgba(0,0,0,0.92)',
+                    ? `0 0 24px ${accentColor}88, 0 8px 24px rgba(0,0,0,0.92)`
+                    : '0 6px 22px rgba(0,0,0,0.88)',
               }}
             >
               {active.highlight}

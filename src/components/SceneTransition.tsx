@@ -53,9 +53,13 @@ export const SceneTransition: React.FC<{
     easing: Easing.inOut(Easing.cubic),
   });
 
-  // Subtle depth settle (gentle breath, never jarring pop)
+  // Subtle depth settle + continuous Ken Burns micro-drift so scene never freezes statically
+  const kenBurns = interpolate(local, [0, Math.max(1, total)], [1.0, 1.036], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
   const stageScale =
-    interpolate(contentIn, [0, 1], [1.032, 1.0]) * interpolate(contentOut, [0, 1], [1.0, 0.985]);
+    interpolate(contentIn, [0, 1], [1.032, 1.0]) * interpolate(contentOut, [0, 1], [1.0, 0.985]) * kenBurns;
 
   // Subtle optical softness only during peak transition, smoothly decaying to 0px
   const blurPx = (1 - enterOpacity) * 3.5 + (1 - exitOpacity) * 3.5;
@@ -188,7 +192,17 @@ export const SceneTransition: React.FC<{
         filter: blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
       }}
     >
-      <AbsoluteFill style={{ background: bg, clipPath, transform }}>{children}</AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          background: bg,
+          backdropFilter: bg.startsWith('rgba(') ? 'blur(18px) saturate(1.15)' : undefined,
+          WebkitBackdropFilter: bg.startsWith('rgba(') ? 'blur(18px) saturate(1.15)' : undefined,
+          clipPath,
+          transform,
+        }}
+      >
+        {children}
+      </AbsoluteFill>
       {overlaySheen}
     </AbsoluteFill>
   );

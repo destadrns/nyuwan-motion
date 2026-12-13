@@ -248,7 +248,17 @@ export interface OverlayBeat {
     | 'adaptive-process-flow'
     | 'adaptive-meter-shift'
     | 'adaptive-duel-compare'
-    | 'adaptive-clip-cutaway';
+    | 'adaptive-clip-cutaway'
+    | 'anim-dan-koe'
+    | 'anim-minimal-steps'
+    | 'anim-minimal-graph'
+    | 'anim-exploded-breakdown'
+    | 'anim-kurzgesagt'
+    | 'anim-life-milestone'
+    | 'anim-hourglass-meaning'
+    | 'anim-digital-shelf'
+    | 'anim-stomach-acid'
+    | 'anim-meal-clock';
   title?: string;
   subtitle?: string;
   tag?: string;
@@ -294,6 +304,7 @@ export type TalkingHeadProps = {
   foregroundWindows?: ForegroundWindow[];
   audioSrc?: string;
   bgBed?: AmbientBedConfig;
+  bgm?: { src: string; volume?: number };
   showSafeZones?: boolean;
   cameraPush?: boolean;
   cameraBeats?: CameraBeat[];
@@ -355,6 +366,7 @@ export type FacelessExplainerProps = {
   durationSec: number;
   fps?: number;
   audioSrc?: string;
+  bgm?: { src: string; volume?: number };
   showSafeZones?: boolean;
   scenes: ExplainerScene[];
   sfx?: SfxCue[];
