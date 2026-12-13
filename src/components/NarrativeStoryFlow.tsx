@@ -94,7 +94,7 @@ export const NarrativeJourneyPath: React.FC<{
 
   const anchors = [
     { x: 210, y: 560, textLeft: 278, align: 'left' as const, at: 0.08 },
-    { x: 820, y: 900, textRight: 292, align: 'right' as const, at: 0.46 },
+    { x: 820, y: 900, textRight: 320, align: 'right' as const, at: 0.46 },
     { x: 220, y: 1260, textLeft: 288, align: 'left' as const, at: 0.78 },
   ];
 
