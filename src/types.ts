@@ -189,7 +189,14 @@ export interface OverlayBeat {
     | 'anim-hourglass-meaning'
     | 'anim-digital-shelf'
     | 'anim-stomach-acid'
-    | 'anim-meal-clock';
+    | 'anim-meal-clock'
+    | 'anim-earth-bed'
+    | 'anim-dystopia-books'
+    | 'anim-iqra-timeline'
+    | 'anim-cake-lab'
+    | 'anim-cake-why'
+    | 'anim-gobekli-pillar'
+    | 'anim-archaeology-timeline';
   title?: string;
   subtitle?: string;
   tag?: string;

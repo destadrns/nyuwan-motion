@@ -33,6 +33,15 @@ import {
   AnimStomachAcid,
 } from '../components/MinimalMotionWorlds';
 import {
+  AnimArchaeologyTimeline,
+  AnimCakeLab,
+  AnimCakeWhy,
+  AnimDystopiaBooks,
+  AnimEarthBed,
+  AnimGobekliPillar,
+  AnimIqraTimeline,
+} from '../components/PutbalMotionWorlds';
+import {
   BrokenHabitScene,
   GrowthChartScene,
   NotifStackScene,
@@ -217,6 +226,13 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'anim-digital-shelf',
   'anim-stomach-acid',
   'anim-meal-clock',
+  'anim-earth-bed',
+  'anim-dystopia-books',
+  'anim-iqra-timeline',
+  'anim-cake-lab',
+  'anim-cake-why',
+  'anim-gobekli-pillar',
+  'anim-archaeology-timeline',
   'adaptive-myth-buster',
   'adaptive-stat-impact',
   'adaptive-story-quote',
@@ -306,6 +322,13 @@ const OverlayCard: React.FC<{
   if (beat.type === 'anim-digital-shelf') return <AnimDigitalShelf beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-stomach-acid') return <AnimStomachAcid beat={beat} local={local} total={total} />;
   if (beat.type === 'anim-meal-clock') return <AnimMealClock beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-earth-bed') return <AnimEarthBed beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-dystopia-books') return <AnimDystopiaBooks beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-iqra-timeline') return <AnimIqraTimeline beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-cake-lab') return <AnimCakeLab beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-cake-why') return <AnimCakeWhy beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-gobekli-pillar') return <AnimGobekliPillar beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-archaeology-timeline') return <AnimArchaeologyTimeline beat={beat} local={local} total={total} />;
 
   if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;
