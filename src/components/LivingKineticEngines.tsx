@@ -812,3 +812,497 @@ export const LivingLottieBadge: React.FC<{
     </div>
   );
 };
+
+/**
+ * 5. LIVING CHAT & DIALOGUE CONVO (`living-chat-convo`)
+ * Animated bouncing typing indicator (...) -> staggered left/right chat bubbles popping in with
+ * anticipation spring, speaker tags, checkmarks, and a live vector Lottie reaction on the punchline.
+ */
+export const LivingChatConvo: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+  fps: number;
+}> = ({ beat, local, total, fps }) => {
+  const pal = livingPalette(beat.mood ?? 'neutral', beat.surface, beat.ribbonColors);
+  const items = (beat.items ?? []).slice(0, 4);
+  const headIn = staggeredReveal(local, 0, 0, 14);
+  const t = local / Math.max(1, fps);
+  const lastStart = Math.round(total * (0.16 + Math.max(0, items.length - 1) * 0.16));
+  const typingDone = local >= lastStart;
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg={pal.bg}
+    >
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+
+      <div style={{ position: 'absolute', left: 88, right: 110, top: 255, display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* Header + live Lottie */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', opacity: headIn }}>
+          <div>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase' }}>
+              {beat.tag ?? 'PERCAKAPAN NYATA'}
+            </div>
+            <div style={{ fontFamily: FONTS.display, fontSize: 52, fontWeight: 800, color: pal.ink, marginTop: 6, textTransform: 'uppercase' }}>
+              {beat.title ?? 'DIALOG'}
+            </div>
+          </div>
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={118} playbackRate={1.15} />}
+        </div>
+
+        {/* Sequential chat bubbles */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginTop: 8 }}>
+          {items.map((item, idx) => {
+            const start = Math.round(total * (0.12 + idx * 0.17));
+            const pop = spring({
+              frame: Math.max(0, local - start),
+              fps,
+              config: { damping: 13, stiffness: 210, mass: 0.65 },
+            });
+            const isRight = item.status === 'on' || item.status === 'good' || idx % 2 === 1;
+            const visible = local >= start;
+            return (
+              <div
+                key={`${item.label}-${idx}`}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: isRight ? 'flex-end' : 'flex-start',
+                  opacity: visible ? Math.min(1, pop * 1.5) : 0,
+                  transform: `translateY(${((1 - pop) * 26).toFixed(1)}px) scale(${(0.88 + pop * 0.12).toFixed(4)})`,
+                }}
+              >
+                {item.time && (
+                  <div style={{ fontFamily: FONTS.mono, fontSize: 16, fontWeight: 700, color: pal.muted, marginBottom: 6, padding: '0 8px' }}>
+                    {item.time}
+                  </div>
+                )}
+                <div
+                  style={{
+                    maxWidth: '84%',
+                    padding: '20px 26px',
+                    borderRadius: isRight ? '24px 24px 6px 24px' : '24px 24px 24px 6px',
+                    background: isRight ? pal.accent : pal.panel,
+                    border: isRight ? 'none' : `1.5px solid ${pal.border}`,
+                    color: isRight ? '#FFFFFF' : pal.ink,
+                    boxShadow: pal.isLight ? '0 12px 28px rgba(0,0,0,0.08)' : '0 14px 32px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 30, fontWeight: 700, lineHeight: 1.28 }}>
+                    {item.label}
+                  </div>
+                  {item.detail && (
+                    <div style={{ fontFamily: FONTS.sans, fontSize: 21, opacity: 0.82, marginTop: 6 }}>
+                      {item.detail}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Live animated 3-dot typing indicator while messages are still arriving */}
+          {!typingDone && (
+            <div
+              style={{
+                alignSelf: 'flex-start',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '16px 24px',
+                borderRadius: 999,
+                background: pal.panel,
+                border: `1.5px solid ${pal.border}`,
+              }}
+            >
+              {[0, 1, 2].map((d) => (
+                <div
+                  key={d}
+                  style={{
+                    width: 11,
+                    height: 11,
+                    borderRadius: '50%',
+                    background: pal.accent,
+                    transform: `translateY(${(Math.sin(t * 9 + d * 1.1) * 5).toFixed(1)}px)`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {beat.highlightPhrase && typingDone && (
+          <div style={{ textAlign: 'center', marginTop: 12 }}>
+            <div style={{ fontFamily: FONTS.serif, fontStyle: 'italic', fontSize: 38, fontWeight: 800, color: pal.secondary }}>
+              {beat.highlightPhrase}
+            </div>
+          </div>
+        )}
+      </div>
+    </SceneTransition>
+  );
+};
+
+/**
+ * 6. LIVING EDITORIAL NEWS REEL (`living-news-reel`)
+ * Unfolding archival front-page headline with continuously scrolling broadcast ticker,
+ * animated highlighter sweep across key fact, and live vector Lottie emblem.
+ */
+export const LivingNewsReel: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+  fps: number;
+}> = ({ beat, local, total, fps }) => {
+  const pal = livingPalette(beat.mood ?? 'tension', beat.surface ?? 'paper', beat.ribbonColors);
+  const t = local / Math.max(1, fps);
+  const tickerX = -((t * 155) % 900);
+  const sheetIn = spring({ frame: local, fps, config: { damping: 14, stiffness: 170, mass: 0.75 } });
+  const hiSweep = interpolate(local, [Math.round(total * 0.28), Math.round(total * 0.58)], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'shutter-split'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg={pal.bg}
+    >
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+
+      {/* Live scrolling breaking-news ticker strip */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 250,
+          left: 0,
+          right: 0,
+          height: 52,
+          background: pal.accent,
+          display: 'flex',
+          alignItems: 'center',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            gap: 44,
+            whiteSpace: 'nowrap',
+            transform: `translateX(${tickerX.toFixed(1)}px)`,
+            fontFamily: FONTS.mono,
+            fontSize: 20,
+            fontWeight: 800,
+            letterSpacing: '0.18em',
+            color: '#FFFFFF',
+            textTransform: 'uppercase',
+          }}
+        >
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span key={i}>● {beat.tag ?? 'FAKTA TERVERIFIKASI'}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Editorial front-page sheet */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 110,
+          top: 360,
+          padding: '44px 42px',
+          borderRadius: 24,
+          background: pal.panel,
+          border: `2px solid ${pal.border}`,
+          boxShadow: pal.isLight ? '0 26px 60px rgba(0,0,0,0.12)' : '0 28px 66px rgba(0,0,0,0.62)',
+          transform: `translateY(${((1 - sheetIn) * 60).toFixed(1)}px) rotate(${((1 - sheetIn) * -2).toFixed(2)}deg)`,
+          opacity: Math.min(1, sheetIn * 1.4),
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `2px solid ${pal.border}`, paddingBottom: 20, marginBottom: 28 }}>
+          <div>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, color: pal.accent, letterSpacing: '0.2em' }}>
+              ARSIP EDITORIAL
+            </div>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 16, color: pal.muted, marginTop: 4 }}>
+              {beat.timelineLabel ?? 'EDISI KHUSUS'}
+            </div>
+          </div>
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={110} playbackRate={1.1} />}
+        </div>
+
+        <div style={{ fontFamily: FONTS.display, fontSize: 56, fontWeight: 800, lineHeight: 1.06, color: pal.ink }}>
+          {beat.title}
+        </div>
+
+        {beat.highlightPhrase && (
+          <div style={{ position: 'relative', display: 'inline-block', marginTop: 22 }}>
+            <div
+              style={{
+                position: 'absolute',
+                left: -8,
+                top: 4,
+                bottom: 2,
+                width: `calc(${hiSweep.toFixed(1)}% + 16px)`,
+                background: `${pal.secondary}44`,
+                borderRadius: 8,
+              }}
+            />
+            <span style={{ position: 'relative', fontFamily: FONTS.serif, fontStyle: 'italic', fontSize: 48, fontWeight: 800, color: pal.accent }}>
+              {beat.highlightPhrase}
+            </span>
+          </div>
+        )}
+
+        {beat.subtitle && (
+          <div style={{ fontFamily: FONTS.sans, fontSize: 27, fontWeight: 500, color: pal.muted, marginTop: 24, lineHeight: 1.45 }}>
+            {beat.subtitle}
+          </div>
+        )}
+      </div>
+    </SceneTransition>
+  );
+};
+
+/**
+ * 7. LIVING SCORE & METRIC RACE (`living-score-race`)
+ * Multi-bar racing comparison chart with smooth cubic acceleration, live tabular numeric counters,
+ * winning bar glow, and live vector Lottie burst.
+ */
+export const LivingScoreRace: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+  fps: number;
+}> = ({ beat, local, total, fps }) => {
+  const pal = livingPalette(beat.mood ?? 'victory', beat.surface, beat.ribbonColors);
+  const items = (beat.items ?? []).slice(0, 4);
+  const headIn = staggeredReveal(local, 0, 0, 14);
+  const raceP = interpolate(local, [8, Math.round(total * 0.62)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'iris-portal'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg={pal.bg}
+    >
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+
+      <div style={{ position: 'absolute', left: 88, right: 110, top: 275, display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', opacity: headIn }}>
+          <div>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase' }}>
+              {beat.tag ?? 'PERBANDINGAN DATA'}
+            </div>
+            <div style={{ fontFamily: FONTS.display, fontSize: 54, fontWeight: 800, color: pal.ink, marginTop: 6, textTransform: 'uppercase' }}>
+              {beat.title ?? 'STATISTIK NYATA'}
+            </div>
+          </div>
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={120} playbackRate={1.1} />}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, marginTop: 8 }}>
+          {items.map((item, idx) => {
+            const targetVal = Math.max(5, Math.min(100, item.value ?? 75));
+            const curVal = targetVal * raceP;
+            const barColor =
+              item.status === 'bad'
+                ? '#EF4444'
+                : item.status === 'good'
+                  ? '#10B981'
+                  : idx === 0
+                    ? pal.accent
+                    : pal.secondary;
+
+            return (
+              <div key={`${item.label}-${idx}`} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span style={{ fontFamily: FONTS.sans, fontSize: 30, fontWeight: 800, color: pal.ink }}>
+                    {item.label}
+                  </span>
+                  <span style={{ fontFamily: FONTS.mono, fontSize: 32, fontWeight: 800, color: barColor, fontVariantNumeric: 'tabular-nums' }}>
+                    {item.time ? (raceP > 0.85 ? item.time : `${Math.round(curVal)}%`) : `${Math.round(curVal)}${beat.unit ?? '%'}`}
+                  </span>
+                </div>
+                <div style={{ height: 34, borderRadius: 12, background: pal.panelSoft, border: `1px solid ${pal.border}`, overflow: 'hidden', padding: 3 }}>
+                  <div
+                    style={{
+                      width: `${curVal.toFixed(1)}%`,
+                      height: '100%',
+                      borderRadius: 9,
+                      background: `linear-gradient(90deg, ${barColor}CC, ${barColor})`,
+                      boxShadow: `0 0 20px ${barColor}55`,
+                    }}
+                  />
+                </div>
+                {item.detail && (
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 21, color: pal.muted }}>{item.detail}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {beat.highlightPhrase && (
+          <div style={{ marginTop: 10, textAlign: 'center', fontFamily: FONTS.serif, fontStyle: 'italic', fontSize: 38, fontWeight: 800, color: pal.secondary }}>
+            {beat.highlightPhrase}
+          </div>
+        )}
+      </div>
+    </SceneTransition>
+  );
+};
+
+/**
+ * 8. LIVING MIND-MAP NETWORK (`living-mind-map`)
+ * Central live Lottie hub -> animated Bezier energy wires drawing outward with traveling pulse beads ->
+ * 3-4 satellite concept nodes popping in sequentially. Ideal for mindset, frameworks, & psychology.
+ */
+export const LivingMindMap: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+  fps: number;
+}> = ({ beat, local, total, fps }) => {
+  const pal = livingPalette(beat.mood ?? 'neutral', beat.surface, beat.ribbonColors);
+  const items = (beat.items ?? []).slice(0, 4);
+  const headIn = staggeredReveal(local, 0, 0, 14);
+  const hubPop = spring({ frame: Math.max(0, local - 3), fps, config: { damping: 13, stiffness: 190, mass: 0.7 } });
+  const wireP = interpolate(local, [10, Math.round(total * 0.45)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const t = local / Math.max(1, fps);
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg={pal.bg}
+    >
+      <AnimatedKineticBg pal={pal} local={local} fps={fps} />
+
+      <div style={{ position: 'absolute', left: 88, right: 110, top: 255, textAlign: 'center', opacity: headIn }}>
+        <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase' }}>
+          {beat.tag ?? 'PETA KONSEP'}
+        </div>
+        <div style={{ fontFamily: FONTS.display, fontSize: 54, fontWeight: 800, color: pal.ink, marginTop: 6, textTransform: 'uppercase' }}>
+          {beat.title ?? 'CARA KERJANYA'}
+        </div>
+      </div>
+
+      {/* Central Lottie hub + branching energy lines */}
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        {items.map((_, idx) => {
+          const yTarget = 725 + idx * 126;
+          const d = `M 235 610 C 235 ${yTarget}, 260 ${yTarget}, 330 ${yTarget}`;
+          const u = (t * 0.9 + idx * 0.25) % 1;
+          const inv = 1 - u;
+          const bx = inv ** 3 * 235 + 3 * inv ** 2 * u * 235 + 3 * inv * u ** 2 * 260 + u ** 3 * 330;
+          const by = inv ** 3 * 610 + 3 * inv ** 2 * u * yTarget + 3 * inv * u ** 2 * yTarget + u ** 3 * yTarget;
+          return (
+            <g key={idx}>
+              <path
+                d={d}
+                fill="none"
+                stroke={pal.accent}
+                strokeWidth={4}
+                strokeLinecap="round"
+                strokeDasharray={`${(wireP * 520).toFixed(1)} 700`}
+                opacity={0.75}
+              />
+              {wireP > 0.7 && <circle cx={bx} cy={by} r={6} fill={pal.secondary} />}
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Central Hub */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 115,
+          top: 470,
+          width: 240,
+          height: 240,
+          borderRadius: '50%',
+          background: pal.panel,
+          border: `3px solid ${pal.accent}`,
+          boxShadow: `0 18px 44px ${pal.accent}33`,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: `scale(${(0.7 + hubPop * 0.3).toFixed(4)})`,
+          opacity: Math.min(1, hubPop * 1.5),
+        }}
+      >
+        <LivingLottieIcon src={beat.lottieSrc} size={135} playbackRate={1.1} />
+        <div style={{ fontFamily: FONTS.mono, fontSize: 17, fontWeight: 800, color: pal.accent, letterSpacing: '0.12em', marginTop: 2 }}>
+          {beat.highlightPhrase ?? 'INTI'}
+        </div>
+      </div>
+
+      {/* Satellite concept nodes */}
+      <div style={{ position: 'absolute', left: 335, right: 98, top: 675, display: 'flex', flexDirection: 'column', gap: 26 }}>
+        {items.map((item, idx) => {
+          const nStart = Math.round(total * (0.22 + idx * 0.12));
+          const pop = spring({
+            frame: Math.max(0, local - nStart),
+            fps,
+            config: { damping: 14, stiffness: 200, mass: 0.7 },
+          });
+          return (
+            <div
+              key={`${item.label}-${idx}`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 16,
+                padding: '20px 24px',
+                borderRadius: 18,
+                background: pal.panel,
+                border: `1.5px solid ${pal.border}`,
+                boxShadow: pal.isLight ? '0 10px 24px rgba(0,0,0,0.06)' : '0 14px 28px rgba(0,0,0,0.42)',
+                opacity: local >= nStart ? Math.min(1, pop * 1.5) : 0,
+                transform: `translateX(${((1 - pop) * 44).toFixed(1)}px)`,
+              }}
+            >
+              <div style={{ width: 48, height: 48, borderRadius: 12, background: `${pal.accent}22`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <RemotionIcon icon={item.icon ?? 'mdi:lightbulb-on-outline'} width={26} height={26} color={pal.accent} />
+              </div>
+              <div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 27, fontWeight: 800, color: pal.ink }}>{item.label}</div>
+                {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 20, color: pal.muted, marginTop: 2 }}>{item.detail}</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </SceneTransition>
+  );
+};
+

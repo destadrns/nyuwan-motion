@@ -59,7 +59,15 @@ export type AmbientBedKind =
   | 'bed_lofi_warm'
   | 'bed_cosmic_drone'
   | 'bed_tension_pulse'
-  | 'bed_editorial_room';
+  | 'bed_editorial_room'
+  | 'bed_documentary_marimba'
+  | 'bed_comedy_pizzicato'
+  | 'bed_emotional_piano'
+  | 'bed_cyber_synth'
+  | 'bed_retro_chiptune'
+  | 'bed_cinematic_strings'
+  | 'bed_jazz_cafe'
+  | 'bed_dark_thriller';
 
 export interface SfxCue {
   sec: number;
@@ -255,6 +263,10 @@ export interface OverlayBeat {
     | 'living-rule-breaker'
     | 'living-lottie-stage'
     | 'living-lottie-badge'
+    | 'living-chat-convo'
+    | 'living-news-reel'
+    | 'living-score-race'
+    | 'living-mind-map'
     | 'anim-dan-koe'
     | 'anim-minimal-steps'
     | 'anim-minimal-graph'

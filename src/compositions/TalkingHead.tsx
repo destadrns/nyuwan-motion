@@ -13,9 +13,13 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {
+  LivingChatConvo,
   LivingLottieBadge,
   LivingLottieStage,
+  LivingMindMap,
+  LivingNewsReel,
   LivingRuleBreaker,
+  LivingScoreRace,
   LivingSearchScan,
 } from '../components/LivingKineticEngines';
 import {
@@ -254,6 +258,10 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'living-search-scan',
   'living-rule-breaker',
   'living-lottie-stage',
+  'living-chat-convo',
+  'living-news-reel',
+  'living-score-race',
+  'living-mind-map',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -358,6 +366,10 @@ const OverlayCard: React.FC<{
   if (beat.type === 'living-rule-breaker') return <LivingRuleBreaker beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'living-lottie-stage') return <LivingLottieStage beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'living-lottie-badge') return <LivingLottieBadge beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-chat-convo') return <LivingChatConvo beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-news-reel') return <LivingNewsReel beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-score-race') return <LivingScoreRace beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-mind-map') return <LivingMindMap beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;
