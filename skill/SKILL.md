@@ -59,7 +59,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     1. **Dunia Visual (Wajib Beda Keluarga per Klip — 6 Dunia Tersedia):**
        - *World A (Narrative Story Path `@remotion/paths`):* `narrative-journey-path` / `narrative-morph-shift` / `narrative-doc-annotate` (kurva SVG digambar live + morphing bentuk sesuai alur).
        - *World B (Documentary Archive):* real foto/video CC0 (`fetch_assets.py video`/`photo` + `adaptive-editorial-stage` / `editorial-paper-quote` / `editorial-elevation`).
-       - *World C (Bespoke 2D/3D Pack):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js) via `adaptive-clip-cutaway`.
+       - *World C (Bespoke 2D/3D Pack):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js, `SportMotionWorlds.tsx`, `PutbalMotionWorlds.tsx`) via `adaptive-clip-cutaway`.
        - *World D (Adaptive Infographic):* `adaptive-process-flow` + `adaptive-duel-compare` + `adaptive-stat-impact` / `adaptive-meter-shift`.
        - *World E (High-Energy Kinetic Debate):* 85–90% wajah tajam pembicara + `kinetic-callout` (red `strikeText`) + `editorial-pointer`.
        - *World F (Interactive Living UI):* `LivingKineticEngines` (`living-chat-convo`, `living-search-scan`, `living-rule-breaker`, dll.) **maksimal 1 klip per wave**!
@@ -81,9 +81,10 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     - **`calm-serif`:** `Lora` (weight `600`, `45px`, krem hangat `#FBF8F1`, italic emas lembut pada kata aktif) — ideal untuk refleksi, sejarah, dokumenter, filsafat.
     - **`calm-underline`:** `Plus Jakarta Sans` (weight `600`, `44px`, garis tipis `3px` halus di bawah kata aktif) — ideal untuk sains, edukasi, bisnis, teknologi.
   - **NO SUBTITLE CARD & NO HARSH OUTLINE:** Dilarang membungkus subtitle dalam kotak/card gelap, dilarang memakai outline hitam tebal `3–4px`, dan dilarang memakai `pixel-arcade` pada video podcast/talkshow biasa.
-  - **Standar Tipografi (`src/themes.ts`):** Subtitle kalem wajib memakai **`DM Sans`**, **`Lora`**, atau **`Plus Jakarta Sans`** (`weight 600–700`); judul/display cutaway memakai **`Bricolage Grotesque`** / **`Fraunces`** / **`JetBrains Mono`**.
-- **DILARANG GAMBAR STATIS GOYANG-GOYANG & WAJIB TIMING PRESISI PER KATA (`WORD-LOCKED SYNC`):**
-  - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / LottieFiles), mekanisme UI bergerak nyata (mengetik huruf demi huruf, switch/toggle berbalik, grafik/meteran berjalan, laser scan, coretan slash), animasi 2D/3D (`animations/styles/`), atau video B-roll bergerak (`fetch_assets.py video`).
+  - **Standar Tipografi (`src/themes.ts`):** Subtitle kalem wajib memakai **`DM Sans`**, **`Lora`**, atau **`Plus Jakarta Sans`** (`weight 600–700`, plus `Montserrat 900` `FONTS.captionBold` opsional khusus `bold-pop` olahraga/energi tinggi); judul/display cutaway memakai **`Bricolage Grotesque`** / **`Fraunces`** / **`JetBrains Mono`**.
+- **DILARANG GAMBAR STATIS GOYANG-GOYANG, HEMAT KUOTA ONLINE DULU, & WAJIB TIMING PRESISI PER KATA (`WORD-LOCKED SYNC`):**
+  - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / `useanim`), animasi jalur/morphing `@remotion/paths` (`NarrativeStoryFlow.tsx`), mekanisme UI bergerak nyata, animasi vektor/kode fluid (`PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`), animasi 2D/3D (`animations/styles/` dengan `template.html` dikustomisasi), atau video B-roll bergerak (`fetch_assets.py video`).
+  - **HEMAT KUOTA — CARI ONLINE GRATIS DULU (`scripts/fetch_assets.py`):** Utamakan cari foto nyata CC0, video B-roll, Lottie, & ikon SVG gratis lewat `scripts/fetch_assets.py` dulu; gunakan `image-generator` (Nano Banana) **hanya sebagai fallback** jika objeknya imajinatif atau tidak tersedia online. Padukan animasi vektor/kode (0 kuota gambar) dengan `adaptive-editorial-stage` (foto nyata + prop) secara hybrid.
   - **DILARANG TEMPLATE ABSTRAK POLOS / GEOMETRI KAKU:** Dilarang menempelkan batang garis kosong (`minimalistic-graphics` default), pohon garis polos (`dan-koe` default), atau siluet kaku generik ke podcast cerita manusia.
   - **WAJIB TIMING TERKUNCI KE KATA (`WORD-LOCKED SYNC`):** DILARANG menebak-nebak detik mulai/selesai animasi! Setiap `overlay.startSec` WAJIB dikunci tepat pada `word.startSec - 0.08` dari **kata pemicu sebenarnya** di `words.json` (contoh: animasi searching baru mulai tepat saat pembicara mengucapkan kata *"searching"*, bukan 5 detik sebelumnya; quote baru masuk tepat saat kalimat quote mulai diucapkan!).
   - **GERBANG WAJIB `scripts/verify_sync.py` (Single + Multi-Clip `--batch`):** Sebelum render final, WAJIB jalankan:
@@ -230,22 +231,23 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 - Perbaiki jika ada cacat sebelum lanjut render panjang.
 
 ### 4.2 Render Final HD (TikTok & YT Shorts) & Verifikasi Output
+- **Folder Output Wajib Per Video YouTube (`output/<video-slug>/`):** JANGAN pernah menaruh `.mp4` langsung berantakan di root `output/`. Setiap link YouTube / video sumber wajib dibuatkan subfolder tersendiri yang rapi (misal `output/pandji-felix-putbal/<clip-slug>.mp4`, `output/raditya-dika-dr-tirta/<clip-slug>.mp4`).
 - **Standar HD TikTok & YT Shorts:** Gunakan `fps: 30` untuk podcast 29.97/30fps (jatah bitrate per frame 2× lebih tajam di TikTok + render 2× lebih cepat; `60fps` hanya untuk sumber 60fps), wajib `--pixel-format=yuv420p --color-space=bt709 --crf=20 --gl=angle` agar terdeteksi HD (bukan SD `yuvj420p/bt470bg`) dan lolos ingest HD TikTok tanpa blur `540p`.
 - **Mode Full Motion Graphics (Remotion):**
   ```bash
-  npx remotion render build-check <CompositionId> output/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
+  npx remotion render build-check <CompositionId> output/<video-slug>/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
   ```
 - **Mode Fast ASS Burn-In (cepat tanpa Remotion):**
   ```bash
-  python scripts/media_prep.py burn-ass "public/media/<slug>.mp4" "projects/<slug>/subs.ass" "output/<slug>-fast.mp4"
+  python scripts/media_prep.py burn-ass "public/media/<slug>.mp4" "projects/<slug>/subs.ass" "output/<video-slug>/<slug>-fast.mp4"
   ```
 - **Verifikasi stream akhir & pembersihan cerdas:**
   ```bash
-  python scripts/media_prep.py probe "output/<slug>.mp4"
+  python scripts/media_prep.py probe "output/<video-slug>/<slug>.mp4"
   python scripts/media_prep.py cleanup --raw
   ```
   - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
-  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
+  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<video-slug>/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
 
 ---
 
@@ -259,6 +261,6 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
 - `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `WatermarkOverlay.tsx` (cross-platform transparent watermark), `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePath`), `LivingKineticEngines.tsx` (8 optically-centered living engines + contextual `bgSrc` + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/components/` — `WatermarkOverlay.tsx` (cross-platform transparent watermark), `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePath`), `LivingKineticEngines.tsx` (8 optically-centered living engines + contextual `bgSrc` + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
 - `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
 - `scripts/` — `media_prep.py` (Active Speaker Detection ASD + gimbal smooth crop), `transcribe.py`, `asset_picker.py` (anti-duplicate open-asset selector), `verify_sync.py` (word-lock + `--batch` anti-slop auditor), `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.

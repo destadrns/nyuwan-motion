@@ -1,4 +1,5 @@
 import { loadFont as loadDisplay } from '@remotion/google-fonts/BricolageGrotesque';
+import { loadFont as loadCaptionBold } from '@remotion/google-fonts/Montserrat';
 import { loadFont as loadSans } from '@remotion/google-fonts/PlusJakartaSans';
 import { loadFont as loadCalm } from '@remotion/google-fonts/DMSans';
 import { loadFont as loadCalmSerif } from '@remotion/google-fonts/Lora';
@@ -15,6 +16,7 @@ import type {
 
 export const FONTS = {
   display: loadDisplay('normal', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
+  captionBold: loadCaptionBold('normal', { weights: ['800', '900'], subsets: ['latin'] }).fontFamily,
   sans: loadSans('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
   calm: loadCalm('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
   calmSerif: loadCalmSerif('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,

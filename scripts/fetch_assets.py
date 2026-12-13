@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import shutil
+import ssl
 import subprocess
 import tempfile
 import urllib.parse
@@ -46,16 +47,24 @@ def _find_ffmpeg() -> str:
     return "ffmpeg"
 
 
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def _get_json(url: str, headers: dict | None = None) -> dict:
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=25, context=_ssl_context()) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def _download(url: str, dest: pathlib.Path, headers: dict | None = None) -> pathlib.Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=45) as resp:
+    with urllib.request.urlopen(req, timeout=45, context=_ssl_context()) as resp:
         dest.write_bytes(resp.read())
     return dest
 
