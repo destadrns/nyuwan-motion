@@ -13,6 +13,12 @@ import {
   useVideoConfig,
 } from 'remotion';
 import {
+  LivingLottieBadge,
+  LivingLottieStage,
+  LivingRuleBreaker,
+  LivingSearchScan,
+} from '../components/LivingKineticEngines';
+import {
   AdaptiveClipCutaway,
   AdaptiveDuelCompare,
   AdaptiveEditorialStage,
@@ -245,6 +251,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'adaptive-duel-compare',
   'adaptive-clip-cutaway',
   'adaptive-editorial-stage',
+  'living-search-scan',
+  'living-rule-breaker',
+  'living-lottie-stage',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -345,6 +354,10 @@ const OverlayCard: React.FC<{
   if (beat.type === 'adaptive-duel-compare') return <AdaptiveDuelCompare beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-clip-cutaway') return <AdaptiveClipCutaway beat={beat} local={local} total={total} />;
   if (beat.type === 'adaptive-editorial-stage') return <AdaptiveEditorialStage beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-search-scan') return <LivingSearchScan beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-rule-breaker') return <LivingRuleBreaker beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-lottie-stage') return <LivingLottieStage beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'living-lottie-badge') return <LivingLottieBadge beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

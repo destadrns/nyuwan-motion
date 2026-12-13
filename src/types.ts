@@ -186,6 +186,7 @@ export interface OverlayBeat {
   bgSrc?: string;
   clipSrc?: string;
   lottieSrc?: string;
+  query?: string;
   iconifyIcon?: string;
   leftIcon?: string;
   rightIcon?: string;
@@ -250,6 +251,10 @@ export interface OverlayBeat {
     | 'adaptive-duel-compare'
     | 'adaptive-clip-cutaway'
     | 'adaptive-editorial-stage'
+    | 'living-search-scan'
+    | 'living-rule-breaker'
+    | 'living-lottie-stage'
+    | 'living-lottie-badge'
     | 'anim-dan-koe'
     | 'anim-minimal-steps'
     | 'anim-minimal-graph'

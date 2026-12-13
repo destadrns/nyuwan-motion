@@ -117,6 +117,99 @@ def cmd_lottie(args: argparse.Namespace) -> None:
     print(f"OK {out} ({out.stat().st_size} bytes)")
 
 
+def cmd_noto(args: argparse.Namespace) -> None:
+    """Search & download from 881 official Google Noto Animated Lottie JSONs (zero API key, CC BY 4.0)."""
+    q = args.query.strip().lower()
+    # Direct hex codepoint shortcut (e.g., 1f525 or 1f440)
+    if all(c in "0123456789abcdef_" for c in q) and len(q) >= 4:
+        code = q
+        url = f"https://fonts.gstatic.com/s/e/notoemoji/latest/{code}/lottie.json"
+        out = pathlib.Path(args.out or f"public/assets/lottie/noto-{code}.json")
+        _download(url, out)
+        json.loads(out.read_text(encoding="utf-8"))
+        print(f"OK {out} ({out.stat().st_size} bytes) <- {url}")
+        return
+
+    catalog = _get_json("https://googlefonts.github.io/noto-emoji-animation/data/api.json")
+    icons = catalog.get("icons", [])
+    tokens = [t for t in q.replace("-", " ").split() if t]
+    matches = []
+    for item in icons:
+        tags = " ".join(item.get("tags") or []).lower()
+        code = str(item.get("codepoint", "")).lower()
+        if all(t in tags for t in tokens):
+            matches.append({
+                "codepoint": code,
+                "tags": item.get("tags") or [],
+                "url": f"https://fonts.gstatic.com/s/e/notoemoji/latest/{code}/lottie.json",
+            })
+    if not matches and tokens:
+        for item in icons:
+            tags = " ".join(item.get("tags") or []).lower()
+            code = str(item.get("codepoint", "")).lower()
+            if any(t in tags for t in tokens):
+                matches.append({
+                    "codepoint": code,
+                    "tags": item.get("tags") or [],
+                    "url": f"https://fonts.gstatic.com/s/e/notoemoji/latest/{code}/lottie.json",
+                })
+    matches = matches[: args.limit]
+    if args.download_first and matches:
+        pick = matches[0]
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in q).strip("_") or pick["codepoint"]
+        out = pathlib.Path(args.out or f"public/assets/lottie/noto-{safe}.json")
+        _download(pick["url"], out)
+        json.loads(out.read_text(encoding="utf-8"))
+        print(f"OK {out} ({out.stat().st_size} bytes) <- {pick['codepoint']} {pick['tags'][:3]}")
+    else:
+        print(json.dumps(matches, indent=2))
+
+
+def cmd_video(args: argparse.Namespace) -> None:
+    """Search & download real moving CC0/open-license B-roll videos from Wikimedia Commons (no API key)."""
+    q = urllib.parse.quote(f"{args.query} filetype:video")
+    url = (
+        "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+        f"&gsrnamespace=6&gsrsearch={q}&gsrlimit={args.limit}"
+        "&prop=imageinfo&iiprop=url|size|mime|extmetadata&format=json"
+    )
+    data = _get_json(url)
+    pages = list((data.get("query") or {}).get("pages", {}).values())
+    results = []
+    for p in pages:
+        ii = (p.get("imageinfo") or [{}])[0]
+        mime = str(ii.get("mime", ""))
+        if mime.startswith("video/"):
+            meta = ii.get("extmetadata") or {}
+            lic = (meta.get("LicenseShortName") or {}).get("value", "open")
+            results.append({
+                "title": p.get("title"),
+                "url": ii.get("url"),
+                "mime": mime,
+                "size": ii.get("size"),
+                "license": lic,
+            })
+    if args.download_first and results:
+        safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in args.query.lower()).strip("_") or "broll"
+        out = pathlib.Path(args.out or f"public/media/broll-{safe}.mp4")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="nyuwan_vid_") as td:
+            raw = pathlib.Path(td) / "raw_video"
+            _download(results[0]["url"], raw)
+            cmd = [
+                "ffmpeg", "-y", "-v", "error", "-i", str(raw),
+                "-t", str(args.max_sec),
+                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30",
+                "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+                "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+                str(out),
+            ]
+            subprocess.run(cmd, check=True)
+        print(f"OK {out} ({results[0]['license']}) <- {results[0]['title']}")
+    else:
+        print(json.dumps(results, indent=2))
+
+
 def cmd_sfx(args: argparse.Namespace) -> None:
     """Search & download real recorded CC0/open-license SFX or foley via Wikimedia Commons (no API key needed)."""
     q = urllib.parse.quote(f"{args.query} filetype:audio")
@@ -192,6 +285,21 @@ def main() -> None:
     pl.add_argument("url")
     pl.add_argument("--out")
     pl.set_defaults(func=cmd_lottie)
+
+    pn = sub.add_parser("noto", help="Search/download from 881 Google Noto Animated Lottie JSONs (no API key)")
+    pn.add_argument("query", help="Keyword (e.g. fire, search, laugh, rocket) or hex codepoint (e.g. 1f525)")
+    pn.add_argument("--limit", type=int, default=10)
+    pn.add_argument("--download-first", action="store_true")
+    pn.add_argument("--out")
+    pn.set_defaults(func=cmd_noto)
+
+    pv = sub.add_parser("video", help="Search/download real moving CC0/open B-roll videos via Wikimedia Commons")
+    pv.add_argument("query")
+    pv.add_argument("--limit", type=int, default=6)
+    pv.add_argument("--download-first", action="store_true")
+    pv.add_argument("--max-sec", type=float, default=6.0)
+    pv.add_argument("--out")
+    pv.set_defaults(func=cmd_video)
 
     ps = sub.add_parser("sfx", help="Search/download real recorded CC0/open foley & SFX via Wikimedia Commons")
     ps.add_argument("query")
