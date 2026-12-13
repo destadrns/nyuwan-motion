@@ -269,12 +269,166 @@ def _extract_mouth_patch(gray_full, face, sx: float, sy: float):
     return (roi - mean) / max(std, 8.0)
 
 
+def _extract_head_patch(gray_full, face, sx: float, sy: float):
+    """Crop canonical 24x24 normalized full-head patch to distinguish living humans from static wall posters/props."""
+    import cv2  # type: ignore
+    import numpy as np  # type: ignore
+
+    h, w = gray_full.shape[:2]
+    fx, fy, fw, fh = float(face[0]) * sx, float(face[1]) * sy, float(face[2]) * sx, float(face[3]) * sy
+    x1 = max(0, int(round(fx)))
+    x2 = min(w, int(round(fx + fw)))
+    y1 = max(0, int(round(fy)))
+    y2 = min(h, int(round(fy + fh)))
+    if x2 - x1 < 8 or y2 - y1 < 8:
+        return None
+    roi = cv2.resize(gray_full[y1:y2, x1:x2], (24, 24), interpolation=cv2.INTER_AREA)
+    roi = cv2.GaussianBlur(roi, (3, 3), 0).astype(np.float32)
+    return (roi - float(roi.mean())) / max(float(roi.std()), 8.0)
+
+
+def _solve_shot_trajectory(
+    shot_tracks: dict[int, dict],
+    shot_len: int,
+    shot_start: int,
+    fps: float,
+    w: int,
+    focus: str,
+    use_asd: bool,
+    fallback_cx: float,
+    speaker_switches: list[dict],
+) -> tuple[list[float], int]:
+    """Non-causal per-shot Active Speaker solver: purges static wall posters/props, uses lookahead frame-0 lock, and fills gaps bidirectionally."""
+    import numpy as np  # type: ignore
+    from scipy.ndimage import gaussian_filter1d  # type: ignore
+
+    if shot_len <= 0:
+        return [], 0
+    if not shot_tracks:
+        return [fallback_cx] * shot_len, 0
+
+    # 1. Purge static background objects / wall posters / extreme-edge non-living props
+    live_ids: list[int] = []
+    purged_static = 0
+    for tid, tr in shot_tracks.items():
+        n_obs = len(tr["frames"])
+        med_cx = float(np.median(tr["cxs"]))
+        pos_jitter = float(np.std(tr["cxs"]) + np.std(tr["cys"])) if n_obs >= 3 else 5.0
+        mean_head = float(np.mean(tr["head_diffs"])) if tr["head_diffs"] else 0.35
+        mean_lip = float(np.mean(tr["lip_energies"])) if tr["lip_energies"] else 0.0
+        is_extreme_edge = med_cx < w * 0.085 or med_cx > w * 0.915
+        is_static_poster = (
+            (n_obs >= 3 and mean_head < 0.14 and pos_jitter < 3.5 and mean_lip < 0.12)
+            or (is_extreme_edge and (n_obs == 1 or (mean_head < 0.36 and pos_jitter < 10.0)))
+        )
+        if is_static_poster:
+            purged_static += 1
+        else:
+            live_ids.append(tid)
+
+    # If every detection in this shot was a static edge poster/prop, stay safely on fallback human zone (never snap onto wall!)
+    if not live_ids:
+        safe_cx = fallback_cx if (w * 0.15 <= fallback_cx <= w * 0.85) else (w * 0.5)
+        return [safe_cx] * shot_len, purged_static
+
+    # 2. Build dense per-frame position & centered smoothed speaking curve for every live human track
+    t_axis = np.arange(shot_len, dtype=np.float64)
+    pos_curves: dict[int, np.ndarray] = {}
+    speak_curves: dict[int, np.ndarray] = {}
+    med_cxs: dict[int, float] = {}
+    live_scores: dict[int, float] = {}
+
+    sigma_sp = max(1.8, fps * 0.24)
+    for tid in live_ids:
+        tr = shot_tracks[tid]
+        f_rel = np.array([f - shot_start for f in tr["frames"]], dtype=np.float64)
+        cxs = np.array(tr["cxs"], dtype=np.float64)
+        lips = np.array(tr["lip_energies"], dtype=np.float64)
+        pos_curves[tid] = np.interp(t_axis, f_rel, cxs)
+        raw_sp = np.interp(t_axis, f_rel, lips)
+        speak_curves[tid] = gaussian_filter1d(raw_sp, sigma=sigma_sp, mode="nearest") if shot_len >= 5 else raw_sp
+        med_cxs[tid] = float(np.median(cxs))
+        mean_head = float(np.mean(tr["head_diffs"])) if tr["head_diffs"] else 0.25
+        mean_area = float(np.mean(tr["areas"])) if tr["areas"] else 1.0
+        live_scores[tid] = float(np.mean(speak_curves[tid])) * 4.0 + mean_head + (mean_area ** 0.5) * 0.002
+
+    # 3. Handle explicit focus overrides (left / right / center) or single live track
+    if focus == "left":
+        pick = min(live_ids, key=lambda t: med_cxs[t])
+        return pos_curves[pick].tolist(), purged_static
+    if focus == "right":
+        pick = max(live_ids, key=lambda t: med_cxs[t])
+        return pos_curves[pick].tolist(), purged_static
+    if focus == "center":
+        pick = min(live_ids, key=lambda t: abs(med_cxs[t] - w * 0.5))
+        return pos_curves[pick].tolist(), purged_static
+    if len(live_ids) == 1 or not use_asd:
+        pick = max(live_ids, key=lambda t: live_scores[t])
+        return pos_curves[pick].tolist(), purged_static
+
+    # 4. Zero-lag Frame-0 speaker lock (look ahead first 0.8s!) + smooth anti-jitter hysteresis across shot
+    lookahead = min(shot_len, max(5, int(round(fps * 0.85))))
+    locked = max(live_ids, key=lambda t: (float(np.mean(speak_curves[t][:lookahead])), live_scores[t]))
+    locked_since = 0
+    challenger: int | None = None
+    challenger_count = 0
+    min_hold = max(12, int(round(fps * 0.95)))
+    min_sustain = max(4, int(round(fps * 0.30)))
+
+    # Track presence mask so we never stay locked on a track long after that person left the frame
+    presence: dict[int, tuple[int, int]] = {
+        tid: (shot_tracks[tid]["frames"][0] - shot_start, shot_tracks[tid]["frames"][-1] - shot_start)
+        for tid in live_ids
+    }
+
+    out_cx: list[float] = []
+    for k in range(shot_len):
+        active_here = [tid for tid in live_ids if presence[tid][0] - int(fps * 0.5) <= k <= presence[tid][1] + int(fps * 0.5)]
+        if not active_here:
+            active_here = live_ids
+        if locked not in active_here:
+            locked = max(active_here, key=lambda t: speak_curves[t][k])
+            locked_since = k
+            challenger = None
+            challenger_count = 0
+        else:
+            top = max(active_here, key=lambda t: speak_curves[t][k])
+            cur_val = float(speak_curves[locked][k])
+            top_val = float(speak_curves[top][k])
+            if top != locked and top_val > max(cur_val * 1.32, 0.14) and (k - locked_since) >= min_hold:
+                if challenger == top:
+                    challenger_count += 1
+                else:
+                    challenger = top
+                    challenger_count = 1
+                if challenger_count >= min_sustain:
+                    old_x = float(pos_curves[locked][k])
+                    new_x = float(pos_curves[top][k])
+                    if abs(new_x - old_x) > w * 0.08:
+                        speaker_switches.append({
+                            "sec": round((shot_start + k) / fps, 2),
+                            "fromX": round(old_x),
+                            "toX": round(new_x),
+                            "side": "left" if new_x < w * 0.5 else "right",
+                            "score": round(top_val, 3),
+                        })
+                    locked = top
+                    locked_since = k
+                    challenger = None
+                    challenger_count = 0
+            else:
+                challenger = None
+                challenger_count = 0
+        out_cx.append(float(pos_curves[locked][k]))
+
+    return out_cx, purged_static
+
+
 def cmd_smart_crop(args: argparse.Namespace) -> None:
-    """Cinema-gimbal smooth 9:16 active-speaker face-lock crop using PyAV + YuNet ASD + Norfair + zero-phase smoothing + velocity motion blur."""
+    """Cinema-gimbal smooth 9:16 Non-Causal Active-Speaker & Anti-Poster face-lock crop (PyAV + YuNet ASD + Zero-Phase Smoothing + Motion Blur)."""
     import av  # type: ignore
     import cv2  # type: ignore
     import numpy as np  # type: ignore
-    from norfair import Detection, OptimizedKalmanFilterFactory, Tracker  # type: ignore
 
     src = Path(args.input)
     dst = Path(args.output)
@@ -288,11 +442,13 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         sys.stderr.write(f"Missing YuNet model: {yunet_path}\n")
         sys.exit(2)
 
-    # Pass 1: track ACTIVE SPEAKER face center X with YuNet + Lip-Motion ASD + Audio VAD + Norfair + scene-cut detection
+    # Pass 1: Collect per-shot multi-face spatial tracks + mouth lip-motion + head liveness + scene-cut boundaries
     centers_x: list[float] = []
     cut_frames: list[int] = [0]
     speaker_switches: list[dict] = []
     multi_face_frames = 0
+    total_purged_static = 0
+
     with av.open(src) as inp:
         vstream = inp.streams.video[0]
         vstream.codec_context.thread_type = "AUTO"
@@ -301,18 +457,11 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         audio_rms = _extract_audio_rms(src, fps) if use_asd else []
         det_w = 320
         det_h = max(64, int(round(det_w * h / w)))
-        detector = cv2.FaceDetectorYN.create(str(yunet_path), "", (det_w, det_h), 0.55, 0.3, 50)
-        tracker = Tracker(
-            distance_function="mean_euclidean",
-            distance_threshold=w * 0.2,
-            hit_counter_max=max(24, int(fps * 1.8)),
-            initialization_delay=0,
-            filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
-        )
+        detector = cv2.FaceDetectorYN.create(str(yunet_path), "", (det_w, det_h), 0.50, 0.3, 50)
+        detector_fallback = cv2.FaceDetectorYN.create(str(yunet_path), "", (det_w, det_h), 0.36, 0.3, 50)
         prev_hist = None
         prev_gray = None
-        last_cx = w / 2.0
-        prev_hit = -1
+        last_valid_cx = w / 2.0
         stride = max(1, args.stride)
         focus_map: list[tuple[float, float, str]] = []
         if getattr(args, "focus_map", None):
@@ -323,190 +472,130 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                 rng, side = part.rsplit(":", 1)
                 a_s, b_s = rng.split("-", 1)
                 focus_map.append((float(a_s), float(b_s), side.strip()))
+
         prev_focus = getattr(args, "focus", "auto")
+        shot_start = 0
+        shot_focus = prev_focus
+        shot_tracks: dict[int, dict] = {}
+        next_tid = 1
+        n_total = 0
 
-        # Active Speaker Detection state (reset on every hard cut)
-        asd_slots: dict[int, dict] = {}
-        next_slot_id = 1
-        locked_slot: int | None = None
-        locked_since = 0
-        challenger_slot: int | None = None
-        challenger_hits = 0
-        min_hold_frames = max(14, int(round(fps * 0.90)))
-        min_challenge_hits = max(3, int(round((fps * 0.30) / stride)))
-
-        def _reset_asd() -> None:
-            nonlocal asd_slots, locked_slot, locked_since, challenger_slot, challenger_hits
-            asd_slots = {}
-            locked_slot = None
-            locked_since = 0
-            challenger_slot = None
-            challenger_hits = 0
+        def _flush_shot(end_idx: int) -> None:
+            nonlocal last_valid_cx, total_purged_static, shot_tracks
+            shot_len = end_idx - shot_start
+            if shot_len <= 0:
+                shot_tracks = {}
+                return
+            solved, purged = _solve_shot_trajectory(
+                shot_tracks, shot_len, shot_start, fps, w, shot_focus, use_asd, last_valid_cx, speaker_switches
+            )
+            total_purged_static += purged
+            if solved:
+                last_valid_cx = solved[-1]
+            centers_x.extend(solved)
+            shot_tracks = {}
 
         for idx, frame in enumerate(inp.decode(vstream)):
+            n_total = idx + 1
             now_sec = idx / fps
             cur_focus = getattr(args, "focus", "auto")
             for a_s, b_s, side in focus_map:
                 if a_s <= now_sec < b_s:
                     cur_focus = side
                     break
+
             bgr = frame.to_ndarray(format="bgr24")
             small = cv2.resize(bgr, (det_w, det_h))
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
             hist = cv2.calcHist([hsv], [0, 1], None, [16, 16], [0, 180, 0, 256])
             cv2.normalize(hist, hist)
+
             is_cut = False
             if cur_focus != prev_focus:
                 is_cut = True
-                cut_frames.append(idx)
-                prev_hit = -1
-                _reset_asd()
-                tracker = Tracker(
-                    distance_function="mean_euclidean",
-                    distance_threshold=w * 0.2,
-                    hit_counter_max=max(24, int(fps * 1.8)),
-                    initialization_delay=0,
-                    filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
-                )
-            prev_focus = cur_focus
-            if not is_cut and prev_hist is not None and prev_gray is not None:
+            elif prev_hist is not None and prev_gray is not None:
                 hist_corr = cv2.compareHist(prev_hist, hist, cv2.HISTCMP_CORREL)
                 mad = float(np.mean(np.abs(gray.astype(np.float32) - prev_gray.astype(np.float32))))
                 if hist_corr < 0.65 or mad > 24.0:
                     is_cut = True
-                    cut_frames.append(idx)
-                    prev_hit = -1
-                    _reset_asd()
-                    tracker = Tracker(
-                        distance_function="mean_euclidean",
-                        distance_threshold=w * 0.2,
-                        hit_counter_max=max(24, int(fps * 1.8)),
-                        initialization_delay=0,
-                        filter_factory=OptimizedKalmanFilterFactory(R=60.0, Q=0.015, pos_variance=6.0, vel_variance=0.08),
-                    )
+
+            if is_cut and idx > shot_start:
+                _flush_shot(idx)
+                cut_frames.append(idx)
+                shot_start = idx
+                shot_focus = cur_focus
+            prev_focus = cur_focus
             prev_hist = hist
             prev_gray = gray
 
-            dets = []
             if idx % stride == 0 or is_cut:
                 _, faces = detector.detect(small)
-                sx = w / det_w
-                sy = h / det_h
+                # Tier-2 fallback for side-profile speakers when primary threshold finds 0 faces
+                if faces is None or len(faces) == 0:
+                    _, faces = detector_fallback.detect(small)
                 if faces is not None and len(faces) > 0:
-                    focus = cur_focus
-                    if focus == "left":
-                        best = min(faces, key=lambda f: float(f[0] + f[2] * 0.5))
-                    elif focus == "right":
-                        best = max(faces, key=lambda f: float(f[0] + f[2] * 0.5))
-                    elif focus == "center":
-                        best = min(faces, key=lambda f: abs(float(f[0] + f[2] * 0.5) - det_w * 0.5))
-                    elif use_asd and len(faces) >= 2:
+                    sx = w / det_w
+                    sy = h / det_h
+                    if len(faces) >= 2:
                         multi_face_frames += 1
-                        gray_full = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-                        rms_val = audio_rms[idx] if idx < len(audio_rms) else 0.5
-                        speech_gate = 1.0 if rms_val > 0.10 else 0.12
+                    gray_full = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+                    rms_val = audio_rms[idx] if idx < len(audio_rms) else 0.5
+                    speech_gate = 1.0 if rms_val > 0.10 else 0.12
 
-                        # Match detected faces to persistent spatial slots within this shot
-                        matched_ids: list[tuple[int, object]] = []
-                        used_slots: set[int] = set()
-                        for f in faces:
-                            fcx = float(f[0] + f[2] * 0.5) * sx
-                            fcy = float(f[1] + f[3] * 0.5) * sy
-                            best_sid = None
-                            best_dist = w * 0.14
-                            for sid, sl in asd_slots.items():
-                                if sid in used_slots:
-                                    continue
-                                d = float(np.hypot(fcx - sl["cx"], fcy - sl["cy"]))
-                                if d < best_dist:
-                                    best_dist = d
-                                    best_sid = sid
-                            if best_sid is None:
-                                best_sid = next_slot_id
-                                next_slot_id += 1
-                                asd_slots[best_sid] = {"cx": fcx, "cy": fcy, "prev_mouth": None, "ema": 0.0, "last_seen": idx, "area": float(f[2] * f[3])}
-                            used_slots.add(best_sid)
-                            sl = asd_slots[best_sid]
-                            sl["cx"], sl["cy"], sl["last_seen"], sl["area"] = fcx, fcy, idx, float(f[2] * f[3])
-                            patch = _extract_mouth_patch(gray_full, f, sx, sy)
-                            lip_energy = 0.0
-                            if patch is not None and sl["prev_mouth"] is not None:
-                                raw_diff = float(np.mean(np.abs(patch - sl["prev_mouth"])))
-                                g_cur = cv2.Sobel(patch, cv2.CV_32F, 0, 1, ksize=3)
-                                g_prv = cv2.Sobel(sl["prev_mouth"], cv2.CV_32F, 0, 1, ksize=3)
-                                jaw_diff = float(np.mean(np.abs(g_cur - g_prv))) * 0.22
-                                lip_energy = (raw_diff + jaw_diff) * speech_gate
-                            sl["prev_mouth"] = patch
-                            sl["ema"] = sl["ema"] * 0.74 + lip_energy * 0.26
-                            matched_ids.append((best_sid, f))
+                    used_tids: set[int] = set()
+                    for f in faces:
+                        fcx = float(f[0] + f[2] * 0.5) * sx
+                        fcy = float(f[1] + f[3] * 0.5) * sy
+                        area = float(f[2] * f[3]) * sx * sy
+                        best_tid = None
+                        best_dist = w * 0.13
+                        for tid, tr in shot_tracks.items():
+                            if tid in used_tids:
+                                continue
+                            if idx - tr["frames"][-1] > int(fps * 1.5):
+                                continue
+                            d = float(np.hypot(fcx - tr["cxs"][-1], fcy - tr["cys"][-1]))
+                            if d < best_dist:
+                                best_dist = d
+                                best_tid = tid
+                        if best_tid is None:
+                            best_tid = next_tid
+                            next_tid += 1
+                            shot_tracks[best_tid] = {
+                                "frames": [],
+                                "cxs": [],
+                                "cys": [],
+                                "areas": [],
+                                "lip_energies": [],
+                                "head_diffs": [],
+                                "prev_mouth": None,
+                                "prev_head": None,
+                            }
+                        used_tids.add(best_tid)
+                        tr = shot_tracks[best_tid]
+                        m_patch = _extract_mouth_patch(gray_full, f, sx, sy)
+                        h_patch = _extract_head_patch(gray_full, f, sx, sy)
+                        lip_e = 0.0
+                        if m_patch is not None and tr["prev_mouth"] is not None:
+                            raw_d = float(np.mean(np.abs(m_patch - tr["prev_mouth"])))
+                            g_cur = cv2.Sobel(m_patch, cv2.CV_32F, 0, 1, ksize=3)
+                            g_prv = cv2.Sobel(tr["prev_mouth"], cv2.CV_32F, 0, 1, ksize=3)
+                            jaw_d = float(np.mean(np.abs(g_cur - g_prv))) * 0.22
+                            lip_e = (raw_d + jaw_d) * speech_gate
+                        if h_patch is not None and tr["prev_head"] is not None:
+                            tr["head_diffs"].append(float(np.mean(np.abs(h_patch - tr["prev_head"]))))
+                        tr["prev_mouth"] = m_patch
+                        tr["prev_head"] = h_patch
+                        tr["frames"].append(idx)
+                        tr["cxs"].append(fcx)
+                        tr["cys"].append(fcy)
+                        tr["areas"].append(area)
+                        tr["lip_energies"].append(lip_e)
 
-                        # Prune stale slots
-                        stale = [sid for sid, sl in asd_slots.items() if idx - sl["last_seen"] > int(fps * 1.2)]
-                        for sid in stale:
-                            del asd_slots[sid]
-                            if locked_slot == sid:
-                                locked_slot = None
-
-                        # Pick/hold active speaker with anti-jitter hysteresis
-                        if locked_slot is None or locked_slot not in dict(matched_ids):
-                            best_sid, best = max(matched_ids, key=lambda pair: (asd_slots[pair[0]]["ema"], asd_slots[pair[0]]["area"]))
-                            locked_slot = best_sid
-                            locked_since = idx
-                            challenger_slot = None
-                            challenger_hits = 0
-                        else:
-                            top_sid, top_face = max(matched_ids, key=lambda pair: asd_slots[pair[0]]["ema"])
-                            cur_ema = asd_slots[locked_slot]["ema"]
-                            top_ema = asd_slots[top_sid]["ema"]
-                            if (
-                                top_sid != locked_slot
-                                and top_ema > max(cur_ema * 1.32, 0.14)
-                                and (idx - locked_since) >= min_hold_frames
-                            ):
-                                if challenger_slot == top_sid:
-                                    challenger_hits += 1
-                                else:
-                                    challenger_slot = top_sid
-                                    challenger_hits = 1
-                                if challenger_hits >= min_challenge_hits:
-                                    old_cx = asd_slots[locked_slot]["cx"]
-                                    new_cx = asd_slots[top_sid]["cx"]
-                                    speaker_switches.append({
-                                        "sec": round(now_sec, 2),
-                                        "fromX": round(old_cx),
-                                        "toX": round(new_cx),
-                                        "side": "left" if new_cx < w * 0.5 else "right",
-                                        "score": round(top_ema, 3),
-                                    })
-                                    locked_slot = top_sid
-                                    locked_since = idx
-                                    challenger_slot = None
-                                    challenger_hits = 0
-                            else:
-                                challenger_slot = None
-                                challenger_hits = 0
-                            best = dict(matched_ids)[locked_slot]
-                    else:
-                        best = max(faces, key=lambda f: float(f[2] * f[3]) * float(f[14]))
-                    fx, fy, fw, fh = best[0], best[1], best[2], best[3]
-                    cx_det = (fx + fw / 2) * sx
-                    dets = [Detection(points=np.array([[cx_det, (fy + fh / 2) * sy]]))]
-                    if is_cut:
-                        last_cx = float(cx_det)
-                tracked = tracker.update(detections=dets, period=1 if is_cut else stride)
-            else:
-                tracked = tracker.update(detections=None, period=stride)
-
-            if tracked:
-                obj = tracked[0]
-                if obj.hit_counter >= prev_hit:
-                    last_cx = float(obj.estimate[0][0])
-                prev_hit = obj.hit_counter
-            centers_x.append(last_cx)
+        _flush_shot(n_total)
 
     # Zero-phase per-shot gimbal smoothing (eliminates robotic stepping & causal lag)
-    n_total = len(centers_x)
     cut_frames.append(n_total)
     cut_set = set(cut_frames[1:-1])
     smooth_cx: list[float] = []
@@ -523,6 +612,9 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             "activeSpeakerEnabled": use_asd,
             "cuts": len(cut_set),
             "multiFaceDetections": multi_face_frames,
+            "purgedStaticObjects": total_purged_static,
+            "minCenterX": round(min(smooth_cx)) if smooth_cx else 0,
+            "maxCenterX": round(max(smooth_cx)) if smooth_cx else 0,
             "speakerSwitches": speaker_switches,
         }, indent=2))
         return
