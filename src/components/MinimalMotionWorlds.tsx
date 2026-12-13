@@ -1713,9 +1713,9 @@ export const AnimAudienceStage: React.FC<{
         {/* Studio truss & lights */}
         <line x1={128} y1={688} x2={900} y2={688} stroke="#334155" strokeWidth={6} strokeLinecap="round" />
         {/* Pulsing ON AIR pill */}
-        <rect x={736} y={666} width={166} height={42} rx={21} fill="#2A1215" stroke="#DC2626" strokeWidth={2} />
-        <circle cx={764} cy={687} r={7} fill="#EF4444" opacity={livePulse} />
-        <text x={782} y={694} fill="#FECACA" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} letterSpacing="0.1em">
+        <rect x={712} y={666} width={192} height={42} rx={21} fill="#2A1215" stroke="#DC2626" strokeWidth={2} />
+        <circle cx={740} cy={687} r={7} fill="#EF4444" opacity={livePulse} />
+        <text x={758} y={694} fill="#FECACA" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} letterSpacing="0.1em">
           LIVE 03:30
         </text>
 
