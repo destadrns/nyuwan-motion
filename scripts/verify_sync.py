@@ -151,7 +151,7 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
         warnings.append(f"Weak filler hook at 0.0s ('{opening}') — trim startSec directly to topic-start hook word")
     if words:
         last_tok_raw = (words[-1].get("word") or words[-1].get("text") or "").strip()
-        last_tok_clean = last_tok_raw.rstrip(".,!?\"'").lower()
+        last_tok_clean = last_tok_raw.strip(".,!?\"'- ").lower()
         if last_tok_clean in HANGING_END_WORDS:
             warnings.append(f"Incomplete/hanging ending ('...{closing}') — extend cut until topic finishes or switches!")
         elif tail_margin < 0.18:
