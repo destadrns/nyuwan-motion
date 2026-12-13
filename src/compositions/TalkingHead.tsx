@@ -21,6 +21,18 @@ import {
   AdaptiveStoryQuote,
 } from '../components/AdaptiveWorlds';
 import {
+  AnimDanKoe,
+  AnimDigitalShelf,
+  AnimExplodedBreakdown,
+  AnimHourglassMeaning,
+  AnimKurzgesagt,
+  AnimLifeMilestone,
+  AnimMealClock,
+  AnimMinimalGraph,
+  AnimMinimalSteps,
+  AnimStomachAcid,
+} from '../components/MinimalMotionWorlds';
+import {
   BrokenHabitScene,
   GrowthChartScene,
   NotifStackScene,
@@ -195,6 +207,16 @@ const StudioBackdropFallback: React.FC<{ theme: TalkingHeadTheme }> = ({ theme }
 };
 
 const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
+  'anim-dan-koe',
+  'anim-minimal-steps',
+  'anim-minimal-graph',
+  'anim-exploded-breakdown',
+  'anim-kurzgesagt',
+  'anim-life-milestone',
+  'anim-hourglass-meaning',
+  'anim-digital-shelf',
+  'anim-stomach-acid',
+  'anim-meal-clock',
   'adaptive-myth-buster',
   'adaptive-stat-impact',
   'adaptive-story-quote',
@@ -273,6 +295,17 @@ const OverlayCard: React.FC<{
   const remaining = endFrame - frame;
   const total = Math.max(1, endFrame - startFrame);
   if (local < 0 || remaining <= 0) return null;
+
+  if (beat.type === 'anim-dan-koe') return <AnimDanKoe beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-minimal-steps') return <AnimMinimalSteps beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-minimal-graph') return <AnimMinimalGraph beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-exploded-breakdown') return <AnimExplodedBreakdown beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-kurzgesagt') return <AnimKurzgesagt beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-life-milestone') return <AnimLifeMilestone beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-hourglass-meaning') return <AnimHourglassMeaning beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-digital-shelf') return <AnimDigitalShelf beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-stomach-acid') return <AnimStomachAcid beat={beat} local={local} total={total} />;
+  if (beat.type === 'anim-meal-clock') return <AnimMealClock beat={beat} local={local} total={total} />;
 
   if (beat.type === 'adaptive-myth-buster') return <AdaptiveMythBuster beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-stat-impact') return <AdaptiveStatImpact beat={beat} local={local} total={total} />;

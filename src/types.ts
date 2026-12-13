@@ -179,7 +179,17 @@ export interface OverlayBeat {
     | 'adaptive-story-quote'
     | 'adaptive-process-flow'
     | 'adaptive-meter-shift'
-    | 'adaptive-duel-compare';
+    | 'adaptive-duel-compare'
+    | 'anim-dan-koe'
+    | 'anim-minimal-steps'
+    | 'anim-minimal-graph'
+    | 'anim-exploded-breakdown'
+    | 'anim-kurzgesagt'
+    | 'anim-life-milestone'
+    | 'anim-hourglass-meaning'
+    | 'anim-digital-shelf'
+    | 'anim-stomach-acid'
+    | 'anim-meal-clock';
   title?: string;
   subtitle?: string;
   tag?: string;
