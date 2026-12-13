@@ -15,6 +15,7 @@ import {
 import {
   AdaptiveClipCutaway,
   AdaptiveDuelCompare,
+  AdaptiveEditorialStage,
   AdaptiveMeterShift,
   AdaptiveMythBuster,
   AdaptiveProcessFlow,
@@ -227,6 +228,7 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'adaptive-meter-shift',
   'adaptive-duel-compare',
   'adaptive-clip-cutaway',
+  'adaptive-editorial-stage',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -319,6 +321,7 @@ const OverlayCard: React.FC<{
   if (beat.type === 'adaptive-meter-shift') return <AdaptiveMeterShift beat={beat} local={local} total={total} />;
   if (beat.type === 'adaptive-duel-compare') return <AdaptiveDuelCompare beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'adaptive-clip-cutaway') return <AdaptiveClipCutaway beat={beat} local={local} total={total} />;
+  if (beat.type === 'adaptive-editorial-stage') return <AdaptiveEditorialStage beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

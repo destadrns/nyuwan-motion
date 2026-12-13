@@ -880,3 +880,260 @@ export const AdaptiveClipCutaway: React.FC<{
     </SceneTransition>
   );
 };
+
+/**
+ * 8. ADAPTIVE REAL-OBJECT EDITORIAL STAGE (`adaptive-editorial-stage`)
+ * High-craft broadcast cutaway combining a real atmospheric 9:16 photo (`bgSrc`),
+ * a real studio transparent cutout prop (`propSrc`), optional animated route arc (`leftTitle` -> `rightTitle`),
+ * volumetric spotlight sweep, and modern Bricolage Grotesque + Fraunces typography. Zero stickmen, zero wireframe slop.
+ */
+export const AdaptiveEditorialStage: React.FC<{
+  beat: OverlayBeat;
+  local: number;
+  total: number;
+  fps: number;
+}> = ({ beat, local, total, fps }) => {
+  const pal = editorialPalette(beat.mood ?? 'neutral', beat.surface, beat.ribbonColors);
+  const bgUrl = resolveAsset(beat.bgSrc);
+  const propUrl = resolveAsset(beat.propSrc);
+
+  const kenBurns = interpolate(local, [0, Math.max(1, total)], [1.04, 1.13], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const bgPanY = interpolate(local, [0, Math.max(1, total)], [10, -18], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const headIn = staggeredReveal(local, 0, 0, 16);
+  const propSpring = spring({
+    frame: Math.max(0, local - 6),
+    fps,
+    config: { damping: 14, stiffness: 150, mass: 0.75 },
+  });
+  const propBob = Math.sin((local / Math.max(1, fps)) * 2.6) * 10;
+  const propTilt = Math.sin((local / Math.max(1, fps)) * 1.9) * 2.4;
+  const subIn = staggeredReveal(local, 2, 10, 18);
+
+  const hasRoute = Boolean(beat.leftTitle && beat.rightTitle);
+  const routeP = interpolate(local, [8, Math.round(total * 0.52)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const inv = 1 - routeP;
+  const pinX = inv * inv * 210 + 2 * inv * routeP * 540 + routeP * routeP * 870;
+  const pinY = inv * inv * 525 + 2 * inv * routeP * 440 + routeP * routeP * 525;
+  const beamShift = Math.sin((local / Math.max(1, fps)) * 1.4) * 34;
+
+  return (
+    <SceneTransition
+      styleType={beat.transition ?? 'color-sweep'}
+      local={local}
+      total={total}
+      ribbonA={pal.ribbonA}
+      ribbonB={pal.ribbonB}
+      bg="#0C0D10"
+    >
+      {/* Full-bleed atmospheric real editorial backdrop with Ken Burns motion */}
+      <AbsoluteFill style={{ overflow: 'hidden', background: '#0C0D10' }}>
+        {bgUrl && (
+          <Img
+            src={bgUrl}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${kenBurns.toFixed(4)}) translateY(${bgPanY.toFixed(1)}px)`,
+              filter: 'brightness(0.76) contrast(1.06) saturate(1.08)',
+            }}
+          />
+        )}
+        {/* Warm cinematic top/bottom vignette for guaranteed text legibility */}
+        <AbsoluteFill
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(10,10,14,0.82) 0%, rgba(10,10,14,0.28) 32%, rgba(10,10,14,0.22) 60%, rgba(10,10,14,0.88) 100%)',
+          }}
+        />
+        {/* Subtle volumetric golden spotlight sweep */}
+        <div
+          style={{
+            position: 'absolute',
+            top: -120,
+            left: '50%',
+            width: 740,
+            height: 1180,
+            transform: `translateX(${(-370 + beamShift).toFixed(1)}px) rotate(-6deg)`,
+            background: `radial-gradient(ellipse at 50% 24%, ${pal.accent}30 0%, rgba(245,197,107,0.08) 45%, transparent 72%)`,
+            pointerEvents: 'none',
+          }}
+        />
+      </AbsoluteFill>
+
+      {/* Top editorial header inside Golden Safe Canvas */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 255,
+          left: 88,
+          right: 110,
+          textAlign: 'center',
+          opacity: headIn,
+          transform: `translateY(${((1 - headIn) * 20).toFixed(1)}px)`,
+        }}
+      >
+        {beat.tag && (
+          <div
+            style={{
+              fontFamily: FONTS.mono,
+              fontSize: 21,
+              fontWeight: 800,
+              letterSpacing: '0.2em',
+              color: '#F5C56B',
+              textTransform: 'uppercase',
+              textShadow: '0 4px 16px rgba(0,0,0,0.9)',
+            }}
+          >
+            {beat.tag}
+          </div>
+        )}
+        {beat.title && (
+          <div
+            style={{
+              fontFamily: FONTS.display,
+              fontSize: 64,
+              fontWeight: 800,
+              lineHeight: 1.02,
+              letterSpacing: '-0.02em',
+              color: '#FFFFFF',
+              marginTop: 10,
+              textTransform: 'uppercase',
+              WebkitTextStroke: '2.5px rgba(0,0,0,0.65)',
+              paintOrder: 'stroke fill',
+              textShadow: '0 8px 28px rgba(0,0,0,0.88)',
+            }}
+          >
+            {beat.title}
+          </div>
+        )}
+      </div>
+
+      {/* Optional animated route arc (e.g. BIMA -> JAKARTA) */}
+      {hasRoute && (
+        <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <path d="M 210 525 Q 540 440 870 525" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth={3.5} strokeDasharray="10 10" />
+          <path
+            d="M 210 525 Q 540 440 870 525"
+            fill="none"
+            stroke="#F5C56B"
+            strokeWidth={5}
+            strokeLinecap="round"
+            strokeDasharray={`${(routeP * 710).toFixed(1)} 900`}
+          />
+          <circle cx={210} cy={525} r={10} fill="#F5C56B" stroke="#141418" strokeWidth={3.5} />
+          <text x={210} y={564} textAnchor="middle" fill="#FFFFFF" fontFamily={FONTS.mono} fontSize={21} fontWeight={800}>
+            {beat.leftTitle}
+          </text>
+          <circle cx={870} cy={525} r={10} fill={routeP > 0.88 ? '#EF4444' : '#94A3B8'} stroke="#141418" strokeWidth={3.5} />
+          <text x={870} y={564} textAnchor="middle" fill="#FFFFFF" fontFamily={FONTS.mono} fontSize={21} fontWeight={800}>
+            {beat.rightTitle}
+          </text>
+          <circle cx={pinX} cy={pinY} r={16} fill="#F5C56B" opacity={0.28} />
+          <circle cx={pinX} cy={pinY} r={7.5} fill="#FFFFFF" stroke="#D97706" strokeWidth={3} />
+        </svg>
+      )}
+
+      {/* Centerpiece real high-detail transparent PNG prop */}
+      {propUrl && (
+        <div
+          style={{
+            position: 'absolute',
+            top: hasRoute ? 610 : 540,
+            left: '50%',
+            width: 560,
+            height: 560,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: `translate(-50%, ${propBob.toFixed(1)}px) scale(${(0.72 + propSpring * 0.28).toFixed(4)}) rotate(${propTilt.toFixed(2)}deg)`,
+            opacity: Math.min(1, propSpring * 1.4),
+          }}
+        >
+          {/* Warm rim halo behind physical prop */}
+          <div
+            style={{
+              position: 'absolute',
+              width: 440,
+              height: 440,
+              borderRadius: '50%',
+              background: `radial-gradient(circle, ${pal.accent}42 0%, rgba(245,197,107,0.14) 45%, transparent 72%)`,
+              filter: 'blur(14px)',
+            }}
+          />
+          <Img
+            src={propUrl}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 30px 44px rgba(0,0,0,0.78))',
+            }}
+          />
+        </div>
+      )}
+
+      {/* Bottom punchline + Fraunces editorial takeaway inside Golden Safe Canvas */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 1205,
+          left: 88,
+          right: 110,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          opacity: subIn,
+          transform: `translateY(${((1 - subIn) * 18).toFixed(1)}px)`,
+        }}
+      >
+        {beat.highlightPhrase && (
+          <div
+            style={{
+              fontFamily: FONTS.display,
+              fontSize: 38,
+              fontWeight: 800,
+              color: '#141416',
+              background: '#F5C56B',
+              padding: '10px 28px',
+              borderRadius: 12,
+              boxShadow: '0 16px 36px rgba(0,0,0,0.55)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.02em',
+            }}
+          >
+            {beat.highlightPhrase}
+          </div>
+        )}
+        {beat.subtitle && (
+          <div
+            style={{
+              fontFamily: FONTS.serif,
+              fontStyle: 'italic',
+              fontSize: 34,
+              fontWeight: 700,
+              color: '#F7F3EA',
+              marginTop: 16,
+              lineHeight: 1.32,
+              maxWidth: 780,
+              textShadow: '0 4px 18px rgba(0,0,0,0.94)',
+            }}
+          >
+            {beat.subtitle}
+          </div>
+        )}
+      </div>
+    </SceneTransition>
+  );
+};

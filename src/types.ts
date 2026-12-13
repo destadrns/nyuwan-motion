@@ -249,6 +249,7 @@ export interface OverlayBeat {
     | 'adaptive-meter-shift'
     | 'adaptive-duel-compare'
     | 'adaptive-clip-cutaway'
+    | 'adaptive-editorial-stage'
     | 'anim-dan-koe'
     | 'anim-minimal-steps'
     | 'anim-minimal-graph'
