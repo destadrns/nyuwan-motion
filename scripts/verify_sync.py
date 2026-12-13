@@ -68,6 +68,35 @@ WEAK_FILLER_STARTS = (
     "itu atau saya",
 )
 
+HANGING_END_WORDS = {
+    "dan",
+    "yang",
+    "tapi",
+    "tetapi",
+    "karena",
+    "sehingga",
+    "kalau",
+    "jika",
+    "atau",
+    "untuk",
+    "di",
+    "ke",
+    "dari",
+    "dengan",
+    "adalah",
+    "yaitu",
+    "dalam",
+    "urusan",
+    "gara-gara",
+    "gara",
+    "terus",
+    "lalu",
+    "padahal",
+    "sementara",
+    "ketika",
+    "saat",
+}
+
 CALM_CAPTION_STYLES = {"auto", "calm-clean", "calm-serif", "calm-underline", "editorial-serif", "kinetic-minimal", "glass-pill"}
 
 
@@ -111,10 +140,22 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
     if verbose:
         print(f"=== SYNC AUDIT: {project_path} ({dur:.2f}s, {len(overlays)} overlays, {len(words)} words) ===\n")
 
-    # 1. Hook 0.0s filler guard
-    opening = " ".join((w.get("word") or w.get("text") or "") for w in words[:4]).strip().lower()
-    if any(opening.startswith(f) for f in WEAK_FILLER_STARTS):
-        warnings.append(f"Weak filler hook at 0.0s ('{opening}') — trim startSec directly to scroll-stopping hook word")
+    # 1. Hook 0.0s filler guard & Complete Topic Ending (Anti-Nanggung) guard
+    opening = " ".join((w.get("word") or w.get("text") or "") for w in words[:5]).strip()
+    closing = " ".join((w.get("word") or w.get("text") or "") for w in words[-7:]).strip()
+    tail_margin = dur - float(words[-1]["endSec"]) if words else 0.0
+    if verbose:
+        print(f"OPENING (0.0s) : {opening or '(empty)'}")
+        print(f"CLOSING (end)  : {closing or '(empty)'}  [tail margin: {tail_margin:.2f}s]\n")
+    if any(opening.lower().startswith(f) for f in WEAK_FILLER_STARTS):
+        warnings.append(f"Weak filler hook at 0.0s ('{opening}') — trim startSec directly to topic-start hook word")
+    if words:
+        last_tok_raw = (words[-1].get("word") or words[-1].get("text") or "").strip()
+        last_tok_clean = last_tok_raw.rstrip(".,!?\"'").lower()
+        if last_tok_clean in HANGING_END_WORDS:
+            warnings.append(f"Incomplete/hanging ending ('...{closing}') — extend cut until topic finishes or switches!")
+        elif tail_margin < 0.18:
+            warnings.append(f"Abrupt cut at end (tail margin {tail_margin:.2f}s < 0.18s) — add 0.4-0.8s breathing room after topic concludes")
 
     # 2. Calm caption guard
     cap_style = str(proj.get("captionStyle", "auto"))

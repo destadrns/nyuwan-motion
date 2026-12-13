@@ -68,10 +68,13 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     4. **Signature Transisi Utama:** wajib beda pasangan (`whip-slide` + `shutter-split` vs `iris-portal` + `color-sweep`).
     5. **Profil Sound Design & `bgm`/`bgBed`:** wajib beda paket audio per clip (dicek otomatis via `verify_sync.py --batch`).
     6. **Aset Lottie / Foto / Ikon:** dilarang mendaur ulang `lottieSrc` atau `bgSrc` yang sama antar klip dalam satu wave (wajib pilih lewat `scripts/asset_picker.py --exclude-from ...` dan verifikasi via `verify_sync.py --batch`).
-- **VIRAL HOOK & PAYOFF GATE (DILARANG ASAL POTONG CHAPTER):**
-  - **0.0–2.5s Scroll-Stopper Wajib:** DILARANG memulai klip di sisa kalimat/basa-basi (`"iya kan..."`, `"jadi gini..."`, `"mencar, betul..."`, `"kembalikan..."`). Geser `-ss` tepat ke **kata hook pertama** yang langsung memicu rasa penasaran, konflik, atau kejutan.
-  - **Mic-Drop Payoff Ending:** Klip wajib berakhir tepat setelah punchline/kesimpulan utuh, bukan terpotong di tengah argumen.
-  - **Audit Skor Viralitas:** Sebelum render, verifikasi 4 kriteria (Hook 3 detik, Retensi cerita, Pemicu komentar/debat, Shareability). Jika lemah → ganti segmen, jangan dipaksa!
+- **COMPLETE TOPIC ARC GATE (TOPIC-START KE TOPIC-END — DILARANG CUT NANGGUNG!):**
+  - **Cut Pertama = Tepat Saat Topik Mulai Dibahas (0.0s Hook):** DILARANG memulai klip di sisa topik sebelumnya atau basa-basi kosong (`"iya kan..."`, `"jadi gini..."`, `"kembalikan..."`). Geser `-ss` tepat ke **kalimat pembuka topik/hook** yang langsung memicu rasa penasaran, konflik, atau cerita.
+  - **Cut Terakhir = WAJIB Setelah Topik Selesai Dibahas atau Pindah Topik (Anti-Nanggung!):**
+    - **DILARANG KERAS** memotong klip di tengah cerita hanya karena durasi sudah menyentuh `60 detik`! Selalu baca transkrip hingga `20–45 detik` sesudah puncak *Most Replayed* untuk menemukan **titik tuntas topik** (kesimpulan final, punchline/tawa selesai, atau tepat sebelum host berpindah ke topik baru) plus beri **napas penutup `0.4–0.8 detik`** agar akhir video terasa natural, tidak terpotong tiba-tiba.
+    - **Durasi Mengikuti Ketuntasan Cerita (`45–120 detik`, ideal `55–90s`):** YouTube Shorts, TikTok, dan Reels mendukung hingga `180 detik`; jangan pernah korbankan ending cerita demi memaksa potongan kaku `60s`.
+    - **Wajib Buffer Saat Download `--section`:** Saat mengunduh potongan dari video panjang, selalu tambah **buffer `+30–45 detik` di belakang**, transkripsi dulu untuk mengecek akhir topik yang benar-benar tuntas, baru potong presisi ke `slice_16x9.mp4`.
+  - **Audit Skor Viralitas & Kelengkapan:** Sebelum render, verifikasi 4 kriteria (Hook 3 detik, Ketuntasan alur sampai akhir topik, Pemicu komentar/debat, Shareability) + lolos cek ending di `scripts/verify_sync.py`. Jika ending masih menggantung → perpanjang potongannya sampai topik selesai!
 - **Subtitle WAJIB Kalem, Borderless & Enak Dibaca (`src/components/Captions.tsx` + `src/themes.ts`):**
   - **CALM READABILITY FIRST (DEFAULT):** Gunakan gaya subtitle kalem yang nyaman dilihat mata di layar HP tanpa melelahkan:
     - **`calm-clean` (Default Utama):** `DM Sans` (weight `600`, `44px`, sentence case — bukan ALL-CAPS teriak!), warna putih hangat `#F8F7F4`, highlight kata aktif lembut (`#F5D08A` / soft mood tint), **tanpa garis tebal hitam kasar (`stroke <= 0.6px`)** + bayangan sinema halus (`textShadow` berlapis).
@@ -107,9 +110,9 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
 3. **Sudah punya watermark / logo sendiri?** *(WAJIB ditanyakan sebelum mulai produksi klip!)*
    - Jika **sudah punya** (file PNG transparan / teks handle channel) → minta path file atau teksnya lalu pasang di `project.json` (`watermark: { src/text, position: "top-left" | "top-center", opacity: 0.24 }`).
    - Jika **belum punya** → tawarkan langsung: mau saya buatkan watermark transparan (teks `@NamaChannel` / logo transparan), pakai default channel user (`@BatasDetik`), atau tanpa watermark?
-4. **Preferensi durasi & gaya?** (default: `45–65 detik`, mode `TalkingHead` full motion graphics, subtitle kalem `calm-clean` / `calm-serif` / `calm-underline`, tema & dunia visual adaptif 1 clip 1 design).
+4. **Preferensi durasi & gaya?** (default: `tuntas awal-akhir topik 55–90 detik`, maks `120s`, mode `TalkingHead` full motion graphics, subtitle kalem `calm-clean` / `calm-serif` / `calm-underline`, tema & dunia visual adaptif 1 clip 1 design).
 
-*(Jika user sudah kirim link YouTube + minta langsung jalan, catat default `1 clip, 45–75 detik, TalkingHead`, lalu langsung masuk Tahap 2.)*
+*(Jika user sudah kirim link YouTube + minta langsung jalan, catat default `1 clip, tuntas topik 55–90 detik, TalkingHead`, lalu langsung masuk Tahap 2.)*
 
 ---
 
@@ -126,11 +129,11 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
    - Jika video `> 20 menit`, **JANGAN download video full**:
      - Jika ada auto-sub / heatmap → scan langsung & tawarkan kandidat di langkah 3.
      - Jika URL punya `&t=...` atau user sebut menit incaran → langsung download segmen incaran dengan `python scripts/media_prep.py download "<URL>" raw --section "HH:MM:SS-HH:MM:SS" --name "<slug>"`.
-     - Setelah user pilih klip di Tahap 2, download HD **hanya potongan terpilih** pakai `--section` (buffer ±5 detik).
+     - Setelah user pilih klip di Tahap 2, download HD **hanya potongan terpilih** pakai `--section` dengan **buffer ekstra `±5s` di awal dan `+30–45s` di akhir** agar bisa cek ketuntasan topik sebelum trim final.
    - Jika tidak ada subtitle YouTube & user ingin scan penuh, fallback download audio-only ringan (`m4a`) lalu `faster-whisper` (`vad_filter=True`).
 3. **Tawarkan daftar kandidat momen bernomor** (jumlah kandidat = minimal `jumlah clip diminta + 2`, maksimal 10). Setiap kandidat wajib memuat:
    - **Judul singkat** (5–8 kata, bikin penasaran).
-   - **Timestamp & estimasi durasi** (**WAJIB `45–75 detik`**, jangan pernah di bawah 45 detik; contoh: `00:06:57–00:08:10 · 72s`).
+   - **Timestamp & estimasi durasi** (**WAJIB tuntas dari awal topik sampai akhir topik / pindah topik**, `45–120 detik`, ideal `55–90s` — JANGAN memotong nanggung di tengah pembahasan; contoh: `00:06:57–00:08:22 · 85s`).
    - **Hook line** (kalimat pembuka 2 detik pertama).
    - **Inti / Payoff** (quote, plot twist, atau insight penutup).
    - **Momen visual terbaik** (2–3 beat yang bakal dianimasikan).
@@ -147,7 +150,7 @@ Untuk setiap clip yang dipilih user di Tahap 2:
 
 ### 3.1 Potong, Gimbal Smart-Crop, Denoise & Transkripsi
 ```bash
-# 1. Potong segmen pas mulai kalimat hook (buang sisa kalimat sebelumnya)
+# 1. Potong segmen pas mulai kalimat hook topik (buang sisa topik sebelumnya) & akhiri SETELAH topik tuntas dibahas / pindah topik (+0.5s napas penutup, DILARANG cut nanggung!)
 ffmpeg -y -ss <START> -i "raw/<id>.mp4" -t <DUR> -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k "projects/<slug>/slice_16x9.mp4"
 
 # 2. Reframe 9:16 gimbal ACTIVE SPEAKER face-lock + directional motion blur (YuNet lip-motion ASD + audio RMS + dual HSV+MAD cut lock)
