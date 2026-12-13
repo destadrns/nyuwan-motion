@@ -17,7 +17,18 @@ Panduan resmi untuk menghasilkan motion graphics yang **halus, hidup secara orga
 
 ---
 
-## 2. Matriks 8 Living Kinetic Engines (1 Clip = 1 Design Anti-Slop)
+## 2. Story-Driven Choreography (`NarrativeStoryFlow.tsx` + `@remotion/paths`) & 6 Dunia Visual Anti-Slop
+
+Prinsip inti dari `remotion-dev/skills` & `iart-ai/motion-skills`: animasi **tidak boleh sekadar menempel gambar/aset lalu digoyang naik-turun** — visual wajib **digambar, bergerak di sepanjang jalur, atau berubah bentuk (morph)** mengikuti alur 3-beat cerita pembicara (`Setup -> Pivot/Transformasi -> Payoff`):
+
+### A. 3 Narrative Story Flow Engines (`src/components/NarrativeStoryFlow.tsx`, `@remotion/paths`)
+| Engine `type` | Momen Alur Cerita | Teknik Gerak Nyata (`@remotion/paths`) | Props Utama |
+| :--- | :--- | :--- | :--- |
+| **`narrative-journey-path`** | Kronologi, perjalanan hidup, sejarah, migrasi, 3 langkah proses | Kurva S organik digambar live via `evolvePath()` + beacon meluncur tepat di atas kurva via `getPointAtLength()` membuka 3 milestone borderless | `tag`, `title`, `items[{time, label, detail, icon}]`, `lottieSrc`, `surface`, `mood` |
+| **`narrative-morph-shift`** | Titik balik pemikiran, mitos vs fakta, perubahan sudut pandang | Bentuk vektor pusat **berubah bentuk fisik via `interpolatePaths()`** (poligon tajam -> lingkaran terbuka) tepat di pivot cerita (`44%`) + transisi teks Before -> After | `tag`, `title`, `leftTitle`, `leftDetail`, `leftIcon`, `rightTitle`, `highlightPhrase`, `lottieSrc` |
+| **`narrative-doc-annotate`** | Bukti arsip, foto sejarah, lokasi nyata, tokoh | Foto dokumenter nyata (`bgSrc`) + Ken Burns + lingkaran sorot & panah penunjuk digambar live via `evolvePath()` ke titik objek (`targetX`, `targetY`) | `bgSrc`, `tag`, `title`, `highlightPhrase`, `subtitle`, `targetX`, `targetY` |
+
+### B. Matriks 8 Living Kinetic Engines (`LivingKineticEngines.tsx` — Maks 1 Klip per Wave!)
 
 Semua 8 engine berada di `src/components/LivingKineticEngines.tsx` dan otomatis memilih palet adaptif (`mood`: `neutral` / `tension` / `danger` / `victory`; `surface`: `dark` / `paper` / `white`; atau custom `ribbonColors`).
 
@@ -32,9 +43,12 @@ Semua 8 engine berada di `src/components/LivingKineticEngines.tsx` dan otomatis 
 | **`living-score-race`** | Membandingkan persentase, peringkat, pertumbuhan, angka sebelum/sesudah | Bar horizontal balapan halus (cubic ease-out) + angka tabular menghitung live + glow pemenang + Lottie | `tag`, `title`, `unit`, `items[{label, value, time, detail, status}]`, `lottieSrc`, `highlightPhrase` |
 | **`living-mind-map`** | Menjelaskan pola pikir, 3–4 faktor penyebab, framework, psikologi | Hub Lottie pusat + kabel Bezier menyala dengan titik pulsa berjalan + 3–4 node satelit masuk berurutan | `tag`, `title`, `highlightPhrase`, `items[{label, detail, icon}]`, `lottieSrc` |
 
-### Aturan Anti-Slop Multi-Clip
-- Dalam 1 clip: **JANGAN** mengulang tipe `living-*` yang sama dua kali berturut-turut; kombinasikan cutaway living engine + overlay non-blocking (`living-lottie-badge`, `editorial-pointer`, `editorial-ticker`) + variasi `transition` (`color-sweep`, `whip-slide`, `iris-portal`, `shutter-split`).
-- Saat diminta `>= 2 clip` dari 1 video: setiap clip WAJIB memakai **paket engine utama, tema warna, gaya caption, profil suara, dan BGM/mood bed yang benar-benar berbeda**.
+### Aturan Anti-Slop Multi-Clip & Seleksi Aset Otomatis (`asset_picker.py` + `verify_sync.py --batch`)
+- **WAJIB pilih aset via `scripts/asset_picker.py`** sebelum menyusun setiap klip agar semua **36 Lottie offline** (termasuk 12 `useAnimations` MIT yang otomatis auto-invert di latar gelap), **8 CC0 BGM**, **12 mood bed**, dan **6 dunia visual** benar-benar terpakai merata:
+  ```bash
+  python scripts/asset_picker.py --topic "<topik & emosi>" --exclude-from projects/clip1/project.json
+  ```
+- **WAJIB jalankan `python scripts/verify_sync.py --batch projects/c1/project.json ...`** sebelum render batch: otomatis gagal jika `> 5` klip per wave, ada duplikat tema, duplikat audio/BGM, daur ulang `lottieSrc`/`bgSrc`, `> 1` klip memakai dunia `living-ui`, filler hook di `0.0s`, atau subtitle kasar (`pixel-arcade` di podcast non-gaming).
 
 ---
 

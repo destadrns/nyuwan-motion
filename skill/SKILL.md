@@ -9,7 +9,7 @@ description: >-
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 60fps
 
-Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal face-tracking mulus (`YuNet` + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **8 Living Kinetic Engines organik bebas gambar statis (`LivingKineticEngines.tsx`)**, **7 dunia animasi universal adaptif (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D warna-warni (`animations/styles/`)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **6 gaya caption borderless (`captionStyle`)**, **1,183+ vektor Lottie hidup (`36` bundled offline + Google Noto & useAnimations fetcher)**, serta **48 stereo SFX (6 profil gaya) + 12 mood bed + 1,111+ real CC0-1.0 BGM (`8` bundled offline + `fetch_assets.py bgm`) + real CC0 foley** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
+Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal **Active Speaker Face-Tracking mulus** (`YuNet` 5-landmark lip-motion ASD + audio RMS gating + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **3 Narrative Story Flow Engines berbasis `@remotion/paths` (`NarrativeStoryFlow.tsx`: `evolvePath`, `getPointAtLength`, `interpolatePaths`)**, **8 Living Kinetic Engines organik (`LivingKineticEngines.tsx`)**, **7 dunia animasi universal adaptif (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D (`animations/styles/`)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **subtitle kalem borderless (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline` Plus Jakarta Sans)**, **1,183+ vektor Lottie hidup (`36` bundled offline + Google Noto & auto-tinted MIT `useAnimations`)**, serta **48 stereo SFX (6 profil) + 12 mood bed + 1,111+ real CC0-1.0 BGM (`8` bundled offline + `fetch_assets.py bgm`)** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
 
 > **Studio Root (`<NYUWANLEX_ROOT>`):** Baca path di `~/.nyuwanlex-root` atau folder induk skill ini. Jalankan semua perintah `python scripts/...`, `python animations/...`, dan `npx remotion ...` dari `<NYUWANLEX_ROOT>`.
 > **Referensi Teknis (baca saat perlu):** [living-motion-craft.md](./references/living-motion-craft.md) · [sound-design-pack.md](./references/sound-design-pack.md) · [animation-styles-pack.md](./references/animation-styles-pack.md) · [motion-direction-masterclass.md](./references/motion-direction-masterclass.md) · [palettes-and-assets.md](./references/palettes-and-assets.md) · [22-repos-playbook.md](./references/22-repos-playbook.md)
@@ -18,51 +18,61 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 
 ## Aturan Utama
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
-- **Motion Hidup, Organik & 100% Adaptif Sesuai Ucapan:** Tidak perlu dipaksa slot awal/tengah/akhir secara kaku—masukkan motion graphics di **momen yang pas secara cerita** DAN **visualnya wajib nyambung persis dengan yang sedang diucapkan pembicara** pada detik itu.
-  - **UTAMAKAN 8 Living Kinetic Engines (`LivingKineticEngines.tsx`) + Dunia Adaptif Universal (`AdaptiveWorlds.tsx`) + 10 Gaya Animasi 2D/3D (`animations/styles/`):**
-    - **8 Living Engines (GERAK ASLI, NOL GAMBAR GOYANG — lihat [living-motion-craft.md](./references/living-motion-craft.md)):**
-      1. `living-search-scan` (typing huruf-per-huruf di search bar + progress sweep + hasil berurutan + laser scan + Lottie + stamp slam)
-      2. `living-rule-breaker` (daftar aturan/switch berbalik OFF + coretan slash diagonal + Lottie + verdict override)
-      3. `living-lottie-stage` (latar grid/radar bergerak + hero vektor Lottie 60fps + teks muncul per kata + punchline serif)
-      4. `living-lottie-badge` (reaksi Lottie bergerak + teks borderless non-blocking di ruang atas pembicara)
-      5. `living-chat-convo` (indikator ketik `•••` memantul → gelembung dialog kiri/kanan bertahap + Lottie reaksi)
-      6. `living-news-reel` (ticker breaking-news berjalan terus + halaman koran editorial mendarat + sapuan stabilo + Lottie)
-      7. `living-score-race` (bar perbandingan balapan halus + angka tabular menghitung live + glow pemenang + Lottie)
-      8. `living-mind-map` (hub Lottie pusat + kabel Bezier menyala dengan pulsa bergerak + 3–4 node konsep satelit)
-    - **Sumber Aset Hidup & BGM Melimpah Bebas API Key (`scripts/sync_asset_packs.py` & `scripts/fetch_assets.py`):**
-      - **36 Living Lottie Siap Offline** (`public/assets/lottie/catalog.json`: 24 Google Noto + 12 `useAnimations`) + on-demand dari **1,183+ vektor Lottie**: `python scripts/fetch_assets.py noto "<keyword>" --download-first` (`881` Google Noto) & `python scripts/fetch_assets.py useanim "<keyword>" --download-first` (`302` MIT `useAnimations`).
-      - **12 Mood Bed Stereo + 8 Real CC0 BGM Offline** (`public/sfx/bgm_catalog.json`) + on-demand dari **1,111+ lagu CC0-1.0** (`SoundSafari/CC0-1.0-Music`): `python scripts/fetch_assets.py bgm "<mood>" --download-first`.
-      - **Video B-Roll Bergerak CC0/Open:** `python scripts/fetch_assets.py video "<query>" --download-first --out public/media/<nama>.mp4` (auto-crop `1080×1920 30fps bt709`).
-    - **Universal Worlds lainnya:** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, `adaptive-clip-cutaway` (untuk potongan 2.5–4.5s `animations/styles/` yang sudah dikustomisasi). Lihat [animation-styles-pack.md](./references/animation-styles-pack.md).
+- **Tracking Pembicara Aktif (Active Speaker Tracking — WAJIB di Podcast/Diskusi `>= 2` Orang):**
+  - `scripts/media_prep.py smart-crop` kini **otomatis mengaktifkan Active Speaker Detection (ASD)** secara default: mengukur gerak bibir/rahang pada landmark mulut YuNet di resolusi penuh + gating energi audio RMS + histeresis anti-jitter (`hold >= 0.90s`) sehingga gimbal mulus otomatis mengunci & bergeser ke **orang yang sedang berbicara** (bukan wajah terbesar yang sedang diam).
+  - Gunakan `--dry-run` untuk audit perpindahan pembicara sebelum crop bila ragu, atau `--focus-map` jika ingin override manual pada sudut kamera ekstrem.
+- **Motion Sesuai Alur Cerita (Story-Driven Choreography, BUKAN Tempel Aset Lalu Digoyang):**
+  - **Wajib Storyboard 3-Beat (`Setup -> Pivot/Transformasi -> Payoff`):** Sebelum memilih overlay, pecah dulu alur cerita pembicara menjadi 3 beat naratif agar animasi benar-benar **berkembang mengikuti cerita** (prinsip `remotion-dev/skills` + `iart-ai/motion-skills`), bukan sekadar menempel gambar/ikon statis lalu digoyang `sin()` naik-turun!
+  - **UTAMAKAN Narrative Story Flow (`NarrativeStoryFlow.tsx` dengan `@remotion/paths`) + Living Engines + Dunia Adaptif + 10 Gaya 2D/3D:**
+    - **3 Narrative Story Flow Engines (`@remotion/paths` — GERAK MENGALIR SESUAI ALUR):**
+      1. `narrative-journey-path` (kurva S organik digambar live via `evolvePath` + beacon meluncur di atas jalur via `getPointAtLength` membuka 3 tonggak cerita tanpa kotak).
+      2. `narrative-morph-shift` (bentuk vektor di tengah **berubah bentuk secara fisik via `interpolatePaths`** dari konflik tajam ke bentuk terbuka tepat di titik balik kalimat pembicara).
+      3. `narrative-doc-annotate` (foto dokumenter nyata `bgSrc` + lingkaran fokus & panah kurva digambar live via `evolvePath` langsung ke objek penting).
+    - **8 Living Kinetic Engines (`LivingKineticEngines.tsx` — khusus maks 1 klip per wave untuk format UI/chat/pencarian):**
+      `living-search-scan`, `living-rule-breaker`, `living-lottie-stage`, `living-lottie-badge`, `living-chat-convo`, `living-news-reel`, `living-score-race`, `living-mind-map`.
+    - **WAJIB Pakai Aset Melimpah yang Sudah Diunduh (`scripts/asset_picker.py`, NOL Daur Ulang Aset):**
+      - Sebelum mendesain setiap klip, WAJIB jalankan:
+        ```bash
+        python scripts/asset_picker.py --topic "<kata kunci topik & emosi>" --exclude-from projects/<klip-sebelumnya>/project.json
+        ```
+      - Tool ini otomatis memilihkan aset **segar & belum terpakai** dari **36 Lottie offline** (`24` Google Noto + `12` MIT `useAnimations` yang kini auto-invert di latar gelap!), **8 CC0 BGM MP3**, **12 mood bed**, **10 tema**, **3 subtitle kalem**, & **6 dunia visual berbeda**, sekaligus memberi perintah `fetch_assets.py` (`noto` 881 / `useanim` 302 / `bgm` 1,111+ / `video` / `photo` / `iconify` 200k+) bila butuh aset baru khusus topik!
+    - **Universal Worlds lainnya:** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, `adaptive-clip-cutaway` (`animations/styles/` kustom). Lihat [living-motion-craft.md](./references/living-motion-craft.md) & [animation-styles-pack.md](./references/animation-styles-pack.md).
   - **DILARANG asal pakai `world-*` spesifik (`LivingMotionWorlds.tsx`):** Adegan `world-cycling-collapse`, `world-warm-tea`, `world-oxygen-drain`, `world-xray-scanner`, `world-marathon-tape` HANYA boleh dipakai jika topik video benar-benar sesuai (sepeda/teh/paru/rontgen/lari). Untuk topik lain (gizi/micin, tidur, psikologi, finansial, teknologi, bisnis, dst.), WAJIB pakai `adaptive-*` atau komponen editorial/data yang sudah dibungkus `SceneTransition` (`editorial-pointer`, `editorial-paper-quote`, `editorial-rack-dial`, `editorial-elevation`, `editorial-victory-chrono`, `verdict-scale`, `timeline-journey`, `growth-chart`, `notif-stack`) + cari ikon relevan via `scripts/fetch_assets.py iconify "<kata>"`.
 - **Durasi Cutaway Singkat & Prioritas Wajah Pembicara:** Setiap cutaway full-screen (`adaptive-*`, `world-*`, `verdict-scale`, `timeline-journey`, `growth-chart`) wajib singkat & punchy: **`2.5–4.5 detik` maksimal** (dilarang menahan cutaway `>5 detik` sampai pembicara terasa hilang tertimpa grafis). Jaga minimal **70–80% total durasi klip** tetap menampilkan wajah & ekspresi pembicara (gunakan overlay ringan non-blocking seperti `editorial-pointer`, `editorial-ticker`, atau `editorial-rack-dial` bila butuh durasi lebih panjang).
 - **Sound Design & BGM Adaptif (WAJIB Sesuai Latar Visual):** Jangan pakai `whoosh`/`pop`/`slam` atau BGM generik yang sama untuk semua video! Pilih 1 dari **6 Profil Sound Design** + **12 Procedural Mood Beds** ATAU **8+ Real CC0-1.0 BGM** (1,111+ tersedia via `fetch_assets.py bgm`) di [sound-design-pack.md](./references/sound-design-pack.md) (`editorial`, `cartoon`, `cosmic`, `tech`, `retro`, `drama`, `volume: 0.08–0.13`) agar suara transisi, foley, dan musik menyatu dengan gaya visual clip.
 - **ANTI-SLOP MULTI-CLIP & MAX 5 CLIPS PER BATCH (WAJIB saat diminta `>= 2 clip`):**
   - **MAX 5 KLIP PER WAVE (ANTI-PABRIK):** Dilarang memproduksi `> 5` klip sekaligus dalam satu skrip template massal karena pasti merusak kreativitas dan membuat pola animasi seragam. Jika user minta `> 5`, bagi menjadi gelombang maks 3–5 klip yang digarap serius satu per satu.
   - **TRUE 1-CLIP = 1-WORLD ARCHITECTURE (NOL ENGINE KEMBAR):** Dilarang keras memakai keluarga engine yang sama (misal semua klip pakai `LivingKineticEngines` dengan `AnimatedKineticBg` grid+lingkaran+kotak yang sama!) untuk lebih dari 1 klip dalam satu batch! Setiap klip WAJIB beda total di **6 Sumbu DNA + Dunia Visual**:
-    1. **Dunia Visual (Wajib Beda Keluarga per Klip):**
-       - *World A (Documentary Cinema):* real moving CC0 video B-roll (`fetch_assets.py video` + `adaptive-clip-cutaway`) + `editorial-elevation` / `editorial-ticker`.
-       - *World B (Bespoke 2D/3D Animated Cutaway):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js) via `adaptive-clip-cutaway` + `adaptive-meter-shift`.
-       - *World C (Borderless Archival Paper):* nol kotak UI gelap — `editorial-paper-quote` + `adaptive-duel-compare` (`surface: "paper"`) + `editorial-pointer`.
-       - *World D (High-Energy Kinetic Punch-Cut):* 85–90% wajah tajam pembicara + `kinetic-callout` (red `strikeText`) + `adaptive-stat-impact` + `punch-in` cepat.
-       - *World E (Interactive Living UI):* baru pakai `LivingKineticEngines` (`living-chat-convo`, `living-search-scan`, `living-rule-breaker`, dll.) hanya untuk **1 klip** yang memang cocok format UI/chat/pencarian.
-    2. **`theme` (Palet Warna):** wajib beda total per clip.
-    3. **`captionStyle` (Tipografi Subtitle):** wajib beda per clip (`bold-pop`, `editorial-serif`, `glass-pill`, `karaoke-box`, `kinetic-minimal`, `pixel-arcade`).
+    1. **Dunia Visual (Wajib Beda Keluarga per Klip — 6 Dunia Tersedia):**
+       - *World A (Narrative Story Path `@remotion/paths`):* `narrative-journey-path` / `narrative-morph-shift` / `narrative-doc-annotate` (kurva SVG digambar live + morphing bentuk sesuai alur).
+       - *World B (Documentary Archive):* real foto/video CC0 (`fetch_assets.py video`/`photo` + `adaptive-editorial-stage` / `editorial-paper-quote` / `editorial-elevation`).
+       - *World C (Bespoke 2D/3D Pack):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js) via `adaptive-clip-cutaway`.
+       - *World D (Adaptive Infographic):* `adaptive-process-flow` + `adaptive-duel-compare` + `adaptive-stat-impact` / `adaptive-meter-shift`.
+       - *World E (High-Energy Kinetic Debate):* 85–90% wajah tajam pembicara + `kinetic-callout` (red `strikeText`) + `editorial-pointer`.
+       - *World F (Interactive Living UI):* `LivingKineticEngines` (`living-chat-convo`, `living-search-scan`, `living-rule-breaker`, dll.) **maksimal 1 klip per wave**!
+    2. **`theme` (Palet Warna):** wajib beda total per clip (dicek otomatis via `verify_sync.py --batch`).
+    3. **`captionStyle` (Tipografi Subtitle Kalem):** pilih dari 3 gaya kalem utama (`calm-clean`, `calm-serif`, `calm-underline`) atau `editorial-serif` / `kinetic-minimal` — **DILARANG `pixel-arcade` untuk podcast/talkshow non-gaming**.
     4. **Signature Transisi Utama:** wajib beda pasangan (`whip-slide` + `shutter-split` vs `iris-portal` + `color-sweep`).
-    5. **Profil Sound Design & `bgm`/`bgBed`:** wajib beda paket audio per clip.
-    6. **Ritme Kamera:** wajib beda dinamika (`slow-drift` dokumenter vs `punch-in` cepat).
+    5. **Profil Sound Design & `bgm`/`bgBed`:** wajib beda paket audio per clip (dicek otomatis via `verify_sync.py --batch`).
+    6. **Aset Lottie / Foto / Ikon:** dilarang mendaur ulang `lottieSrc` atau `bgSrc` yang sama antar klip dalam satu wave (wajib pilih lewat `scripts/asset_picker.py --exclude-from ...` dan verifikasi via `verify_sync.py --batch`).
 - **VIRAL HOOK & PAYOFF GATE (DILARANG ASAL POTONG CHAPTER):**
   - **0.0–2.5s Scroll-Stopper Wajib:** DILARANG memulai klip di sisa kalimat/basa-basi (`"iya kan..."`, `"jadi gini..."`, `"mencar, betul..."`, `"kembalikan..."`). Geser `-ss` tepat ke **kata hook pertama** yang langsung memicu rasa penasaran, konflik, atau kejutan.
   - **Mic-Drop Payoff Ending:** Klip wajib berakhir tepat setelah punchline/kesimpulan utuh, bukan terpotong di tengah argumen.
   - **Audit Skor Viralitas:** Sebelum render, verifikasi 4 kriteria (Hook 3 detik, Retensi cerita, Pemicu komentar/debat, Shareability). Jika lemah → ganti segmen, jangan dipaksa!
-- **Subtitle WAJIB Borderless (DILARANG Card/Kotak Gelap) & Font Modern:**
-  - **NO SUBTITLE CARD:** DILARANG membungkus kalimat subtitle dalam kotak/card gelap persegi panjang (`background: rgba(...)` + border) karena terkesan kaku dan menutupi footage! Semua mode modern (`editorial-serif`, `bold-pop`, `glass-pill`, `kinetic-minimal`, `clean-underline`) wajib **teks mengambang bersih tanpa card**, tajam di atas latar apapun lewat `WebkitTextStroke` (`3px` gelap) + `paintOrder: 'stroke fill'` + multi-layer cinematic shadow.
-  - **Standar Tipografi Modern (`src/themes.ts`):** Gunakan **`Bricolage Grotesque`** (Display/Impact), **`Plus Jakarta Sans`** (Sans/Body & Caption), **`Fraunces`** (Bold Editorial Italic Serif), **`Oswald`** (Headline), dan **`JetBrains Mono`** (Stamp/Ticker). Dilarang kembali ke font generik tipis/datar (`Inter`/`Montserrat`/`Instrument Serif`).
+- **Subtitle WAJIB Kalem, Borderless & Enak Dibaca (`src/components/Captions.tsx` + `src/themes.ts`):**
+  - **CALM READABILITY FIRST (DEFAULT):** Gunakan gaya subtitle kalem yang nyaman dilihat mata di layar HP tanpa melelahkan:
+    - **`calm-clean` (Default Utama):** `DM Sans` (weight `600`, `44px`, sentence case — bukan ALL-CAPS teriak!), warna putih hangat `#F8F7F4`, highlight kata aktif lembut (`#F5D08A` / soft mood tint), **tanpa garis tebal hitam kasar (`stroke <= 0.6px`)** + bayangan sinema halus (`textShadow` berlapis).
+    - **`calm-serif`:** `Lora` (weight `600`, `45px`, krem hangat `#FBF8F1`, italic emas lembut pada kata aktif) — ideal untuk refleksi, sejarah, dokumenter, filsafat.
+    - **`calm-underline`:** `Plus Jakarta Sans` (weight `600`, `44px`, garis tipis `3px` halus di bawah kata aktif) — ideal untuk sains, edukasi, bisnis, teknologi.
+  - **NO SUBTITLE CARD & NO HARSH OUTLINE:** Dilarang membungkus subtitle dalam kotak/card gelap, dilarang memakai outline hitam tebal `3–4px`, dan dilarang memakai `pixel-arcade` pada video podcast/talkshow biasa.
+  - **Standar Tipografi (`src/themes.ts`):** Subtitle kalem wajib memakai **`DM Sans`**, **`Lora`**, atau **`Plus Jakarta Sans`** (`weight 600–700`); judul/display cutaway memakai **`Bricolage Grotesque`** / **`Fraunces`** / **`JetBrains Mono`**.
 - **DILARANG GAMBAR STATIS GOYANG-GOYANG & WAJIB TIMING PRESISI PER KATA (`WORD-LOCKED SYNC`):**
   - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / LottieFiles), mekanisme UI bergerak nyata (mengetik huruf demi huruf, switch/toggle berbalik, grafik/meteran berjalan, laser scan, coretan slash), animasi 2D/3D (`animations/styles/`), atau video B-roll bergerak (`fetch_assets.py video`).
   - **DILARANG TEMPLATE ABSTRAK POLOS / GEOMETRI KAKU:** Dilarang menempelkan batang garis kosong (`minimalistic-graphics` default), pohon garis polos (`dan-koe` default), atau siluet kaku generik ke podcast cerita manusia.
   - **WAJIB TIMING TERKUNCI KE KATA (`WORD-LOCKED SYNC`):** DILARANG menebak-nebak detik mulai/selesai animasi! Setiap `overlay.startSec` WAJIB dikunci tepat pada `word.startSec - 0.08` dari **kata pemicu sebenarnya** di `words.json` (contoh: animasi searching baru mulai tepat saat pembicara mengucapkan kata *"searching"*, bukan 5 detik sebelumnya; quote baru masuk tepat saat kalimat quote mulai diucapkan!).
-  - **GERBANG WAJIB `scripts/verify_sync.py`:** Sebelum render final, WAJIB jalankan `python scripts/verify_sync.py projects/<slug>/project.json` dan baca cetakan `BEFORE / DURING / AFTER` untuk memastikan **100% animasi & teks persis menyamai kalimat yang sedang diucapkan detik itu**.
+  - **GERBANG WAJIB `scripts/verify_sync.py` (Single + Multi-Clip `--batch`):** Sebelum render final, WAJIB jalankan:
+    - Single clip: `python scripts/verify_sync.py projects/<slug>/project.json` (audit word-lock `BEFORE / DURING / AFTER`, filler hook 0.0s, calm subtitle, rasio wajah >= 70%).
+    - Multi-clip wave (`2–5` clip): `python scripts/verify_sync.py --batch projects/c1/project.json projects/c2/project.json ...` — **HARD-FAIL** bila ada duplikat tema, duplikat audio/BGM, daur ulang aset `lottieSrc`/`bgSrc`, `> 1` klip memakai dunia `living-ui`, atau `> 5` klip per wave!
   - Variasikan `transition` antar cutaway (`color-sweep` → `iris-portal` → `shutter-split` → `whip-slide`) dan warna `mood` (`neutral` → `tension` → `danger` → `victory`) agar setiap clip punya DNA desain berbeda dan mengalir organik.
 - **Anti-Tabrak Kepala & Coretan Presisi:** Ukur bounding box wajah pakai YuNet sebelum menaruh callout. Set `"behindHead": []` dan `"foregroundWindows": []` saat tidak dipakai agar `defaultProps` tidak bocor. Untuk `editorial-pointer` / `kinetic-callout` dengan `strikeText: true`, pisahkan `title` + `highlightPhrase` agar coretan merah tepat memotong tengah kata yang dicoret.
 - **Jangan Taruh VOD Mentah di `public/`:** Simpan download mentah hanya di `raw/`. Hanya klip siap pakai (`public/media/<slug>.mp4`) yang masuk `public/`.
@@ -124,9 +134,8 @@ Untuk setiap clip yang dipilih user di Tahap 2:
 # 1. Potong segmen pas mulai kalimat hook (buang sisa kalimat sebelumnya)
 ffmpeg -y -ss <START> -i "raw/<id>.mp4" -t <DUR> -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k "projects/<slug>/slice_16x9.mp4"
 
-# 2. Reframe 9:16 gimbal face-lock + directional motion blur (dual HSV+MAD scene-cut lock)
-#    KHUSUS podcast 2 orang 1 kamera wide ATAU podcast multi-cam yang punya kamera 2 host / split-screen 3 orang:
-#    cek contact sheet shot kamera + jalankan transcribe.py DULU pada slice_16x9.mp4 agar tahu timestamp akurat siapa yang bicara, lalu jalankan smart-crop dengan --focus-map "start-end:auto|left|right|center,..." (JANGAN menebak timestamp!)
+# 2. Reframe 9:16 gimbal ACTIVE SPEAKER face-lock + directional motion blur (YuNet lip-motion ASD + audio RMS + dual HSV+MAD cut lock)
+#    Otomatis melacak orang yang sedang berbicara di shot 2-3 orang (cek dulu pakai --dry-run bila perlu; pakai --focus-map hanya jika butuh override manual!)
 python scripts/media_prep.py smart-crop "projects/<slug>/slice_16x9.mp4" "projects/<slug>/slice_9x16.mp4" --stride 2 --motion-blur 0.6
 
 # 3. Bersihkan suara studio (DeepFilterNet3 48kHz + -14 LUFS stereo)
@@ -231,6 +240,6 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
 - `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `LivingKineticEngines.tsx` (8 living engines), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx`, `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/components/` — `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePaths`), `LivingKineticEngines.tsx` (8 living engines + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
 - `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
-- `scripts/` — `media_prep.py`, `transcribe.py`, `verify_sync.py`, `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.
+- `scripts/` — `media_prep.py` (Active Speaker Detection ASD + gimbal smooth crop), `transcribe.py`, `asset_picker.py` (anti-duplicate open-asset selector), `verify_sync.py` (word-lock + `--batch` anti-slop auditor), `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.
