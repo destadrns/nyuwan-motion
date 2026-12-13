@@ -23,6 +23,11 @@ import {
   LivingSearchScan,
 } from '../components/LivingKineticEngines';
 import {
+  NarrativeDocAnnotate,
+  NarrativeJourneyPath,
+  NarrativeMorphShift,
+} from '../components/NarrativeStoryFlow';
+import {
   AdaptiveClipCutaway,
   AdaptiveDuelCompare,
   AdaptiveEditorialStage,
@@ -262,6 +267,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'living-news-reel',
   'living-score-race',
   'living-mind-map',
+  'narrative-journey-path',
+  'narrative-morph-shift',
+  'narrative-doc-annotate',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -370,6 +378,9 @@ const OverlayCard: React.FC<{
   if (beat.type === 'living-news-reel') return <LivingNewsReel beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'living-score-race') return <LivingScoreRace beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'living-mind-map') return <LivingMindMap beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'narrative-journey-path') return <NarrativeJourneyPath beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'narrative-morph-shift') return <NarrativeMorphShift beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'narrative-doc-annotate') return <NarrativeDocAnnotate beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

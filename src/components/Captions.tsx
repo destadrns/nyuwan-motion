@@ -25,13 +25,10 @@ function buildWordTimings(active: CaptionPhrase, text: string, start: number, en
 
 function resolveCaptionStyle(theme: TalkingHeadTheme, explicit?: CaptionStyle): Exclude<CaptionStyle, 'auto'> | 'clean-underline' {
   if (explicit && explicit !== 'auto') return explicit;
-  if (theme.id === 'kurzgesagt-cosmos') return 'glass-pill';
-  if (theme.id === 'cartoon-pop' || theme.id === 'fresh-bounce') return 'karaoke-box';
-  if (theme.id === 'editorial-ivory') return 'editorial-serif';
-  if (theme.id === 'monochrome-ink') return 'kinetic-minimal';
-  if (theme.id === 'clean-citrus') return 'clean-underline';
+  if (theme.id === 'editorial-ivory' || theme.id === 'swiss-amber') return 'calm-serif';
+  if (theme.id === 'clean-citrus' || theme.id === 'cobalt-studio' || theme.id === 'monochrome-ink') return 'calm-underline';
   if (theme.id === 'arcade-pixel') return 'pixel-arcade';
-  return 'bold-pop';
+  return 'calm-clean';
 }
 
 export const Captions: React.FC<{
@@ -67,6 +64,182 @@ export const Captions: React.FC<{
   const opacity = Math.min(enterOpacity, exitOpacity) * visibility;
   const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
   const styleMode = resolveCaptionStyle(theme, captionStyle);
+
+  // 0A. CALM CLEAN (Default: DM Sans 600, effortless mobile readability, soft cinema shadow, zero harsh outline/card)
+  if (styleMode === 'calm-clean') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const softAccent = active.mood === 'danger' ? '#FDA4AF' : active.mood === 'victory' ? '#86EFAC' : '#F5D08A';
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 88,
+          top: theme.captionY + 12,
+          textAlign: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 10 + hideShift}px)`,
+          zIndex: 32,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'baseline',
+            gap: '6px 12px',
+            maxWidth: 860,
+          }}
+        >
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            const spoken = nowSec >= token.startSec;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: FONTS.calm,
+                  fontSize: 44,
+                  fontWeight: isNow ? 700 : 600,
+                  lineHeight: 1.28,
+                  letterSpacing: '-0.005em',
+                  color: isNow ? softAccent : spoken ? '#F8F7F4' : 'rgba(248, 247, 244, 0.72)',
+                  transform: `translateY(${isNow ? -2 : 0}px) scale(${isNow ? 1.04 : 1})`,
+                  display: 'inline-block',
+                  WebkitTextStroke: '0.6px rgba(10, 12, 16, 0.35)',
+                  paintOrder: 'stroke fill',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.78), 0 1px 3px rgba(0,0,0,0.90), 0 6px 22px rgba(0,0,0,0.52)',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 0B. CALM SERIF (Lora 600, warm editorial storytelling subtitle, soft glow, zero harsh outline)
+  if (styleMode === 'calm-serif') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const warmAccent = active.mood === 'danger' ? '#FCA5A5' : active.mood === 'victory' ? '#99F6E4' : '#ECC97F';
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 88,
+          top: theme.captionY + 12,
+          textAlign: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 10 + hideShift}px)`,
+          zIndex: 32,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'baseline',
+            gap: '6px 12px',
+            maxWidth: 860,
+          }}
+        >
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            const spoken = nowSec >= token.startSec;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: isNow ? FONTS.calmSerifItalic : FONTS.calmSerif,
+                  fontStyle: isNow ? 'italic' : 'normal',
+                  fontSize: 45,
+                  fontWeight: isNow ? 700 : 600,
+                  lineHeight: 1.28,
+                  letterSpacing: '0em',
+                  color: isNow ? warmAccent : spoken ? '#FBF8F1' : 'rgba(251, 248, 241, 0.72)',
+                  transform: `translateY(${isNow ? -2 : 0}px) scale(${isNow ? 1.04 : 1})`,
+                  display: 'inline-block',
+                  WebkitTextStroke: '0.6px rgba(12, 10, 8, 0.35)',
+                  paintOrder: 'stroke fill',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.80), 0 1px 3px rgba(0,0,0,0.92), 0 6px 22px rgba(0,0,0,0.55)',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 0C. CALM UNDERLINE (Plus Jakarta Sans 600 + subtle thin accent underline on active word)
+  if (styleMode === 'calm-underline') {
+    const words =
+      active.words ??
+      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
+    const lineColor = active.mood ? mood.accent : theme.secondary;
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 88,
+          top: theme.captionY + 12,
+          textAlign: 'center',
+          opacity,
+          transform: `translateY(${(1 - enter) * 10 + hideShift}px)`,
+          zIndex: 32,
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'baseline',
+            gap: '6px 12px',
+            maxWidth: 860,
+          }}
+        >
+          {words.map((token, idx) => {
+            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
+            const spoken = nowSec >= token.startSec;
+            return (
+              <span
+                key={`${token.word}-${idx}`}
+                style={{
+                  fontFamily: FONTS.sans,
+                  fontSize: 44,
+                  fontWeight: isNow ? 700 : 600,
+                  lineHeight: 1.26,
+                  letterSpacing: '-0.01em',
+                  color: isNow ? '#FFFFFF' : spoken ? 'rgba(248, 250, 252, 0.94)' : 'rgba(248, 250, 252, 0.68)',
+                  borderBottom: isNow ? `3px solid ${lineColor}` : '3px solid transparent',
+                  paddingBottom: 2,
+                  display: 'inline-block',
+                  WebkitTextStroke: '0.6px rgba(10, 12, 16, 0.32)',
+                  paintOrder: 'stroke fill',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.80), 0 1px 3px rgba(0,0,0,0.92), 0 6px 20px rgba(0,0,0,0.50)',
+                }}
+              >
+                {token.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   // 1. EDITORIAL SERIF (Borderless floating documentary typography — ZERO clunky box/card!)
   if (styleMode === 'editorial-serif') {
@@ -113,11 +286,11 @@ export const Captions: React.FC<{
                   color: isNow || isHi ? textAccent : '#FFFFFF',
                   transform: `translateY(${isNow ? -4 : 0}px) scale(${isNow ? 1.07 : 1})`,
                   display: 'inline-block',
-                  WebkitTextStroke: '3px rgba(10, 10, 12, 0.85)',
+                  WebkitTextStroke: '1.2px rgba(10, 10, 12, 0.68)',
                   paintOrder: 'stroke fill',
                   textShadow: isNow
-                    ? `0 4px 18px rgba(0,0,0,0.95), 0 0 22px ${textAccent}55`
-                    : '0 5px 18px rgba(0,0,0,0.94), 0 10px 28px rgba(0,0,0,0.72)',
+                    ? `0 3px 14px rgba(0,0,0,0.88), 0 0 14px ${textAccent}38`
+                    : '0 3px 14px rgba(0,0,0,0.86), 0 8px 22px rgba(0,0,0,0.58)',
                 }}
               >
                 {token.word}
@@ -164,18 +337,18 @@ export const Captions: React.FC<{
               <span
                 key={`${token.word}-${idx}`}
                 style={{
-                  fontFamily: theme.displayFont,
-                  fontSize: isNow ? 54 : 48,
-                  fontWeight: 800,
-                  letterSpacing: '-0.02em',
-                  color: isNow ? accentColor : '#FFFFFF',
-                  transform: `translateY(${isNow ? -4 : 0}px) scale(${isNow ? 1.08 : 1})`,
+                  fontFamily: FONTS.calm,
+                  fontSize: isNow ? 48 : 44,
+                  fontWeight: isNow ? 700 : 600,
+                  letterSpacing: '-0.01em',
+                  color: isNow ? accentColor : '#F8FAFC',
+                  transform: `translateY(${isNow ? -2 : 0}px) scale(${isNow ? 1.05 : 1})`,
                   display: 'inline-block',
-                  WebkitTextStroke: '3.5px rgba(8, 10, 20, 0.88)',
+                  WebkitTextStroke: '1px rgba(8, 10, 20, 0.58)',
                   paintOrder: 'stroke fill',
                   textShadow: isNow
-                    ? `0 0 24px ${accentColor}99, 0 6px 20px rgba(0,0,0,0.92)`
-                    : '0 5px 18px rgba(0,0,0,0.94)',
+                    ? `0 0 14px ${accentColor}55, 0 3px 14px rgba(0,0,0,0.86)`
+                    : '0 3px 14px rgba(0,0,0,0.86)',
                 }}
               >
                 {token.word}
@@ -214,16 +387,16 @@ export const Captions: React.FC<{
               <span
                 key={`${token.word}-${idx}`}
                 style={{
-                  fontFamily: theme.bodyFont,
-                  fontSize: 48,
-                  fontWeight: isNow ? 800 : 700,
-                  letterSpacing: '-0.02em',
-                  color: isNow ? accentColor : spoken ? '#FFFFFF' : 'rgba(255,255,255,0.55)',
-                  borderBottom: isNow ? `4px solid ${accentColor}` : '4px solid transparent',
+                  fontFamily: FONTS.calm,
+                  fontSize: 45,
+                  fontWeight: isNow ? 700 : 600,
+                  letterSpacing: '-0.01em',
+                  color: isNow ? accentColor : spoken ? '#F8FAFC' : 'rgba(248,250,252,0.62)',
+                  borderBottom: isNow ? `3px solid ${accentColor}` : '3px solid transparent',
                   paddingBottom: 3,
-                  WebkitTextStroke: '3px rgba(0,0,0,0.85)',
+                  WebkitTextStroke: '1px rgba(0,0,0,0.52)',
                   paintOrder: 'stroke fill',
-                  textShadow: '0 5px 18px rgba(0,0,0,0.95)',
+                  textShadow: '0 3px 14px rgba(0,0,0,0.88)',
                   display: 'inline-block',
                 }}
               >

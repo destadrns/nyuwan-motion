@@ -20,6 +20,7 @@
     "@remotion/lottie": "4.0.549",
     "@remotion/motion-blur": "4.0.549",
     "@remotion/noise": "4.0.549",
+    "@remotion/paths": "4.0.549",
     "@remotion/transitions": "4.0.549",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.89.0",

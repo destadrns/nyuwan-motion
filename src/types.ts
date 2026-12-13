@@ -85,6 +85,9 @@ export interface AmbientBedConfig {
 
 export type CaptionStyle =
   | 'auto'
+  | 'calm-clean'
+  | 'calm-serif'
+  | 'calm-underline'
   | 'bold-pop'
   | 'editorial-serif'
   | 'glass-pill'
@@ -267,6 +270,9 @@ export interface OverlayBeat {
     | 'living-news-reel'
     | 'living-score-race'
     | 'living-mind-map'
+    | 'narrative-journey-path'
+    | 'narrative-morph-shift'
+    | 'narrative-doc-annotate'
     | 'anim-dan-koe'
     | 'anim-minimal-steps'
     | 'anim-minimal-graph'

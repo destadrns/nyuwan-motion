@@ -26,16 +26,18 @@ const resolveLottieUrl = (src?: string) => {
 
 /**
  * Frame-accurate Remotion Lottie loader with delayRender() & in-memory caching.
- * Guarantees zero blank frames in headless Chromium renders.
+ * Automatically inverts monochrome MIT `useAnimations` (`ua-*`) icons on dark surfaces so all 302 icons stay crisp!
  */
 export const LivingLottieIcon: React.FC<{
   src?: string;
   size?: number;
   playbackRate?: number;
   loop?: boolean;
+  onDark?: boolean;
   style?: React.CSSProperties;
-}> = ({ src, size = 180, playbackRate = 1, loop = true, style }) => {
+}> = ({ src, size = 180, playbackRate = 1, loop = true, onDark = true, style }) => {
   const url = resolveLottieUrl(src);
+  const isMonoUseAnim = Boolean(src && /(^|\/)ua-[^/]+\.json$/i.test(src));
   const [data, setData] = useState<LottieAnimationData | null>(() =>
     url && lottieCache.has(url) ? lottieCache.get(url)! : null,
   );
@@ -66,8 +68,9 @@ export const LivingLottieIcon: React.FC<{
   }, [url]);
 
   if (!data) return null;
+  const monoFilter = isMonoUseAnim && onDark ? 'invert(1) brightness(1.18)' : undefined;
   return (
-    <div style={{ width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', ...style }}>
+    <div style={{ width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: monoFilter, ...style }}>
       <Lottie
         animationData={data}
         loop={loop}
@@ -259,7 +262,7 @@ export const LivingSearchScan: React.FC<{
               {beat.title ?? 'CARI BAHAN'}
             </div>
           </div>
-          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={132} playbackRate={1.15} />}
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={132} playbackRate={1.15} onDark={!pal.isLight} />}
         </div>
 
         {/* Live Interactive Search Bar with character-by-character typing */}
@@ -588,7 +591,7 @@ export const LivingRuleBreaker: React.FC<{
               transform: `scale(${(0.84 + verdictPop * 0.16).toFixed(4)}) translateY(${((1 - verdictPop) * 28).toFixed(1)}px)`,
             }}
           >
-            {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={134} playbackRate={1.15} />}
+            {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={134} playbackRate={1.15} onDark={!pal.isLight} />}
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: FONTS.display, fontSize: 44, fontWeight: 800, lineHeight: 1.04, color: pal.secondary, textTransform: 'uppercase' }}>
                 {beat.highlightPhrase ?? 'LEPAS AJA!'}
@@ -678,7 +681,7 @@ export const LivingLottieStage: React.FC<{
               transform: `scale(${(1 + Math.sin(t * 4) * 0.08).toFixed(3)})`,
             }}
           />
-          <LivingLottieIcon src={beat.lottieSrc} size={290} playbackRate={1.1} />
+          <LivingLottieIcon src={beat.lottieSrc} size={290} playbackRate={1.1} onDark={!pal.isLight} />
         </div>
 
         {/* Word-by-word kinetic setup line */}
@@ -772,7 +775,7 @@ export const LivingLottieBadge: React.FC<{
         pointerEvents: 'none',
       }}
     >
-      <LivingLottieIcon src={beat.lottieSrc} size={108} playbackRate={1.15} />
+      <LivingLottieIcon src={beat.lottieSrc} size={108} playbackRate={1.15} onDark />
       <div style={{ textAlign: isRight ? 'right' : 'left' }}>
         {beat.title && (
           <div
@@ -853,7 +856,7 @@ export const LivingChatConvo: React.FC<{
               {beat.title ?? 'DIALOG'}
             </div>
           </div>
-          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={118} playbackRate={1.15} />}
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={118} playbackRate={1.15} onDark={!pal.isLight} />}
         </div>
 
         {/* Sequential chat bubbles */}
@@ -1040,7 +1043,7 @@ export const LivingNewsReel: React.FC<{
               {beat.timelineLabel ?? 'EDISI KHUSUS'}
             </div>
           </div>
-          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={110} playbackRate={1.1} />}
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={110} playbackRate={1.1} onDark={!pal.isLight} />}
         </div>
 
         <div style={{ fontFamily: FONTS.display, fontSize: 56, fontWeight: 800, lineHeight: 1.06, color: pal.ink }}>
@@ -1117,7 +1120,7 @@ export const LivingScoreRace: React.FC<{
               {beat.title ?? 'STATISTIK NYATA'}
             </div>
           </div>
-          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={120} playbackRate={1.1} />}
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={120} playbackRate={1.1} onDark={!pal.isLight} />}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, marginTop: 8 }}>
@@ -1260,7 +1263,7 @@ export const LivingMindMap: React.FC<{
           opacity: Math.min(1, hubPop * 1.5),
         }}
       >
-        <LivingLottieIcon src={beat.lottieSrc} size={135} playbackRate={1.1} />
+        <LivingLottieIcon src={beat.lottieSrc} size={135} playbackRate={1.1} onDark={!pal.isLight} />
         <div style={{ fontFamily: FONTS.mono, fontSize: 17, fontWeight: 800, color: pal.accent, letterSpacing: '0.12em', marginTop: 2 }}>
           {beat.highlightPhrase ?? 'INTI'}
         </div>

@@ -1,5 +1,7 @@
 import { loadFont as loadDisplay } from '@remotion/google-fonts/BricolageGrotesque';
 import { loadFont as loadSans } from '@remotion/google-fonts/PlusJakartaSans';
+import { loadFont as loadCalm } from '@remotion/google-fonts/DMSans';
+import { loadFont as loadCalmSerif } from '@remotion/google-fonts/Lora';
 import { loadFont as loadJetBrains } from '@remotion/google-fonts/JetBrainsMono';
 import { loadFont as loadSerif } from '@remotion/google-fonts/Fraunces';
 import { loadFont as loadCondensed } from '@remotion/google-fonts/Oswald';
@@ -14,6 +16,9 @@ import type {
 export const FONTS = {
   display: loadDisplay('normal', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
   sans: loadSans('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
+  calm: loadCalm('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
+  calmSerif: loadCalmSerif('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
+  calmSerifItalic: loadCalmSerif('italic', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
   mono: loadJetBrains('normal', { weights: ['500', '700', '800'], subsets: ['latin'] }).fontFamily,
   serif: loadSerif('italic', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
   condensed: loadCondensed('normal', { weights: ['600', '700'], subsets: ['latin'] }).fontFamily,
