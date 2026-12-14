@@ -5,10 +5,12 @@ Nyuwanlex — Word-Locked Sync, Calm-Caption, Hook-Quality & Anti-Slop Batch Aud
 Single-clip mode:
   python scripts/verify_sync.py projects/<slug>/project.json
 
-Multi-clip Anti-Slop Batch mode (enforces 1 Clip = 1 Design & zero asset/engine recycling):
+Multi-clip Anti-Slop Batch mode (shared identity, varied editing):
   python scripts/verify_sync.py --batch projects/c1/project.json projects/c2/project.json ...
 """
 import argparse
+from collections import Counter
+from itertools import combinations
 import json
 import sys
 from pathlib import Path
@@ -17,8 +19,15 @@ FULL_STAGE = {
     "living-search-scan",
     "living-rule-breaker",
     "living-lottie-stage",
-    "living-lottie-kinetic",
-    "living-broll-kinetic",
+    "scene-sleepy-cup", "scene-cafe-order", "scene-donut-clock",
+    "anim-ultraman-timer", "anim-lactic-flush",
+    "world-cycling-collapse", "world-warm-tea", "world-oxygen-drain",
+    "world-xray-scanner", "world-marathon-tape", "cinema-road-story",
+    "cinema-torn-quote", "cinema-rack-gauge", "cinema-radiology-verdict",
+    "cinema-victory-track", "keynote-prop-stage", "cursor-verdict",
+    "victory-pip-stage", "quote-highlight", "stat-slam", "xray-vs-spiro",
+    "stopwatch-victory", "verdict-scale", "growth-chart", "timeline-journey",
+    "bento-compare", "cutaway-card",
     "living-chat-convo",
     "living-news-reel",
     "living-score-race",
@@ -105,7 +114,12 @@ HANGING_END_WORDS = {
 
 CALM_CAPTION_STYLES = {"auto", "calm-clean", "calm-serif", "calm-underline", "editorial-serif", "kinetic-minimal", "glass-pill"}
 
-BANNED_CARD_OVERLAYS = {"cutaway-card", "bento-compare", "progress-card", "health-bar", "ios-toggle"}
+BANNED_CARD_OVERLAYS = {
+    "cutaway-card", "bento-compare", "progress-card", "health-bar", "ios-toggle",
+    "notif-stack", "toast", "floating-stamp", "timeline-journey", "living-mind-map",
+    "living-rule-breaker", "living-score-race", "ecg-collapse", "xray-vs-spiro", "broken-habit",
+}
+CONTEXT_UI = {"living-chat-convo", "living-search-scan"}
 BANNED_FLOATING_SPOTLIGHT_OVERLAYS = {"prop-float", "keynote-prop-stage"}
 
 
@@ -115,6 +129,8 @@ def words_in_range(words: list[dict], start: float, end: float) -> str:
 
 
 def world_family(otype: str) -> str:
+    if otype.startswith(("scene-", "world-", "anim-", "cinema-")):
+        return otype
     if otype == "studio-broll-kinetic":
         return "cinema-broll"
     if otype == "studio-fluid-clay":
@@ -129,8 +145,6 @@ def world_family(otype: str) -> str:
         return "narrative-path"
     if otype in ("kinetic-word-flash", "kinetic-rack-focus", "kinetic-editorial-roll"):
         return "kinetic-typography"
-    if otype.startswith("anim-"):
-        return "bespoke-2d3d"
     if otype.startswith("editorial-"):
         return "editorial-doc"
     if otype == "adaptive-clip-cutaway":
@@ -200,14 +214,27 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
                 warnings.append(f"Overlay #{i+1} ({otype}) needs items with nonempty labels")
         if otype == "adaptive-clip-cutaway" and not (ov.get("clipSrc") or ov.get("bgSrc")):
             warnings.append(f"Overlay #{i+1} ({otype}) needs a video source")
+        if not 0 <= s < e <= dur + 0.001:
+            warnings.append(f"Overlay #{i+1} outside timeline or reversed: {s}–{e}")
+        cue = ov.get("cueSec")
+        if "cueSec" in ov and (type(cue) not in (int, float) or not 0 <= cue < span):
+            warnings.append(f"Overlay #{i+1} cueSec must be local to the overlay")
+        elif otype in {"scene-donut-clock", "scene-sleepy-cup", "scene-cafe-order"}:
+            if cue is None:
+                warnings.append(f"Overlay #{i+1} needs cueSec from the spoken trigger")
+            elif words and not words_in_range(words, s + cue - .12, s + cue + .12):
+                warnings.append(f"Overlay #{i+1} cue lands in silence at {s+cue:.2f}s")
+        if otype in CONTEXT_UI and not (isinstance(ov.get("contextReason"), str) and ov["contextReason"].strip()):
+            warnings.append(f"Overlay #{i+1} ({otype}) needs contextReason explaining the actual chat/search in the story")
         is_full = otype in FULL_STAGE
         if is_full:
             cutaway_sec += span
             primary_worlds.append(world_family(otype))
         if ov.get("lottieSrc"):
             lotties.append(ov["lottieSrc"])
-        if ov.get("bgSrc"):
-            bg_assets.append(ov["bgSrc"])
+        for key in ("bgSrc", "clipSrc", "propSrc"):
+            if ov.get(key):
+                bg_assets.append(ov[key])
 
         before = words_in_range(words, max(0.0, s - 1.5), s - 0.05)
         during = words_in_range(words, s, e)
@@ -224,7 +251,7 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
             warnings.append(f"Overlay #{i+1} uses banned SaaS card-slop '{otype}' — replace with borderless kinetic/editorial/physical motion (studio-broll-kinetic, studio-fluid-clay, studio-editorial-collage, verdict-scale, narrative-journey-path)")
         if otype in BANNED_FLOATING_SPOTLIGHT_OVERLAYS:
             warnings.append(f"Overlay #{i+1} uses permanently banned floating-3D-spotlight '{otype}' — replace with studio-broll-kinetic, studio-fluid-clay, studio-editorial-collage, or living-lottie-stage")
-        if is_full and span > 4.6:
+        if is_full and span > 4.50001:
             warnings.append(f"Overlay #{i+1} ({otype}) duration {span:.2f}s exceeds 4.5s max cutaway rule")
         if is_full and not during.strip():
             warnings.append(f"Overlay #{i+1} ({otype}) has ZERO spoken words during [{s:.2f}-{e:.2f}s]")
@@ -254,24 +281,59 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
         "theme": theme,
         "captionStyle": cap_style,
         "audio": audio_id,
-        "dominantWorld": max(set(primary_worlds), key=primary_worlds.count) if primary_worlds else "kinetic-live",
+        "dominantWorld": Counter(primary_worlds).most_common(1)[0][0] if primary_worlds else "kinetic-live",
         "lotties": lotties,
         "bgAssets": bg_assets,
-        "overlayTypes": [o.get("type") for o in overlays],
+        "watermark": proj.get("watermark") or {},
+        "beats": [(float(o["startSec"]) / max(dur, .001), float(o["endSec"]) - float(o["startSec"]),
+                   o.get("type"), o.get("transition", ""), o.get("type") in FULL_STAGE)
+                  for o in sorted(overlays, key=lambda x: float(x["startSec"]))],
+        "camera": [(c.get("mode"), float(c["startSec"]) / max(dur, .001))
+                   for c in sorted(proj.get("cameraBeats", []), key=lambda c: float(c["startSec"]))],
+        "sounds": [c.get("kind") for c in sorted(proj.get("sfx", []), key=lambda x: x.get("sec", 0))],
     }
     return warnings, meta
 
 
-def audit_batch(paths: list[Path]) -> list[str]:
+def repetition(a, b):
+    """Compare editorial decisions independently of palette, font and watermark."""
+    x, y = a["beats"], b["beats"]
+    if len(x) == len(y) == 1:
+        u, v = x[0], y[0]
+        if u[4] and u[2:] == v[2:] and abs(u[0]-v[0]) < .04 and abs(u[1]-v[1]) < .25:
+            return "same cutaway type, transition, timing and duration"
+    matches = []
+    if len(x) == len(y) and len(x) >= 2:
+        pairs = list(zip(x, y))
+        if all(abs(u[0]-v[0]) <= .09 for u, v in pairs):
+            matches.append("timing")
+        if all(abs(u[1]-v[1]) <= .5 for u, v in pairs):
+            matches.append("duration")
+        if all(u[2] == v[2] for u, v in pairs):
+            matches.append("engines")
+        if all(u[3] and u[3] == v[3] for u, v in pairs):
+            matches.append("transitions")
+        if all(u[4] == v[4] for u, v in pairs):
+            matches.append("framing")
+    ca, cb = a["camera"], b["camera"]
+    if len(ca) == len(cb) >= 2 and all(u == v and abs(t-r) <= .08 for (u,t),(v,r) in zip(ca,cb)):
+        matches.append("camera")
+    if len(a["sounds"]) >= 3 and a["sounds"] == b["sounds"]:
+        matches.append("SFX")
+    if len(matches) >= 3 or {"camera","SFX"} <= set(matches):
+        return ", ".join(matches)
+    return ""
+
+
+def audit_batch(paths: list[Path], history=(), varied_brand=False) -> list[str]:
     warnings: list[str] = []
     if len(paths) > 5:
         warnings.append(f"Batch size {len(paths)} exceeds MAX 5 CLIPS PER WAVE (split into <= 5 clips to prevent factory slop)")
 
-    seen_themes: dict[str, str] = {}
+    batch = []
     seen_audio: dict[str, str] = {}
     seen_lotties: dict[str, str] = {}
     seen_bg: dict[str, str] = {}
-    world_counts: dict[str, list[str]] = {}
 
     print(f"=== ANTI-SLOP BATCH AUDIT ({len(paths)} clips) ===\n")
     for p in paths:
@@ -281,10 +343,11 @@ def audit_batch(paths: list[Path]) -> list[str]:
         for item in w:
             warnings.append(f"[{slug}] {item}")
 
-        if m["theme"] in seen_themes:
-            warnings.append(f"Duplicate theme '{m['theme']}' in {seen_themes[m['theme']]} & {slug} (violates 1 Clip = 1 Design)")
-        else:
-            seen_themes[m["theme"]] = slug
+        if batch and not varied_brand:
+            for key in ("theme", "captionStyle", "watermark"):
+                if m[key] != batch[0][key]:
+                    warnings.append(f"[{slug}] {key} differs from {batch[0]['slug']} — preserve channel identity")
+        batch.append(m)
 
         if m["audio"]:
             if m["audio"] in seen_audio:
@@ -300,31 +363,46 @@ def audit_batch(paths: list[Path]) -> list[str]:
 
         for bg in set(m["bgAssets"]):
             if bg in seen_bg:
-                warnings.append(f"Recycled photo/bg '{bg}' in {seen_bg[bg]} & {slug}")
+                warnings.append(f"Recycled visual asset '{bg}' in {seen_bg[bg]} & {slug}")
             else:
                 seen_bg[bg] = slug
 
-        world_counts.setdefault(m["dominantWorld"], []).append(slug)
-
-    for world, slugs in world_counts.items():
-        if world == "living-ui" and len(slugs) > 1:
-            warnings.append(f"More than 1 clip uses 'living-ui' world ({', '.join(slugs)}) — spread clips across distinct visual worlds!")
-        elif len(slugs) > 2:
-            warnings.append(f"Too many clips ({len(slugs)}) share visual world '{world}': {', '.join(slugs)}")
+    past = [audit_single(p, verbose=False)[1] for p in history if p not in paths]
+    for a, b in combinations(batch, 2):
+        reason = repetition(a, b)
+        if reason:
+            warnings.append(f"Repeated edit {a['slug']} / {b['slug']}: {reason}. Reconsider which words need visuals.")
+    for a in batch:
+        for b in past:
+            reason = repetition(a, b)
+            if reason:
+                warnings.append(f"Matches history {a['slug']} / {b['slug']}: {reason}")
+    # Catch a production quota even if individual starts were shuffled.
+    for count, freq in Counter(len(m["beats"]) for m in batch).items():
+        if count < 2 or freq < 3:
+            continue
+        spans = sorted(o[1] for m in batch if len(m["beats"]) == count for o in m["beats"])
+        size = (len(spans)*4 + 4)//5
+        for start, end in zip(spans, spans[size-1:]):
+            if end-start <= .65:
+                warnings.append(f"Uniform pacing: {freq} clips × {count} overlays, {size}/{len(spans)} within {start:.2f}–{end:.2f}s. Review story beats.")
+                break
 
     return warnings
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Verify word-level sync & multi-clip 1-Clip-1-Design anti-slop rules.")
+    p = argparse.ArgumentParser(description="Verify word-level sync & multi-clip creative direction rules.")
     p.add_argument("projects", nargs="+", help="Path(s) to projects/<slug>/project.json")
     p.add_argument("--words", help="Optional path to words.json (single-clip mode)")
     p.add_argument("--batch", action="store_true", help="Run multi-clip Anti-Slop & Anti-Duplicate Asset audit across all passed project.json files")
+    p.add_argument("--history", type=Path, nargs="+", default=[], help="Previous project.json files to compare without counting them in the batch")
+    p.add_argument("--varied-brand", action="store_true", help="Use only for intentionally different channel identities")
     args = p.parse_args()
 
     paths = [Path(x) for x in args.projects]
-    if args.batch or len(paths) > 1:
-        warnings = audit_batch(paths)
+    if args.batch or len(paths) > 1 or args.history:
+        warnings = audit_batch(paths, args.history, args.varied_brand)
     else:
         warnings, _ = audit_single(paths[0], words_path=args.words, verbose=True)
 

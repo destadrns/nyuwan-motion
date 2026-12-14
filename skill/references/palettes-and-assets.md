@@ -1,11 +1,13 @@
 # Nyuwanlex: Palettes, Emotional Moods, Assets & Schemas
 
+Use [Creative Direction](creative-direction.md) for production. Legacy examples are not automatic recommendations. Use one channel palette. The current verifier takes precedence over legacy listings.
+
 ## 1. Universal 9:16 Safe Zones (`1080x1920`)
 
 | Zone | Pixel Coordinates | Rule |
 | :--- | :--- | :--- |
 | Top Danger Zone | `y: 0..170` | Covered by status bar & platform tabs. |
-| Top HUD / Equalizer | `y: 195..290` | Clean space for `voice-wave` or `hud-tag`. |
+| Top HUD / Equalizer | `y: 250..320` | Clean space for `voice-wave` or `hud-tag`. |
 | Behind-Head Hero | `y: 185..540` | Align opposite the speaker (`align: "right"` if speaker is on left) so zero letters are chopped. |
 | Floating Visual Stage | `y: 720..1240` | Below speaker chin, above captions. Ideal for `ecg-collapse`, `broken-habit`, `notif-stack`, `progress-card`. |
 | Full-Stage Visuals | `y: 205..1540`, `left: 72`, `right: 148` | Clears right action button rail (`x > 910`). |
@@ -27,7 +29,7 @@ Choose intentionally based on story & creator lighting (do NOT default to `noir-
 | `monochrome-ink` | Dan Koe minimalist luxury editorial | Philosophy, mindset, solo founder thoughts | `#09090B` obsidian, `#F5F5F4` bone white, `#EAB308` surgical highlighter |
 | `noir-crimson` | High-contrast dark cinema | Intense confession, crime, dramatic hooks | `#070507` noir, `#F43F5E` crimson bloom, `#F5C56B` champagne gold |
 | `clean-citrus` | Apple Keynote bright UI | Tech reviews, app tutorials, SaaS | `#F8F9FB` white, `#111318` dark cards, `#FF6A00` citrus orange |
-| `fresh-bounce` | Upbeat rounded bento cards | Self-improvement, advice, quick tips | `#0B1604` olive, `#A3E635` lime pills, `#FFFFFF` bento cards |
+| `fresh-bounce` | Bright accents | Self-improvement, advice, quick tips | `#0B1604` olive, `#A3E635` lime pills, `#FFFFFF` bento cards |
 | `arcade-pixel` | Retro 8-bit game HUD | Gaming, indie dev, tech trivia | `#0B1026` twilight grid, `#22D3EE` cyan, `#FBBF24` gold, `#FB7185` coral |
 | `kurzgesagt-cosmos` | Vibrant Kurzgesagt flat-vector space | Science, trivia, big comparisons, space, curiosity | `#120B38` cosmic indigo, `#FF4D8D` neon magenta, `#38BDF8` sky glow, `#22C55E` aurora |
 | `cartoon-pop` | Bright cartoon stick-figure explainer world | Fun storytelling, humor, fast explainers, pop facts | `#162B54` cartoon cobalt, `#FF5A36` coral-orange, `#FACC15` comic yellow, `#FFFFFF` crisp cards |
@@ -77,10 +79,9 @@ All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero
 
 ### Tier 2: Cardless Live-Speaker Overlays (`src/components/KineticMotion.tsx`)
 - **`kinetic-callout`**: Borderless L-shaped animated leader line + pulsing node + masked typography + hand-drawn underline or red `strikeText` slash anchored in verified open negative space beside the speaker (`anchorX`, `anchorY`, `targetX`, `targetY`). Zero card box, zero head collision.
-- **`prop-float`**: Real transparent 3D/editorial PNG cutout (`propSrc`) floating cleanly over live video with realistic drop-shadow (`position`, `tilt`). Set `snapProp: true` to physically snap horizontal objects (e.g., `cigarette-3d.png`) into two rotating halves mid-air with impact sparks and emerald pill stamp.
 - **`ecg-ribbon`**: Borderless edge-to-edge glowing crimson ECG waveform floating transparently at `y: 900..1170` (safely above captions) with live BPM surge and flatline drop.
 - **`pixel-stamina`**: Borderless floating 8-bit pixel heart stamina HUD (`heartsTotal`, `heartsRemaining`) inspired by retro arcade overlays.
-- **`keynote-prop-stage` / `cursor-verdict` / `victory-pip-stage`**: High-key editorial variants (use ONLY when the clip's topic specifically calls for a bright graphic magazine or Apple-tech aesthetic; prefer Tier-1 photographic/rack-focus scenes for documentary & podcast clips).
+- **`cursor-verdict` / `victory-pip-stage`**: High-key editorial variants (use ONLY when the clip's topic specifically calls for a bright graphic magazine or Apple-tech aesthetic; prefer Tier-1 photographic/rack-focus scenes for documentary & podcast clips).
 
 ### Built-In Permanent Asset Libraries (`<NYUWANLEX_ROOT>/public/assets/`)
 - **3D Cutout Props (`props/`):** `road-bike.png`, `lungs-3d.png`, `cigarette-3d.png`, `stopwatch-3d.png`, `teacup-3d.png`, `stethoscope-3d.png` (+ unlimited new props via `scripts/make_prop.py`).
@@ -88,10 +89,9 @@ All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero
 - **Open Modern Packages:** `@remotion/motion-blur`, `@remotion/noise`, `@remotion/transitions`, `@remotion/lottie` + `lottie-web`, `@iconify/react` (200,000+ icons), `roughjs`.
 
 ### Additional Classic & Telemetry Assets (`VisualScenes.tsx` & `AssetLibrary.tsx`)
-- **Telemetry & Medical:** `ecg-collapse`, `xray-vs-spiro`, `broken-habit`.
-- **Editorial & Documentary:** `quote-highlight`, `verdict-scale`, `timeline-journey`, `growth-chart`.
+- **Editorial & Documentary:** `quote-highlight`, `verdict-scale`, `growth-chart`.
 - **Numbers & Milestones:** `stat-slam`, `stopwatch-victory`.
-- **Live Speaker Micro-Overlays:** `voice-wave` (borderless equalizer), `notif-stack`, `floating-stamp`, `hud-tag`, `progress-card`, `ios-toggle`, `health-bar`, `toast`, `bento-compare`, `cutaway-card`.
+- **Live Speaker Micro-Overlays:** voice-wave, editorial-pointer, kinetic-callout. Keep the face visible.
 
 ### Icons (`OverlayBeat.icon`)
 `heart`, `activity`, `alert`, `stethoscope`, `bike`, `no-smoke`, `flame`, `timer`, `trophy`, `shield`, `scan`, `zap`, `coffee`, `trending`, `quote`, `bell`, `check`, `x`.

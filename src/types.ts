@@ -187,6 +187,9 @@ export type IconName =
   | 'x';
 
 export interface OverlayBeat {
+  /** Local time of the visual event, in seconds from startSec. */
+  cueSec?: number;
+  contextReason?: string;
   startSec: number;
   endSec: number;
   mood?: SceneMood;
@@ -278,6 +281,9 @@ export interface OverlayBeat {
     | 'kinetic-editorial-roll'
     | 'studio-broll-kinetic'
     | 'studio-fluid-clay'
+    | 'scene-sleepy-cup'
+    | 'scene-cafe-order'
+    | 'scene-donut-clock'
     | 'studio-editorial-collage'
     | 'anim-dan-koe'
     | 'anim-minimal-steps'

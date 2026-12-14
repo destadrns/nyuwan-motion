@@ -38,7 +38,7 @@ Cukup berikan link YouTube, rekaman podcast, atau skrip — Nyuwanlex mencari mo
 - **100% Lokal, Gratis & Open-Source** — Berjalan penuh di komputer lokal (akselerasi GPU NVIDIA CUDA/Vulkan maupun mode CPU) tanpa API berbayar atau watermark paksa.
 - **Active Speaker Gimbal Tracking (`smart-crop`)** — Deteksi wajah neural **YuNet ONNX** + deteksi gerak bibir (ASD) + audio RMS gating + filter Kalman **Norfair** + anti-poster/objek statis + directional motion blur.
 - **Complete Topic Arc (Anti-Nanggung)** — Memotong tepat saat topik mulai dibahas hingga topik benar-benar selesai atau berpindah, bukan asal berhenti di angka 60 detik.
-- **True `1 Clip = 1 Design` (Anti-Slop Gate)** — Audit otomatis (`verify_sync.py`) menolak kartu UI/SaaS generik, menolak objek 3D statis melayang, mengunci sinkronisasi animasi tepat per kata, serta mencegah duplikasi tema, BGM, dan aset antar klip.
+- **[Creative Direction](skill/references/creative-direction.md)** menjaga identitas channel sambil memeriksa pengulangan ritme, kamera, transisi dan aset. Pilih wajah, ilustrasi berbasis aksi atau bukti visual sesuai cerita. Gunakan `python scripts/verify_sync.py --batch` diikuti jalur project.json tiap klip.
 - **Subtitle Kalem & Borderless** — Tipografi nyaman dibaca di layar ponsel (`DM Sans`, `Lora`, `Plus Jakarta Sans`) tanpa kotak gelap atau outline hitam tebal, aman di dalam **Golden Safe Canvas** lintas platform.
 - **Master Encoding Anti-Pecah + Paket Upload 1x Copy** — Standar `1080×1920` @ `30 fps` default (`CRF 16`, `yuv420p`, `bt709`, audio `320k` AAC `-14 LUFS` via DeepFilterNet3) agar tidak blur saat dikompresi TikTok/Reels/Shorts, lengkap dengan blok copy-paste judul, deskripsi, dan hashtag nyata.
 

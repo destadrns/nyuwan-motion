@@ -1,3 +1,4 @@
+import {EverydayScene} from '../components/EverydayScenes';
 import React from 'react';
 import { noise2D } from '@remotion/noise';
 import {
@@ -289,6 +290,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'kinetic-editorial-roll',
   'studio-broll-kinetic',
   'studio-fluid-clay',
+  'scene-sleepy-cup',
+  'scene-cafe-order',
+  'scene-donut-clock',
   'studio-editorial-collage',
   'world-cycling-collapse',
   'world-warm-tea',
@@ -407,6 +411,7 @@ export const OverlayCard: React.FC<{
   if (beat.type === 'kinetic-rack-focus') return <KineticRackFocus beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-editorial-roll') return <KineticEditorialRoll beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'studio-broll-kinetic') return <StudioBrollKinetic beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'scene-sleepy-cup' || beat.type === 'scene-cafe-order' || beat.type === 'scene-donut-clock') return <EverydayScene beat={beat} local={local} fps={fps} />;
   if (beat.type === 'studio-fluid-clay') return <StudioFluidClay beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'studio-editorial-collage') return <StudioEditorialCollage beat={beat} local={local} total={total} fps={fps} />;
 

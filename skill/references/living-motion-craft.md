@@ -14,7 +14,7 @@
 
 Contoh StudioFluidClay dengan broken-heart.png tunggal memakai ilustrasi vektor dua belahan. Periksa bahwa denyut mendahului retakan dan belahan tetap terbaca sesudahnya. Untuk kopi, periksa aliran menyentuh cangkir sebelum percikan.
 
-Panduan resmi untuk menghasilkan motion graphics yang **halus, hidup secara organik, 100% menyatu dengan kalimat yang diucapkan, bebas static-image wobble slop, dan 1 Clip = 1 Design unik**.
+Pertahankan identitas channel. Tentukan gerak berdasarkan isi kalimat dan reaksi penutur. Ikuti [Creative Direction](./creative-direction.md) sebelum memilih engine.
 
 ---
 
@@ -33,7 +33,7 @@ Panduan resmi untuk menghasilkan motion graphics yang **halus, hidup secara orga
 
 ## 2. Story-Driven Choreography (`NarrativeStoryFlow.tsx` + `@remotion/paths`) & 6 Dunia Visual Anti-Slop
 
-Prinsip inti dari `remotion-dev/skills` & `iart-ai/motion-skills`: animasi **tidak boleh sekadar menempel gambar/aset lalu digoyang naik-turun** — visual wajib **digambar, bergerak di sepanjang jalur, atau berubah bentuk (morph)** mengikuti alur 3-beat cerita pembicara (`Setup -> Pivot/Transformasi -> Payoff`):
+Pilih bentuk gerak yang memperjelas cerita. Jalur, transformasi bentuk dan anotasi berikut bersifat opsional.
 
 ### A. 3 Narrative Story Flow Engines (`src/components/NarrativeStoryFlow.tsx`, `@remotion/paths`)
 | Engine `type` | Momen Alur Cerita | Teknik Gerak Nyata (`@remotion/paths`) | Props Utama |
@@ -42,27 +42,24 @@ Prinsip inti dari `remotion-dev/skills` & `iart-ai/motion-skills`: animasi **tid
 | **`narrative-morph-shift`** | Titik balik pemikiran, mitos vs fakta, perubahan sudut pandang | Bentuk vektor pusat **berubah bentuk fisik via `interpolatePaths()`** (poligon tajam -> lingkaran terbuka) tepat di pivot cerita (`44%`) + transisi teks Before -> After | `tag`, `title`, `leftTitle`, `leftDetail`, `leftIcon`, `rightTitle`, `highlightPhrase`, `lottieSrc` |
 | **`narrative-doc-annotate`** | Bukti arsip, foto sejarah, lokasi nyata, tokoh | Foto dokumenter nyata (`bgSrc`) + Ken Burns + lingkaran sorot & panah penunjuk digambar live via `evolvePath()` ke titik objek (`targetX`, `targetY`) | `bgSrc`, `tag`, `title`, `highlightPhrase`, `subtitle`, `targetX`, `targetY` |
 
-### B. Matriks 8 Living Kinetic Engines (`LivingKineticEngines.tsx` — Maks 1 Klip per Wave!)
+### B. Living Kinetic Engines
 
-Semua 8 engine berada di `src/components/LivingKineticEngines.tsx` dan otomatis memilih palet adaptif (`mood`: `neutral` / `tension` / `danger` / `victory`; `surface`: `dark` / `paper` / `white`; atau custom `ribbonColors`).
+Pilih sesuai fungsi cerita. Chat dan pencarian membutuhkan contextReason. living-rule-breaker, living-score-race dan living-mind-map masuk arsip. Jangan rekomendasikan untuk klip baru.
 
 | Engine `type` | Momen Cerita Paling Cocok | Gerakan Internal Hidup | Props Utama (`project.json`) |
 | :--- | :--- | :--- | :--- |
 | **`living-search-scan`** | Pembicara menyebut *"searching, cari data, cek fakta, investigasi, riset"* | Search bar mengetik huruf-per-huruf + progress bar + 3 hasil muncul bertahap + laser scan + Lottie + stamp verdict slam | `query`, `items[{label, detail, status}]`, `lottieSrc`, `highlightPhrase`, `tag`, `title` |
-| **`living-rule-breaker`** | Membantah mitos, *"aturan vs realita, jangan begini, do's & don'ts"* | Daftar aturan + switch/toggle berbalik OFF + coretan slash diagonal + kartu verdict + Lottie | `tag`, `title`, `items[{label, icon}]`, `lottieSrc`, `highlightPhrase`, `subtitle` |
 | **`living-lottie-stage`** | Punchline besar, konsep hero tunggal, emosi/klimaks cerita | Halo cahaya berdenyut + vektor Lottie hero besar (`290px`) + judul muncul per kata + punchline serif | `tag`, `title`, `lottieSrc`, `highlightPhrase`, `subtitle` |
 | **`living-lottie-badge`** | Reaksi cepat non-blocking di ruang negatif atas wajah pembicara | Lottie (`108px`) + label borderless bersinar di pojok atas (`anchorX: 88` kiri / `900` kanan, `targetY: 155`) | `lottieSrc`, `title`, `highlightPhrase`, `anchorX`, `targetY` |
 | **`living-chat-convo`** | Menceritakan percakapan/dialog 2 orang, debat singkat, DM/chat | Indikator ketik `•••` memantul → gelembung chat kiri/kanan masuk berurutan + Lottie reaksi | `tag`, `title`, `items[{time, label, detail, status}]`, `lottieSrc`, `highlightPhrase` |
 | **`living-news-reel`** | Berita, fakta sejarah, pernyataan resmi, kasus viral, arsip | Ticker breaking-news berjalan terus + halaman koran editorial mendarat + sapuan stabilo pada fakta kunci + Lottie | `tag`, `timelineLabel`, `title`, `highlightPhrase`, `subtitle`, `lottieSrc` |
-| **`living-score-race`** | Membandingkan persentase, peringkat, pertumbuhan, angka sebelum/sesudah | Bar horizontal balapan halus (cubic ease-out) + angka tabular menghitung live + glow pemenang + Lottie | `tag`, `title`, `unit`, `items[{label, value, time, detail, status}]`, `lottieSrc`, `highlightPhrase` |
-| **`living-mind-map`** | Menjelaskan pola pikir, 3–4 faktor penyebab, framework, psikologi | Hub Lottie pusat + kabel Bezier menyala dengan titik pulsa berjalan + 3–4 node satelit masuk berurutan | `tag`, `title`, `highlightPhrase`, `items[{label, detail, icon}]`, `lottieSrc` |
 
 ### Aturan Anti-Slop Multi-Clip & Seleksi Aset Otomatis (`asset_picker.py` + `verify_sync.py --batch`)
-- **WAJIB pilih aset via `scripts/asset_picker.py`** sebelum menyusun setiap klip agar semua **36 Lottie offline** (termasuk 12 `useAnimations` MIT yang otomatis auto-invert di latar gelap), **8 CC0 BGM**, **12 mood bed**, dan **6 dunia visual** benar-benar terpakai merata:
+- Jika butuh aset, pertahankan identitas dari proyek pertama. Pilih hanya yang relevan.
   ```bash
   python scripts/asset_picker.py --topic "<topik & emosi>" --exclude-from projects/clip1/project.json
   ```
-- **WAJIB jalankan `python scripts/verify_sync.py --batch projects/c1/project.json ...`** sebelum render batch: otomatis gagal jika `> 5` klip per wave, ada duplikat tema, duplikat audio/BGM, daur ulang `lottieSrc`/`bgSrc`, `> 1` klip memakai dunia `living-ui`, filler hook di `0.0s`, atau subtitle kasar (`pixel-arcade` di podcast non-gaming).
+- Jalankan `python scripts/verify_sync.py --batch projects/c1/project.json projects/c2/project.json` sebelum render. Lihat [aturan identitas, pengulangan dan riwayat](creative-direction.md).
 
 ---
 
