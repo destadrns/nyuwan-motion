@@ -273,9 +273,9 @@ const SpeakerPipBubble: React.FC<{
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            objectPosition: '50% 18%',
-            transform: 'scale(1.42)',
-            transformOrigin: '48% 18%',
+            objectPosition: '50% 48%',
+            transform: 'scale(1.12)',
+            transformOrigin: '50% 48%',
           }}
         />
       ) : (
@@ -335,9 +335,9 @@ export const KineticCalloutScene: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: goingRight ? Math.min(555, tx + 6) : Math.max(60, tx - 340),
+          left: goingRight ? Math.min(540, tx + 6) : Math.max(88, tx - 374),
           top: ty + 14,
-          width: 350,
+          width: 380,
           textAlign: goingRight ? 'left' : 'right',
         }}
       >
@@ -359,19 +359,19 @@ export const KineticCalloutScene: React.FC<{
           </MaskedLine>
         )}
 
-        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: goingRight ? 'flex-start' : 'flex-end' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: goingRight ? 'flex-start' : 'flex-end', overflowWrap: 'anywhere' }}>
           <div style={{ position: 'relative', display: 'inline-block' }}>
             <MaskedLine local={local} delay={7} duration={11}>
               <div
                 style={{
                   fontFamily: FONTS.display,
-                  fontSize: beat.strikeText && !beat.highlightPhrase && (beat.title?.length ?? 0) > 10 ? 64 : 82,
+                  fontSize: (beat.title?.length ?? 0) > 10 ? 54 : 68,
                   lineHeight: 0.92,
                   letterSpacing: '0.02em',
                   color: '#FFFFFF',
                   textShadow: '0 8px 28px rgba(0,0,0,0.92)',
                   textTransform: 'uppercase',
-                  whiteSpace: beat.strikeText && !beat.highlightPhrase ? 'nowrap' : undefined,
+                  maxWidth: 380,
                 }}
               >
                 {beat.title}
@@ -387,13 +387,13 @@ export const KineticCalloutScene: React.FC<{
                 <div
                   style={{
                     fontFamily: FONTS.display,
-                    fontSize: beat.highlightPhrase.length > 10 ? 66 : 84,
+                    fontSize: beat.highlightPhrase.length > 10 ? 52 : 66,
                     lineHeight: 0.92,
                     letterSpacing: '0.02em',
                     color: '#FFFFFF',
                     textShadow: '0 8px 28px rgba(0,0,0,0.92)',
                     textTransform: 'uppercase',
-                    whiteSpace: 'nowrap',
+                    maxWidth: 380,
                   }}
                 >
                   {beat.highlightPhrase}

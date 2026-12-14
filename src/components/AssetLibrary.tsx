@@ -411,7 +411,7 @@ export const GrowthChartScene: React.FC<{
     extrapolateRight: 'clamp',
     easing: Easing.out(Easing.cubic),
   });
-  const pts = beat.points ?? [
+  const pts = beat.points?.length ? beat.points : [
     { label: 'B1', value: 25 },
     { label: 'B2', value: 40 },
     { label: 'B3', value: 56 },
@@ -442,7 +442,7 @@ export const GrowthChartScene: React.FC<{
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 22 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: mood.accent }}>
             <TrendingUp size={24} />
-            {beat.tag ?? 'PROGRES NYATA'}
+            {beat.tag ?? 'PROGRES'}
           </div>
           <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
           <div style={{ padding: '16px 0 8px', borderBottom: `2px solid ${mood.accent}44` }}>
@@ -630,8 +630,8 @@ export const VoiceWaveWidget: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: 202,
-        left: 64,
+        top: 260,
+        left: 88,
         display: 'inline-flex',
         alignItems: 'center',
         gap: 12,
@@ -647,7 +647,7 @@ export const VoiceWaveWidget: React.FC<{
           return <span key={i} style={{ width: 4, height: h, borderRadius: 2, background: mood.accent }} />;
         })}
       </div>
-      <span style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, color: '#F8FAFC', letterSpacing: '0.1em' }}>
+      <span style={{ fontFamily: FONTS.mono, fontSize: 26, fontWeight: 800, color: '#F8FAFC', letterSpacing: '0.1em' }}>
         {beat.tag ?? beat.title ?? 'LIVE PODCAST'}
       </span>
     </div>

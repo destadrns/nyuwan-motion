@@ -292,6 +292,36 @@ export const StudioBrollKinetic: React.FC<{
  * elastic pouring liquid path (`evolvePath`), squash-and-stretch spring impact, splash droplets,
  * and continuous undulating steam ribbons. Zero stiff cards or static floating spotlight!
  */
+const FracturedHeart: React.FC<{local: number; total: number; fps: number}> = ({local, total, fps}) => {
+  const split = spring({frame: Math.max(0, local - Math.round(total * 0.34)), fps, config: {damping: 11, stiffness: 140}});
+  const beat = interpolate(local / total, [0, .16, .22, .28, .34, .46, 1], [.78, 1, 1.09, 1, 1.12, 1, .96], {
+    easing: Easing.inOut(Easing.sin),
+  });
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', inset: 0}} aria-hidden>
+      <defs>
+        <linearGradient id="heartRose" x2="30%" y2="100%">
+          <stop stopColor="#ff808d"/><stop offset=".5" stopColor="#e93655"/><stop offset="1" stopColor="#931434"/>
+        </linearGradient>
+      </defs>
+      <g transform={`translate(540 772) scale(${beat})`}>
+        {[1, -1].map(side => (
+          <g key={side} transform={`scale(${side} 1)`}>
+            <path d="M 0 0 H 322 l 18 -30 22 86 27 -130 18 74 H 580" fill="none" stroke="#d93847" strokeWidth="6" opacity={.65 - .45 * split}/>
+          </g>
+        ))}
+        {[-1, 1].map(side => (
+          <g key={side} transform={`translate(${side * split * 46} ${split * 22}) rotate(${side * split * 9}) translate(-300 -250)`}>
+            <path d={(side < 0 ? 'M 300 76 C 155 -82 -68 96 74 278 Q 151 378 300 484' : 'M 300 76 C 445 -82 668 96 526 278 Q 449 378 300 484') + ' L 250 356 L 312 290 L 235 226 L 290 142 Z'}
+              fill="url(#heartRose)" stroke="#a71938" strokeWidth="5" strokeLinejoin="round"/>
+            <path d={side < 0 ? 'M 78 158 Q 94 62 185 65' : 'M 368 65 Q 442 36 498 113'} fill="none" stroke="#ffb4b8" strokeWidth="15" strokeLinecap="round"/>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+};
+
 export const StudioFluidClay: React.FC<{
   beat: OverlayBeat;
   local: number;
@@ -301,6 +331,7 @@ export const StudioFluidClay: React.FC<{
   const pal = studioPalette(beat.mood ?? 'neutral', beat.surface ?? 'paper', beat.ribbonColors);
   const clayUrl = resolveMedia(beat.propSrc);
   const secondClayUrl = resolveMedia(beat.bgSrc);
+  const heart = !secondClayUrl && beat.propSrc?.endsWith('/broken-heart.png');
   const t = local / Math.max(1, fps);
 
   // Liquid stream pours from top into the 3D clay hero between frames 4..26
@@ -375,6 +406,7 @@ export const StudioFluidClay: React.FC<{
         />
 
         {/* Animated Fluid Pour + Splash Droplets + Undulating Steam SVG */}
+        {heart ? <FracturedHeart local={local} total={total} fps={fps}/> : (
         <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
           {/* Liquid pour ribbon + specular highlight */}
           <path
@@ -440,10 +472,10 @@ export const StudioFluidClay: React.FC<{
               />
             );
           })}
-        </svg>
+        </svg>)}
 
         {/* Top header (Golden Safe Zone, clears watermark) */}
-        <div style={{ position: 'absolute', left: 88, right: 112, top: 270, textAlign: 'center' }}>
+        <div style={{ position: 'absolute', left: 88, right: 112, top: heart ? 330 : 270, textAlign: 'center' }}>
           {beat.tag && (
             <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.22em', color: pal.accent, textTransform: 'uppercase' }}>
               {beat.tag}
@@ -457,7 +489,7 @@ export const StudioFluidClay: React.FC<{
         </div>
 
         {/* Sculpted 3D Clay Hero with Elastic Squash & Stretch */}
-        <div
+        {!heart && <div
           style={{
             position: 'absolute',
             left: 0,
@@ -524,7 +556,7 @@ export const StudioFluidClay: React.FC<{
               />
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Lower Punchline & Subtitle (Golden Safe Zone, zero card boxes) */}
         <div

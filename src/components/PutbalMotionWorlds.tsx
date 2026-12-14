@@ -121,7 +121,7 @@ export const AnimEarthBed: React.FC<{ beat: OverlayBeat; local: number; total: n
       <div
         style={{
           position: 'absolute',
-          bottom: 315,
+          bottom: 540,
           left: 88,
           right: 88,
           display: 'flex',
@@ -234,7 +234,7 @@ export const AnimDystopiaBooks: React.FC<{ beat: OverlayBeat; local: number; tot
       </div>
 
       {/* Bottom payoff */}
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, textAlign: 'center', opacity: footP, transform: `translateY(${((1 - footP) * 20).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: footP, transform: `translateY(${((1 - footP) * 20).toFixed(1)}px)` }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 46, color: '#18181B', textDecoration: 'underline', textDecorationColor: '#C2410C', textDecorationThickness: '6px', textUnderlineOffset: '10px' }}>
           {beat.highlightPhrase ?? 'TERJADI SEMUA HARI INI!'}
         </div>
@@ -332,7 +332,7 @@ export const AnimIqraTimeline: React.FC<{ beat: OverlayBeat; local: number; tota
         <div style={{ fontFamily: FONTS.sans, fontSize: 24, fontWeight: 600, color: '#52525B', marginTop: 6 }}>Turun setelah umat diajak membaca</div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 295, left: 88, right: 88, textAlign: 'center', opacity: s2 }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: s2 }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 44, color: '#0F766E' }}>
           {beat.highlightPhrase ?? 'FIRST & FOREMOST: BACA!'}
         </div>
@@ -411,7 +411,7 @@ export const AnimCakeLab: React.FC<{ beat: OverlayBeat; local: number; total: nu
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, textAlign: 'center', opacity: lineP }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: lineP }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 48, color: '#0D9488' }}>
           {beat.highlightPhrase ?? 'ITULAH SAINS = HOW'}
         </div>
@@ -508,7 +508,7 @@ export const AnimCakeWhy: React.FC<{ beat: OverlayBeat; local: number; total: nu
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, textAlign: 'center', opacity: openP }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: openP }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 48, color: '#D97706' }}>
           {beat.highlightPhrase ?? 'ITULAH AGAMA = WHY'}
         </div>
@@ -591,7 +591,7 @@ export const AnimGobekliPillar: React.FC<{ beat: OverlayBeat; local: number; tot
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, textAlign: 'center', opacity: badge }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: badge }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 48, color: '#1E293B' }}>
           {beat.highlightPhrase ?? 'THE FIRST TEMPLE'}
         </div>
@@ -661,7 +661,7 @@ export const AnimArchaeologyTimeline: React.FC<{ beat: OverlayBeat; local: numbe
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 295, left: 88, right: 88, textAlign: 'center', opacity: endPop }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: endPop }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 48, color: '#B45309' }}>
           {beat.highlightPhrase ?? '5.600 TAHUN LEBIH TUA!'}
         </div>

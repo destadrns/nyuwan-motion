@@ -191,6 +191,15 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
         e = float(ov["endSec"])
         span = e - s
         otype = ov.get("type", "?")
+        if otype in {"anim-exploded-breakdown", "anim-kurzgesagt", "timeline-journey", "ios-toggle", "progress-card", "bento-compare"}:
+            items = ov.get("items")
+            if not isinstance(items, list) or not items or any(
+                not isinstance(item, dict) or not isinstance(item.get("label"), str) or not item["label"].strip()
+                for item in items
+            ):
+                warnings.append(f"Overlay #{i+1} ({otype}) needs items with nonempty labels")
+        if otype == "adaptive-clip-cutaway" and not (ov.get("clipSrc") or ov.get("bgSrc")):
+            warnings.append(f"Overlay #{i+1} ({otype}) needs a video source")
         is_full = otype in FULL_STAGE
         if is_full:
             cutaway_sec += span

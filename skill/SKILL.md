@@ -1,6 +1,7 @@
 ---
 name: nyuwanlex
 description: >-
+  Buat animasi ilustratif orisinal berbasis aksi, cutaway podcast natural, dan adegan SVG/Remotion seperti mobil Carry.
   Nyuwanlex: AI video clipper & motion-graphics studio lokal 9:16 (1080x1920, 60fps, -14 LUFS)
   untuk YouTube Shorts, TikTok, dan Reels. Dipandu bertahap Tahap 1-4: tanya bahan/link & jumlah clip,
   tawarkan daftar momen viral bernomor, susun rencana motion graphics & caption, lalu render MP4 60fps
@@ -17,6 +18,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 ---
 
 ## Aturan Utama
+- **Animasi natural berbasis aksi.** Saat cerita bergantung pada kejadian fisik, perubahan keadaan, atau lelucon visual, baca [Panduan animasi berbasis aksi](./references/natural-motion.md) sebelum memilih mesin. Gunakan [contoh Carry](./examples/carry.tsx) untuk mempelajari gerak, kontak dan timing. Jika aset yang ada tidak bisa memeragakan aksi, buat adegan baru sesuai cerita. Uji tanpa teks, cek frame kontak dan tonton ulang bersama ucapan. Untuk permintaan sampel mandiri, langsung gunakan alur contoh di panduan tanpa meminta tautan podcast.
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
 - **Tracking Pembicara Aktif & Anti-Poster (Non-Causal Active Speaker Tracking — WAJIB di Podcast/Diskusi):**
   - `scripts/media_prep.py smart-crop` kini menjalankan **Non-Causal Per-Shot Active Speaker Solver** secara default:
@@ -25,6 +27,8 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     3. **Lip-Motion ASD + Audio RMS + Side-Profile Fallback (`0.36`):** Mengukur gerak bibir/rahang landmark mulut YuNet resolusi penuh + gating audio RMS + histeresis anti-jitter (`hold >= 0.95s`, `sustain >= 0.30s`) + interpolasi gap dua arah dalam shot yang sama.
   - Gunakan `--dry-run` untuk inspeksi `purgedStaticObjects`, `minCenterX..maxCenterX`, dan `speakerSwitches` tanpa render.
 - **Optical Centering & Anti-Void Composition (WAJIB untuk Semua Scene Animasi):**
+  - **Uji kecocokan gerak:** tulis aksi utama dalam satu kalimat. Cocokkan efek dengan material dan makna. Untuk hati retak gunakan denyut, belahan yang menjauh, lalu diam. Simpan tuangan dan uap untuk minuman. Ikuti uji tiga fase di [Living Motion Craft](./references/living-motion-craft.md).
+  - **Uji regresi overlay:** periksa input `items`, keterbacaan di palet terang dan gelap, serta waktu lokal B-roll dan PiP. Uji dengan latar diam agar gerak video utama tidak menyamarkan overlay yang membeku. Bandingkan tiga frame dan putar sampel setelah revisi.
   - **JANGAN menumpuk animasi di bagian atas lalu menyisakan ruang kosong luas di bawah!** Seluruh cutaway (`LivingKineticEngines.tsx`, `NarrativeStoryFlow.tsx`, `AdaptiveWorlds.tsx`) wajib **optically centered** di tengah Golden Safe Viewport (`top: 220..bottom: 470`, `justifyContent: 'center'`) sehingga nyaman di mata penonton walau kontennya cuma 2 poin.
   - **Isi Kedalaman Visual Sesuai Cerita (BUKAN Asal Penuh):** Selalu lengkapi cutaway yang ringkas dengan **foto atmosfer kontekstual yang 100% sesuai topik (`beat.bgSrc` via `fetch_assets.py photo`)** yang di-blend halus di belakang stage (`opacity 14–22%` + blur), plus aset Lottie/Iconify relevan dan elemen progresif sesuai alur — dilarang keras menempel aset acak hanya supaya tampak ramai.
 - **Watermark Transparan Lintas Platform (`WatermarkOverlay.tsx`):**

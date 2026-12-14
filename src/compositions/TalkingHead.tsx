@@ -349,7 +349,7 @@ function computeCaptionVisibility(nowSec: number, overlays: OverlayBeat[]): numb
   return vis;
 }
 
-const OverlayCard: React.FC<{
+export const OverlayCard: React.FC<{
   beat: OverlayBeat;
   theme: TalkingHeadTheme;
   videoSrc?: string;
@@ -358,8 +358,8 @@ const OverlayCard: React.FC<{
   const { fps } = useVideoConfig();
   const startFrame = Math.round(beat.startSec * fps);
   const endFrame = Math.round(beat.endSec * fps);
-  const local = frame - startFrame;
-  const remaining = endFrame - frame;
+  const local = frame;
+  const remaining = endFrame - startFrame - frame;
   const total = Math.max(1, endFrame - startFrame);
   if (local < 0 || remaining <= 0) return null;
 
@@ -463,7 +463,9 @@ const OverlayCard: React.FC<{
       <div
         style={{
           position: 'absolute',
-          top: 205,
+          top: 260,
+          width: 'max-content',
+          maxWidth: 760,
           left: '50%',
           transform: `translate(-50%, ${(1 - enter) * -28}px)`,
           opacity: Math.min(enter * 1.4, 1 - exitSlide),
@@ -553,7 +555,7 @@ const OverlayCard: React.FC<{
           left: 72,
           right: 170,
           top: 760,
-          background: mood.cardBg,
+          background: theme.isLight && (!beat.mood || beat.mood === 'neutral') ? '#171B24' : mood.cardBg,
           borderRadius: theme.radius,
           padding: '32px 34px',
           border: `1.5px solid ${mood.accent}`,
@@ -591,8 +593,8 @@ const OverlayCard: React.FC<{
     const rem = beat.heartsRemaining ?? 1;
     const currentHearts = local > 18 ? rem : Math.min(totalHearts, rem + 1);
     return (
-      <div style={{ position: 'absolute', left: 72, top: 290, background: '#0C122B', border: `4px solid ${theme.accent}`, boxShadow: '8px 8px 0px #000000', padding: '18px 24px', transform: `scale(${0.88 + enter * 0.12})`, zIndex: 28 }}>
-        <div style={{ fontFamily: FONTS.pixel, fontSize: 16, color: theme.secondary, marginBottom: 12 }}>
+      <div style={{ position: 'absolute', left: 88, top: 290, background: '#0C122B', border: `4px solid ${theme.accent}`, boxShadow: '8px 8px 0px #000000', padding: '18px 24px', transform: `scale(${0.88 + enter * 0.12})`, zIndex: 28 }}>
+        <div style={{ fontFamily: FONTS.pixel, fontSize: 23, color: '#FFF2B5', marginBottom: 12 }}>
           {beat.title ?? 'ENERGY'} {currentHearts}/{totalHearts}
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
@@ -606,9 +608,9 @@ const OverlayCard: React.FC<{
 
   if (beat.type === 'toast') {
     return (
-      <div style={{ position: 'absolute', right: 120, top: 300, background: '#111938', border: `4px solid ${theme.secondary}`, boxShadow: '8px 8px 0px #000000', padding: '16px 22px', transform: `translateX(${(1 - enter) * 180}px)`, zIndex: 28 }}>
-        <div style={{ fontFamily: FONTS.pixel, fontSize: 15, color: theme.secondary }}>{beat.title}</div>
-        {beat.subtitle && <div style={{ fontFamily: FONTS.mono, fontSize: 20, color: '#FFFFFF', marginTop: 8 }}>{beat.subtitle}</div>}
+      <div style={{ position: 'absolute', right: 160, top: 300, maxWidth: 810, background: '#111938', border: `4px solid ${theme.secondary}`, boxShadow: '8px 8px 0px #000000', padding: '16px 22px', transform: `translateX(${(1 - enter) * 180}px)`, zIndex: 28 }}>
+        <div style={{ fontFamily: FONTS.pixel, fontSize: 23, color: '#FFF2B5' }}>{beat.title}</div>
+        {beat.subtitle && <div style={{ fontFamily: FONTS.mono, fontSize: 28, color: '#FFFFFF', marginTop: 8 }}>{beat.subtitle}</div>}
       </div>
     );
   }
@@ -633,8 +635,12 @@ const OverlayCard: React.FC<{
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
           {items.map((item, idx) => {
             const isBad = item.status === 'bad';
+            const reveal = interpolate(local, [0, total * 0.65], [0, items.length], {
+              extrapolateRight: 'clamp',
+            });
+            const progress = Easing.out(Easing.cubic)(Math.min(1, Math.max(0, reveal - idx)));
             return (
-              <div key={`${item.label}-${idx}`} style={{ background: isBad ? '#1F1116' : '#132609', border: `2px solid ${isBad ? '#FB7185' : theme.accent}`, borderRadius: 24, padding: '24px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div key={`${item.label}-${idx}`} style={{ opacity: progress, transform: `translateY(${(1-progress)*32}px)`, background: isBad ? '#1F1116' : '#132609', border: `2px solid ${isBad ? '#FB7185' : theme.accent}`, borderRadius: 24, padding: '24px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: '#FFFFFF' }}>{item.label}</div>
                   {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: '#CBD5E1', marginTop: 4 }}>{item.detail}</div>}
@@ -889,7 +895,10 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
 
       {/* Layer 4: Bespoke Visual Storytelling Scenes & Overlays */}
       {overlays.map((beat, idx) => (
-        <OverlayCard key={`${beat.type}-${idx}`} beat={beat} theme={theme} videoSrc={videoSrc} />
+        <Sequence key={`${beat.type}-${idx}`} layout="none" from={Math.round(beat.startSec * fps)}
+          durationInFrames={Math.max(1, Math.round(beat.endSec * fps) - Math.round(beat.startSec * fps))}>
+          <OverlayCard beat={beat} theme={theme} videoSrc={videoSrc} />
+        </Sequence>
       ))}
 
       {/* Layer 5: Elastic Word-Synced Captions (auto-fades cleanly when full-stage motion graphics enter) */}

@@ -925,7 +925,7 @@ export const AdaptiveClipCutaway: React.FC<{
         <div
           style={{
             position: 'absolute',
-            top: 215,
+            top: 260,
             left: '50%',
             transform: 'translateX(-50%)',
             padding: '8px 22px',
@@ -933,7 +933,7 @@ export const AdaptiveClipCutaway: React.FC<{
             background: 'rgba(10, 12, 22, 0.72)',
             border: `1.5px solid ${pal.accent}`,
             fontFamily: FONTS.mono,
-            fontSize: 18,
+            fontSize: 26,
             fontWeight: 800,
             letterSpacing: '0.14em',
             color: '#FFFFFF',

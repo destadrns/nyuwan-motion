@@ -649,7 +649,7 @@ export const AnimKurzgesagt: React.FC<{
         <div
           style={{
             position: 'absolute',
-            bottom: 340,
+            bottom: 540,
             left: 110,
             right: 110,
             textAlign: 'center',
@@ -1013,7 +1013,7 @@ export const AnimLifeMilestone: React.FC<{
         <div
           style={{
             position: 'absolute',
-            bottom: 315,
+            bottom: 540,
             left: 110,
             right: 110,
             textAlign: 'center',
@@ -1084,7 +1084,7 @@ export const AnimHourglassMeaning: React.FC<{
         </div>
       </div>
 
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, transform: 'translateY(-135px)' }}>
         {/* Warm tungsten aura behind hourglass */}
         <circle cx={540} cy={880} r={245} fill="#E8A849" opacity={0.12 + glowP * 0.08} />
 
@@ -1151,7 +1151,7 @@ export const AnimHourglassMeaning: React.FC<{
       <div
         style={{
           position: 'absolute',
-          bottom: 300,
+          bottom: 540,
           left: 88,
           right: 88,
           display: 'flex',
@@ -1233,9 +1233,9 @@ export const AnimDigitalShelf: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: 115,
-          right: 115,
-          top: 560,
+          left: 155,
+          right: 155,
+          top: 470,
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: 28,
@@ -1296,7 +1296,7 @@ export const AnimDigitalShelf: React.FC<{
       <div
         style={{
           position: 'absolute',
-          bottom: 295,
+          bottom: 540,
           left: 88,
           right: 88,
           display: 'flex',
@@ -1441,7 +1441,7 @@ export const AnimStomachAcid: React.FC<{
       </svg>
 
       {/* Bottom punchline badge */}
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', opacity: refluxP, transform: `translateY(${((1 - refluxP) * 18).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', opacity: refluxP, transform: `translateY(${((1 - refluxP) * 18).toFixed(1)}px)` }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 40, color: '#FFFFFF', background: '#DC2626', padding: '10px 28px', borderRadius: 12, boxShadow: '0 14px 30px rgba(220,38,38,0.28)' }}>
           {beat.highlightPhrase ?? 'AWAL DISPEPSIA & GERD'}
         </div>
@@ -1557,7 +1557,7 @@ export const AnimMealClock: React.FC<{
       </svg>
 
       {/* Bottom calm emerald takeaway */}
-      <div style={{ position: 'absolute', bottom: 300, left: 88, right: 88, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', opacity: doneP, transform: `translateY(${((1 - doneP) * 18).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', opacity: doneP, transform: `translateY(${((1 - doneP) * 18).toFixed(1)}px)` }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 40, color: '#FFFFFF', background: '#0D9488', padding: '10px 28px', borderRadius: 12, boxShadow: '0 14px 30px rgba(13,148,136,0.28)' }}>
           {beat.highlightPhrase ?? 'LAMBUNG STABIL ✓'}
         </div>

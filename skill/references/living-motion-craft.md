@@ -1,5 +1,19 @@
 # Nyuwanlex: Living Motion Craft, Anti-Slop Matrix & Open Asset Index
 
+## Uji tiga fase sebelum render final
+
+**Cek data sebelum memilih adegan.** Untuk `anim-exploded-breakdown` dan `anim-kurzgesagt`, isi 1–4 entri `items` dengan `label` singkat. Untuk `timeline-journey`, isi urutan kejadian. Jangan gunakan angka, klaim kesehatan atau kutipan bawaan sebagai fakta. Pada `anim-lactic-flush`, isi tiga langkah lewat `items[].label` dan `detail`. Persentase bawaan hanya simulasi. Periksa teks yang tetap tertanam di ilustrasi.
+
+**Uji pada waktu sebenarnya.** Tempatkan sisipan berdurasi tiga detik setelah detik ke-10. OverlayCard berada dalam Sequence dengan waktu lokal. B-roll dimulai dari frame nol. PiP pembicara harus sejajar dengan video utama lewat satu offset startFrom. Bandingkan awal, tengah dan akhir dengan sumber. Cek wajah di dalam kotak kecil pada tiap pergantian kamera.
+
+**Cek layar kecil.** Uji palet terang dan gelap. Periksa label putih pada kartu terang, kata panjang pada callout, dan jarak antara ilustrasi dengan teks penutup dua baris. Jaga teks penting pada x 88–920 dan y 250–1390. Jika objek bertabrakan dengan teks setelah digeser, ubah skala atau susun ulang. Sampel katalog boleh memuat overlay lama untuk pengujian regresi. Larangan produksi di verify_sync.py tetap berlaku.
+
+1. Lihat awal, puncak aksi, dan akhir pada ukuran layar ponsel. Tutup teks sementara. Apakah aksi objek masih menjelaskan ucapan? Jika efek mudah dipindah ke objek lain tanpa mengubah arti, periksa lagi pilihan efeknya.
+2. Periksa siluet objek yang terlihat, termasuk margin transparan aset. Jika judul, objek, dan kesimpulan tampak terpencar, besarkan objek atau rapatkan jarak. Pertahankan ruang baca dan area aman.
+3. Putar dengan audio. Cocokkan puncak aksi dengan kata kunci, beri waktu membaca, lalu kembali ke wajah. Periksa juga frame di antara tiga fase untuk tabrakan. Ulangi setelah revisi.
+
+Contoh StudioFluidClay dengan broken-heart.png tunggal memakai ilustrasi vektor dua belahan. Periksa bahwa denyut mendahului retakan dan belahan tetap terbaca sesudahnya. Untuk kopi, periksa aliran menyentuh cangkir sebelum percikan.
+
 Panduan resmi untuk menghasilkan motion graphics yang **halus, hidup secara organik, 100% menyatu dengan kalimat yang diucapkan, bebas static-image wobble slop, dan 1 Clip = 1 Design unik**.
 
 ---

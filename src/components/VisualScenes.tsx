@@ -838,11 +838,11 @@ export const FloatingStamp: React.FC<{
                 {beat.tag}
               </div>
             )}
-            <div style={{ fontFamily: FONTS.sans, fontSize: 28, fontWeight: 900, color: '#FFFFFF', lineHeight: 1.1 }}>
+            <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 900, color: mood.ink, lineHeight: 1.1 }}>
               {beat.title}
             </div>
             {beat.subtitle && (
-              <div style={{ fontFamily: FONTS.sans, fontSize: 19, color: '#CBD5E1', marginTop: 3 }}>
+              <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: mood.ink, marginTop: 3 }}>
                 {beat.subtitle}
               </div>
             )}

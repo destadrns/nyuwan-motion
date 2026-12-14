@@ -160,9 +160,9 @@ const CinemaPipInset: React.FC<{
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            objectPosition: '50% 18%',
-            transform: 'scale(1.42)',
-            transformOrigin: '48% 18%',
+            objectPosition: '50% 48%',
+            transform: 'scale(1.12)',
+            transformOrigin: '50% 48%',
           }}
         />
       )}

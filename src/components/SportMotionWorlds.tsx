@@ -121,9 +121,9 @@ export const AnimUltramanTimer: React.FC<{ beat: OverlayBeat; local: number; tot
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 295, left: 88, right: 88, textAlign: 'center', opacity: dangerP }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: dangerP }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 44, color: '#E11D48' }}>
-          {beat.highlightPhrase ?? 'ASAM LAKTAT NUMPUK → KRAM!'}
+          {beat.highlightPhrase ?? 'WAKTU HAMPIR HABIS'}
         </div>
         {beat.subtitle && <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 600, color: '#475569', marginTop: 10 }}>{beat.subtitle}</div>}
       </div>
@@ -134,8 +134,7 @@ export const AnimUltramanTimer: React.FC<{ beat: OverlayBeat; local: number; tot
 /**
  * 2. LACTIC ACID VEIN FLUSH RECOVERY (`anim-lactic-flush`)
  * Matching Crisp Athletic Ivory (#F4F7FB) — zero contrast jump!
- * Animated calf-muscle vein circulation clearing red lactic-acid particles into calm emerald flow
- * as the runner pauses & takes glucose/caffeine.
+ * Illustrative color shift with three timed labels. The percentage is simulated.
  */
 export const AnimLacticFlush: React.FC<{ beat: OverlayBeat; local: number; total: number }> = ({ beat, local, total }) => {
   const intro = spring({ frame: local, fps: FPS, config: { damping: 14, stiffness: 120 } });
@@ -194,15 +193,15 @@ export const AnimLacticFlush: React.FC<{ beat: OverlayBeat; local: number; total
 
           {/* Live Lactic Acid Meter under calf */}
           <text x={290} y={1225} textAnchor="middle" fill={barColor} fontFamily={FONTS.mono} fontSize={24} fontWeight={800}>
-            LAKTAT: {lacticPct}%
+            {beat.unit ?? 'SIMULASI'}: {lacticPct}%
           </text>
         </g>
 
         {/* Curved organic connector arcs to 3 recovery steps on right */}
         {[
-          { y: 710, num: '01', title: 'DIAM DULU', desc: 'Stop lari, biarin darah mengolah', p: step1, col: '#0D9488' },
-          { y: 905, num: '02', title: 'GULA / KAFEIN', desc: 'Fruktosa, sukrosa, atau kafein', p: step2, col: '#0284C7' },
-          { y: 1100, num: '03', title: 'JALAN LAGI', desc: 'Kram hilang, otot pulih normal', p: step3, col: '#059669' },
+          { y: 710, num: '01', title: beat.items?.[0]?.label ?? 'MULAI', desc: beat.items?.[0]?.detail, p: step1, col: '#0D9488' },
+          { y: 905, num: '02', title: beat.items?.[1]?.label ?? 'JEDA', desc: beat.items?.[1]?.detail, p: step2, col: '#0284C7' },
+          { y: 1100, num: '03', title: beat.items?.[2]?.label ?? 'SELESAI', desc: beat.items?.[2]?.detail, p: step3, col: '#059669' },
         ].map((s, i) => (
           <g key={i} opacity={s.p} transform={`translate(${((1 - s.p) * 32).toFixed(1)}, 0)`}>
             <circle cx={495} cy={s.y} r={34} fill={s.col} />
@@ -215,16 +214,16 @@ export const AnimLacticFlush: React.FC<{ beat: OverlayBeat; local: number; total
 
       <div style={{ position: 'absolute', top: 260, left: 88, right: 88, textAlign: 'center', opacity: intro }}>
         <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.22em', color: '#0D9488' }}>
-          {beat.tag ?? 'SOLUSI DR. TIRTA'}
+          {beat.tag ?? 'OLAHRAGA'}
         </div>
         <div style={{ fontFamily: FONTS.display, fontSize: 60, lineHeight: 0.98, color: '#0F172A', marginTop: 10 }}>
-          {beat.title ?? 'CARA HILANGKAN KRAM'}
+          {beat.title ?? 'SESI LATIHAN'}
         </div>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 295, left: 88, right: 88, textAlign: 'center', opacity: step3 }}>
+      <div style={{ position: 'absolute', bottom: 540, left: 88, right: 88, textAlign: 'center', opacity: step3 }}>
         <div style={{ fontFamily: FONTS.display, fontSize: 46, color: '#0D9488' }}>
-          {beat.highlightPhrase ?? 'SOLUSI KRAM = DIAM!'}
+          {beat.highlightPhrase ?? 'SESI SELESAI'}
         </div>
         {beat.subtitle && <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 600, color: '#475569', marginTop: 10 }}>{beat.subtitle}</div>}
       </div>

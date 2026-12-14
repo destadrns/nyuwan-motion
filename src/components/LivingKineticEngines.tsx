@@ -801,15 +801,15 @@ export const LivingLottieBadge: React.FC<{
   const pop = spring({ frame: local, fps, config: { damping: 13, stiffness: 210, mass: 0.65 } });
   const exit = interpolate(total - local, [0, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const isRight = (beat.anchorX ?? 88) > 540;
-  const topY = beat.targetY ?? 155;
+  const topY = Math.max(250, beat.targetY ?? 260);
 
   return (
     <div
       style={{
         position: 'absolute',
         top: topY,
-        left: isRight ? undefined : 76,
-        right: isRight ? 88 : undefined,
+        left: isRight ? undefined : 88,
+        right: isRight ? 160 : undefined,
         display: 'flex',
         flexDirection: isRight ? 'row-reverse' : 'row',
         alignItems: 'center',
