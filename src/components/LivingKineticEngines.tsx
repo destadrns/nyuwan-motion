@@ -1074,7 +1074,7 @@ export const LivingNewsReel: React.FC<{
         </div>
       </div>
 
-      {/* Editorial front-page sheet (optically centered inside Golden Safe Zone) */}
+      {/* Borderless newspaper masthead layout (ZERO card box — pure editorial front page!) */}
       <div
         style={{
           position: 'absolute',
@@ -1089,28 +1089,26 @@ export const LivingNewsReel: React.FC<{
       >
         <div
           style={{
-            padding: '44px 42px',
-            borderRadius: 24,
-            background: pal.panel,
-            border: `2px solid ${pal.border}`,
-            boxShadow: pal.isLight ? '0 26px 60px rgba(0,0,0,0.12)' : '0 28px 66px rgba(0,0,0,0.62)',
-            transform: `translateY(${((1 - sheetIn) * 60).toFixed(1)}px) rotate(${((1 - sheetIn) * -2).toFixed(2)}deg)`,
+            padding: '28px 0 36px',
+            borderTop: `5px solid ${pal.ink}`,
+            borderBottom: `3px solid ${pal.ink}`,
+            transform: `translateY(${((1 - sheetIn) * 48).toFixed(1)}px)`,
             opacity: Math.min(1, sheetIn * 1.4),
           }}
         >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `2px solid ${pal.border}`, paddingBottom: 20, marginBottom: 28 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1.5px solid ${pal.border}`, paddingBottom: 18, marginBottom: 28 }}>
           <div>
-            <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, color: pal.accent, letterSpacing: '0.2em' }}>
-              ARSIP EDITORIAL
+            <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: pal.accent, letterSpacing: '0.2em' }}>
+              BERITA UTAMA
             </div>
             <div style={{ fontFamily: FONTS.mono, fontSize: 16, color: pal.muted, marginTop: 4 }}>
               {beat.timelineLabel ?? 'EDISI KHUSUS'}
             </div>
           </div>
-          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={110} playbackRate={1.1} onDark={!pal.isLight} />}
+          {beat.lottieSrc && <LivingLottieIcon src={beat.lottieSrc} size={118} playbackRate={1.1} onDark={!pal.isLight} />}
         </div>
 
-        <div style={{ fontFamily: FONTS.display, fontSize: 56, fontWeight: 800, lineHeight: 1.06, color: pal.ink }}>
+        <div style={{ fontFamily: FONTS.display, fontSize: 72, fontWeight: 800, lineHeight: 0.98, letterSpacing: '-0.02em', color: pal.ink }}>
           {beat.title}
         </div>
 

@@ -805,7 +805,7 @@ export const AdaptiveDuelCompare: React.FC<{
           position: 'absolute',
           left: 88,
           right: 112,
-          top: 250,
+          top: 320,
           display: 'flex',
           flexDirection: 'column',
           gap: 14,
