@@ -444,6 +444,12 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     src = Path(args.input)
     dst = Path(args.output)
     dry_run = bool(getattr(args, "dry_run", False))
+    track_path = getattr(args, "track_json", None)
+    if track_path:
+        track_path = Path(track_path)
+        if track_path.suffix.lower() != ".json" or track_path.resolve() in {src.resolve(), dst.resolve()}:
+            raise ValueError("--track-json requires a separate .json file")
+        track_path.parent.mkdir(parents=True, exist_ok=True)
     use_asd = not bool(getattr(args, "no_active_speaker", False))
     if not dry_run:
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -616,6 +622,16 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         if b > a:
             smooth_cx.extend(_smooth_shot_trajectory(centers_x[a:b], fps, crop_w))
 
+    if track_path:
+        if len(smooth_cx) != n_total:
+            raise ValueError("Incomplete tracking trajectory")
+        track_path.write_text(json.dumps({
+            "frames": n_total, "input": str(src),
+            "fps": fps, "width": w, "height": h, "cropWidth": crop_w,
+            "cuts": sorted(cut_set), "activeSpeakerEnabled": use_asd,
+            "speakerSwitches": speaker_switches,
+            "centerX": [round(float(x), 3) for x in smooth_cx],
+        }), encoding="utf-8")
     if dry_run:
         print(json.dumps({
             "input": str(src),
@@ -924,6 +940,7 @@ def main() -> None:
     p_sc.add_argument("--motion-blur", type=float, default=0.85, help="Directional pan motion blur shutter scale (default: 0.85)")
     p_sc.add_argument("--no-motion-blur", action="store_true")
     p_sc.add_argument("--no-active-speaker", action="store_true", help="Disable automatic lip-motion + audio Active Speaker Detection in multi-person shots")
+    p_sc.add_argument("--track-json", help="Export smoothed source-pixel centers and shot cuts for compositing")
     p_sc.add_argument("--dry-run", action="store_true", help="Run Pass-1 face + Active Speaker tracking analysis only (no video render)")
     p_sc.add_argument("--cpu", action="store_true")
     p_sc.set_defaults(func=cmd_smart_crop)

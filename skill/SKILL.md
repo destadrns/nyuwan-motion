@@ -18,6 +18,8 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 ---
 
 ## Aturan Utama
+- **Biarkan animasi menjelaskan adegan.** Jangan otomatis menempelkan tulisan “ILUSTRASI”, “SIMULASI”, “REKONSTRUKSI” atau judul teknis serupa pada cutaway. Pertahankan ucapan asli di subtitle, watermark, dan keterangan yang menambah informasi. Jika visual berisiko disangka rekaman asli, pilih gaya yang jelas berbeda atau kembali ke pembicara.
+- **Semua jalur render wajib melewati [pemeriksaan per klip dan batch](./references/clip-review.md).** Baca sebelum menyusun edit. Simpan bukti sumber tracking yang dipakai compositor, waktu kata, keputusan per adegan dan hasil pemeriksaan MP4. Berlaku juga untuk renderer khusus, ASS, dan revisi. Jangan menganggap dry-run, screenshot atau ffprobe sebagai bukti kualitas gerakan.
 - **Kamera tenang.** Mulai dari cameraPush false dan cameraBeats kosong. Pertahankan crop jika pembicara masih nyaman di dalam frame. Jangan ikuti anggukan, gerak tangan, tawa pendengar atau jeda pendek. Periksa smart-crop --dry-run dan lihat sebelum, saat dan sesudah tiap perpindahan. Pada shot statis dengan pembicara jelas, kunci framing per shot jika ASD salah. Zoom hanya saat menambah makna, jangan ditumpuk dengan pan. Tinjau video bergerak pada kecepatan normal.
 - **Uji objek dan kata pemicu.** Bila narasi menyebut benda yang berubah, gambarkan benda itu sendiri dalam keadaan awal dan akhir. Jangan substitusi dengan ikon kata kunci. Jika tidak tersedia, buat adegan orisinal. Baca contoh dua fase di [Natural Motion](./references/natural-motion.md).
 - **Animasi natural berbasis aksi.** Saat cerita bergantung pada kejadian fisik, perubahan keadaan, atau lelucon visual, baca [Panduan animasi berbasis aksi](./references/natural-motion.md) sebelum memilih mesin. Gunakan [contoh Carry](./examples/carry.tsx) untuk mempelajari gerak, kontak dan timing. Jika aset yang ada tidak bisa memeragakan aksi, buat adegan baru sesuai cerita. Uji tanpa teks, cek frame kontak dan tonton ulang bersama ucapan. Untuk permintaan sampel mandiri, langsung gunakan alur contoh di panduan tanpa meminta tautan podcast.
@@ -261,6 +263,7 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
 - Perbaiki jika ada cacat sebelum lanjut render panjang.
 
 ### 4.2 Render Final HD Anti-Pecah (1080×1920, 30fps Default) & Verifikasi Output
+- Sebelum delivery, ulangi [pemeriksaan gerakan, subtitle dan variasi](./references/clip-review.md) pada **MP4 hasil encode**. Perbaiki dan uji kembali interval yang gagal. Simpan versi sebelumnya saat merender revisi.
 - **Folder Output Wajib Per Video YouTube (`output/<video-slug>/`):** JANGAN pernah menaruh `.mp4` langsung berantakan di root `output/`. Setiap link YouTube / video sumber wajib dibuatkan subfolder tersendiri yang rapi (misal `output/pandji-felix-putbal/<clip-slug>.mp4`, `output/raditya-dika-dr-tirta/<clip-slug>.mp4`).
 - **Standar Anti-Pecah YT Shorts, TikTok & FB Reels:**
   - Gunakan **`1080×1920` @ `30 fps`** (`"fps": 30`) sebagai default semua podcast/talking-head/edukasi agar jatah bitrate per frame **2× lebih besar** dan tidak pecah/blur saat di-recompress TikTok & FB Reels (`60 fps` HANYA untuk klip gaming/sports/fast-action dari sumber 60fps).
