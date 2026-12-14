@@ -18,6 +18,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 ---
 
 ## Aturan Utama
+- **Nyuwanlex V2.** Untuk podcast atau batch potongan video, gunakan [Production V2](./references/production-v2.md) setelah intake dan persetujuan momen. Baca sebelum menyusun rencana adegan. Gunakan mesin bawaan untuk crop, caption, preview dan audit. Untuk adegan yang membutuhkan teknik lain, buat insert khusus di Remotion, Blender atau mesin yang cocok dan masukkan sebagai video. Jangan mengganti tracking dengan renderer satu kali. Pertahankan tahap persetujuan pengguna.
 - **Biarkan animasi menjelaskan adegan.** Jangan otomatis menempelkan tulisan “ILUSTRASI”, “SIMULASI”, “REKONSTRUKSI” atau judul teknis serupa pada cutaway. Pertahankan ucapan asli di subtitle, watermark, dan keterangan yang menambah informasi. Jika visual berisiko disangka rekaman asli, pilih gaya yang jelas berbeda atau kembali ke pembicara.
 - **Semua jalur render wajib melewati [pemeriksaan per klip dan batch](./references/clip-review.md).** Baca sebelum menyusun edit. Simpan bukti sumber tracking yang dipakai compositor, waktu kata, keputusan per adegan dan hasil pemeriksaan MP4. Berlaku juga untuk renderer khusus, ASS, dan revisi. Jangan menganggap dry-run, screenshot atau ffprobe sebagai bukti kualitas gerakan.
 - **Kamera tenang.** Mulai dari cameraPush false dan cameraBeats kosong. Pertahankan crop jika pembicara masih nyaman di dalam frame. Jangan ikuti anggukan, gerak tangan, tawa pendengar atau jeda pendek. Periksa smart-crop --dry-run dan lihat sebelum, saat dan sesudah tiap perpindahan. Pada shot statis dengan pembicara jelas, kunci framing per shot jika ASD salah. Zoom hanya saat menambah makna, jangan ditumpuk dengan pan. Tinjau video bergerak pada kecepatan normal.
@@ -41,7 +42,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     - **`top-center` (Jika sumber punya logo kiri-atas seperti *"CLOSE THE DOOR"*):** `y: 248`, rata tengah agar tidak bertabrakan dengan logo podcast sumber.
     - **`above-caption` (Anti-crop ekstra):** `y: 1135`, rata tengah halus di atas zona subtitle.
   - **Transparansi & Ukuran Ideal:** `opacity: 0.24` (rentang optimal `0.15–0.30`), lebar `110–140px` (`8–12%` lebar layar), warna putih monokrom + subtle drop shadow agar tetap terbaca di latar gelap maupun terang.
-  - **Konfigurasi di `project.json`:** `"watermark": { "text": "@BatasDetik", "position": "top-left", "opacity": 0.24 }` (atau `"src": "assets/watermark-user.png"` jika user memberi file logo sendiri). Untuk semua klip milik pemilik studio ke depannya, aktifkan watermark transparan secara default (pakai `top-center` bila footage sumber sudah ada logo di kiri atas).
+  - Gunakan identitas yang dipilih pengguna saat intake. Jangan mengambil logo proyek lain atau menetapkan nama kanal bawaan. Simpan file watermark di proyek lokal pengguna. Gunakan posisi top-center bila logo sumber memenuhi kiri atas.
 - **Motion Sesuai Alur Cerita (Story-Driven Choreography, BUKAN Tempel Aset Lalu Digoyang):**
   - **Penyutradaraan per cerita.** Baca [Creative Direction](./references/creative-direction.md) sebelum memilih momen. Tandai ucapan yang membutuhkan bukti visual, aksi atau keheningan. Tidak ada kuota overlay. Nol animasi sah. Pertahankan ciri channel antarvideo.
   - **Pilihan teknik saat dibutuhkan**
@@ -142,7 +143,7 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
 2. **Mau buat berapa clip?** (contoh: `1 clip`, `3 clip`, atau `5 clip` — maks 5 klip per wave).
 3. **Sudah punya watermark / logo sendiri?** *(WAJIB ditanyakan sebelum mulai produksi klip!)*
    - Jika **sudah punya** (file PNG transparan / teks handle channel) → minta path file atau teksnya lalu pasang di `project.json` (`watermark: { src/text, position: "top-left" | "top-center", opacity: 0.24 }`).
-   - Jika **belum punya** → tawarkan langsung: mau saya buatkan watermark transparan (teks `@NamaChannel` / logo transparan), pakai default channel user (`@BatasDetik`), atau tanpa watermark?
+   - Jika **belum punya**, tawarkan pembuatan logo transparan, teks handle miliknya atau tanpa watermark. Jika sudah ditentukan untuk batch ini, jalankan pilihan itu tanpa bertanya ulang. Pada V2 isi `watermark` sekali di plan, gunakan `null` jika pengguna memilih tanpa watermark.
 4. **Preferensi durasi dan identitas channel?** Default topik utuh 55–90 detik, maksimal 120 detik. Gunakan identitas yang sama jika sudah diketahui.
 
 *(Jika user sudah kirim link YouTube + minta langsung jalan, catat default `1 clip, tuntas topik 55–90 detik, TalkingHead`, lalu langsung masuk Tahap 2.)*

@@ -25,6 +25,20 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ---
 
+## Nyuwanlex V2
+
+[Panduan renderer, format rencana dan pemeriksaan hasil](skill/references/production-v2.md). Render 1–5 klip dari media lokal, dengan tracking pembicara, koreksi kamera per shot, subtitle bertiming kata, insert khusus dan audit batch. Setiap pemilik kanal menentukan watermark sendiri saat intake.
+
+Uji cepat di virtual environment Python 3.10+ dengan FFmpeg dan ffprobe di PATH. Contoh ini menggunakan video sintetis dan tanpa watermark.
+
+```bash
+python -m pip install -r requirements-v2.txt
+python scripts/setup_bins.py --yunet-only
+python scripts/demo_v2.py projects/demo-v2
+python scripts/production_v2.py projects/demo-v2/plan.json output/demo-v2
+python -m unittest discover -s tests
+```
+
 ## Ringkasan
 
 **Nyuwanlex** menyatukan pipeline pemrosesan video/audio lokal berbasis AI dengan engine motion graphics prosedural **Remotion 4 + React + SVG + Lottie + Three.js/GSAP** ke dalam satu repositori utuh yang dapat dipasang sebagai **AI Agent Skill** global.

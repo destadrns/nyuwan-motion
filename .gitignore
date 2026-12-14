@@ -28,6 +28,7 @@ animations/**/*.snaps/
 raw/
 output/
 public/media/
+public/assets/*watermark*.png
 public/sfx/
 projects/*
 !projects/demo/

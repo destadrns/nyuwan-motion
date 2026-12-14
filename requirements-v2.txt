@@ -1,0 +1,7 @@
+# Lean renderer for prepared video and timed words. FFmpeg and ffprobe must be on PATH.
+av>=14
+numpy>=1.26
+scipy>=1.13
+opencv-python>=4.10
+Pillow>=10.4
+moderngl>=5.10

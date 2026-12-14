@@ -120,11 +120,14 @@ def check_status() -> dict[str, bool]:
 def main() -> None:
     p = argparse.ArgumentParser(description="Download Nyuwanlex GPU/ONNX runtime binaries into bin/.")
     p.add_argument("--check", action="store_true", help="Only report status without downloading")
+    p.add_argument("--yunet-only", action="store_true", help="Install just the face detector for Production V2")
     p.add_argument("--skip-vulkan", action="store_true", help="Skip optional Real-ESRGAN and RIFE Vulkan downloads")
     args = p.parse_args()
 
     status = check_status()
     if args.check:
+        if args.yunet_only:
+            status = {"yunet_onnx": status["yunet_onnx"]}
         for k, ok in status.items():
             print(f"[{'OK' if ok else 'MISSING'}] {k}")
         sys.exit(0 if all(status.values()) else 1)
@@ -133,6 +136,8 @@ def main() -> None:
         download_file(YUNET_URL, BIN_DIR / "models" / "face_detection_yunet_2023mar.onnx")
     else:
         print("[SKIP] yunet_onnx already present")
+    if args.yunet_only:
+        return
 
     sys_name = platform.system()
     assets = PLATFORM_ASSETS.get(sys_name)

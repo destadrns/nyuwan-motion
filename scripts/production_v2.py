@@ -1,0 +1,526 @@
+"""Nyuwanlex V2. Render approved edits, preserving the smart-crop timeline."""
+
+import argparse
+import itertools
+import json
+import math
+import re
+import subprocess as sp
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+from media_prep import cmd_smart_crop
+from v2_captions import align, caption, layout, norm, put, watermark
+from v2_motion import EFFECTS, crop, effect
+
+FPS = 30
+
+
+def save(path, data):
+    path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
+    )
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def ffmpeg(*args):
+    sp.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", *args], check=True)
+
+
+def prepare(clip, base, edit):
+    src = base / clip["source"]
+    cuts = clip.get("cuts")
+    if not cuts:
+        ffmpeg(
+            "-i",
+            src,
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0",
+            "-vf",
+            "fps=30",
+            "-ar",
+            "48000",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "15",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "256k",
+            edit,
+        )
+        return
+    args = []
+    filters = []
+    for i, (start, end) in enumerate(cuts):
+        if not 0 <= start < end or not math.isfinite(end):
+            raise ValueError("Invalid cut")
+        n = round((end - start) * FPS)
+        if n < 1:
+            raise ValueError("Empty cut")
+        args += ["-ss", str(start), "-t", str(n / FPS), "-i", src]
+        filters.extend(
+            [
+                f"[{i}:v]fps=30,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]",
+                f"[{i}:a]aresample=48000,apad,atrim=end_sample={n * 1600},asetpts=PTS-STARTPTS[a{i}]",
+            ]
+        )
+    filters.append(
+        "".join(f"[v{i}][a{i}]" for i in range(len(cuts)))
+        + f"concat=n={len(cuts)}:v=1:a=1[v][a]"
+    )
+    ffmpeg(
+        *args,
+        "-filter_complex",
+        ";".join(filters),
+        "-map",
+        "[v]",
+        "-map",
+        "[a]",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "15",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "256k",
+        edit,
+    )
+
+
+def intervals(items, n):
+    previous = 0
+    for e in items:
+        a, b = [round(e[s] * FPS) for s in ("start", "end")]
+        if not previous <= a < b <= n:
+            raise ValueError(f"Out-of-order, overlapping or out-of-range interval: {e}")
+        previous = b
+        yield a, b, e
+
+
+def camera(track, overrides):
+    n = track["frames"]
+    w = track["width"]
+    if (
+        len(track["centerX"]) != n
+        or track["fps"] != FPS
+        or not track["activeSpeakerEnabled"]
+    ):
+        raise ValueError("Tracking does not match the edit")
+    x = np.array(track["centerX"], dtype=float) / w
+    if not np.isfinite(x).all():
+        raise ValueError("Invalid center")
+    half = track["cropWidth"] / w / 2
+    x = np.clip(x, half, 1 - half)
+    cuts = [0, *track["cuts"], n]
+    locked = []
+    # A rapid transition or crowd can be misread as dozens of cuts.
+    # Hold the previous shot across clusters of sub-200ms detections.
+    start = None
+    for a, b in itertools.pairwise(cuts):
+        if b - a < 6:
+            if start is None:
+                start = a
+        elif start is not None:
+            if a - start >= 6:
+                x[start:a] = x[start - 1] if start else x[a]
+                locked.append(start)
+            start = None
+    for a, b in itertools.pairwise(cuts):
+        section = x[a:b]
+        if len(section) < 2:
+            continue
+        if np.ptp(section) < 0.16 * half or np.max(abs(np.diff(section))) > 0.28 * half:
+            section[:] = np.median(section)
+            locked.append(a)
+    y = np.full(n, 0.5)
+    zoom = np.ones(n)
+    for a, b, e in intervals(overrides, n):
+        if not e.get("reason"):
+            raise ValueError("Add reason for camera override")
+        if e.get("snap", False):
+            a, b = [
+                min(cuts, key=lambda c: abs(c - f))
+                if min(abs(c - f) for c in cuts) <= 2
+                else f
+                for f in (a, b)
+            ]
+            if b <= a:
+                raise ValueError("Camera interval collapsed after snapping")
+        for j, k in enumerate((x, y, zoom)):
+            key = ("x", "y", "zoom")[j]
+            if key not in e:
+                continue
+            first = e[key]
+            last = e.get(key + "End", first)
+            if not all((1 <= v <= 4 if j == 2 else 0 <= v <= 1) for v in (first, last)):
+                raise ValueError(f"Invalid {key}")
+            u = np.linspace(0, 1, b - a)
+            k[a:b] = first + (last - first) * u * u * (3 - 2 * u)
+    poses = np.column_stack((x, y, zoom))
+    jumps = [
+        int(i + 1)
+        for i in np.flatnonzero(np.max(np.abs(np.diff(poses, axis=0)), axis=1) > 0.055)
+        if i + 1 not in cuts
+    ]
+    return poses, locked, jumps
+
+
+def suspected_text(img):
+    # Conservative candidate regions for review, not OCR. Look for aligned, outlined glyphs.
+    g = cv.cvtColor(cv.resize(img, (480, 270)), cv.COLOR_BGR2GRAY)[145:261]
+    bright = cv.threshold(g, 193, 255, cv.THRESH_BINARY)[1]
+    boxes = [
+        cv.boundingRect(c)
+        for c in cv.findContours(bright, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]
+    ]
+    rows = [
+        y + h
+        for x, y, w, h in boxes
+        if 4 <= h <= 22 and 1 <= w <= 25 and 0.16 < w / h < 2.3
+    ]
+    return any(sum(abs(y - z) < 2 for z in rows) >= 10 for y in rows)
+
+
+def validate_pose(values):
+    x, y, z = values
+    if not (0 <= x <= 1 and 0 <= y <= 1 and 1 <= z <= 4):
+        raise ValueError("Invalid insert focus or zoom")
+
+
+def events(clip, n, base):
+    table = {}
+    for a, b, e in intervals(clip.get("scenes", []), n):
+        e = e.copy()
+        kind = e["effect"]
+        if kind not in EFFECTS or not e.get("reason"):
+            raise ValueError("Unknown effect or missing reason")
+        if kind in ("video", "photo") and not e.get("src"):
+            raise ValueError("Insert needs src")
+        if "region" in e:
+            x, y, right, bottom = e["region"]
+            if (
+                kind != "plaster"
+                or not e.get("src")
+                or not (0 <= x < right <= 1 and 0 <= y < bottom <= 1)
+            ):
+                raise ValueError(
+                    "Use region [left,top,right,bottom] on a plaster texture"
+                )
+        if "src" in e:
+            e["src"] = base / e["src"]
+            if not e["src"].is_file():
+                raise FileNotFoundError(e["src"])
+        for key in ("from", "to"):
+            if key in e:
+                validate_pose(e[key])
+        if kind == "annotate":
+            x, y, rx, ry = e["ellipse"]
+            if not (0 < rx <= min(x, 1 - x) and 0 < ry <= min(y, 1 - y)):
+                raise ValueError("Ellipse outside canvas")
+        for i in range(a, b):
+            table[i] = (a, b, e)
+    return table
+
+
+def encoder(edit, path, clip, base, codec, preview):
+    args = [
+        "ffmpeg",
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "rawvideo",
+        "-pixel_format",
+        "bgr24",
+        "-s",
+        "1080x1920",
+        "-r",
+        "30",
+        "-i",
+        "pipe:0",
+        "-i",
+        edit,
+    ]
+    filters = []
+    for j, mix in enumerate(clip.get("mix", []), 2):
+        start = float(mix.get("at", 0))
+        vol = float(mix.get("gain", 0.09))
+        if not 0 <= start < 86400 or not 0 <= vol <= 1:
+            raise ValueError("Audio mix out of range")
+        args += ["-i", str(base / mix["src"])]
+        filters.append(f"[{j}:a]volume={vol},adelay={round(start * 1000)}:all=1[m{j}]")
+    count = len(filters)
+    chain = "[1:a]" + "".join(f"[m{i + 2}]" for i in range(count))
+    if count:
+        chain += f"amix=inputs={count + 1}:duration=first:normalize=0,"
+    filters.append(chain + "loudnorm=I=-14:TP=-1.5:LRA=9[a]")
+    args += [
+        "-filter_complex",
+        ";".join(filters),
+        "-map",
+        "0:v",
+        "-map",
+        "[a]",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "256k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-c:v",
+        codec,
+    ]
+    args += (
+        ["-preset", "veryfast", "-crf", "16"]
+        if codec == "libx264"
+        else ["-preset", "p5", "-cq", "18", "-b:v", "0"]
+    )
+    if preview:
+        args += ["-vf", "scale=540:960"]
+    return sp.Popen(
+        [*args, "-pix_fmt", "yuv420p", "-movflags", "+faststart", path], stdin=sp.PIPE
+    )
+
+
+def render(clip, base, work, logo, codec, preview):
+    work.mkdir(parents=True, exist_ok=True)
+    edit = work / "edit.mp4"
+    prepare(clip, base, edit)
+    track_path = work / "track.json"
+    cmd_smart_crop(
+        argparse.Namespace(
+            input=edit,
+            output=work / "unused.mp4",
+            stride=3,
+            focus="auto",
+            focus_map="",
+            dry_run=True,
+            track_json=track_path,
+        )
+    )
+    track = read(track_path)
+    n = track["frames"]
+    if (
+        clip.get("cuts")
+        and abs(n - sum(round((b - a) * FPS) for a, b in clip["cuts"])) > 1
+    ):
+        raise ValueError("Truncated input cut")
+    poses, locked, jumps = camera(track, clip.get("camera", []))
+    table = events(clip, n, base)
+    words = clip.get("words", [])
+    if isinstance(words, str):
+        words = read(base / words)["words"]
+    subs = align(words, clip.get("phrases"))
+    if words and words[-1]["endSec"] > n / FPS + 0.12:
+        raise ValueError("Use word times relative to the edit")
+    title = clip.get("title", "")
+    for s in subs:
+        layout(s["text"])
+    keys = frozenset(
+        norm(w) for word in clip.get("highlight", []) for w in word.split()
+    )
+    head = caption(title, 999, keys) if title else None
+    save(work / "captions.json", subs)
+    save(work / "camera.json", poses.round(6).tolist())
+    path = work / "render.mp4"
+    v = cv.VideoCapture(str(edit))
+    extra = None
+    idx = -1
+    flags = []
+    proc = encoder(edit, path, clip, base, codec, preview)
+    try:
+        for i, (x, y, z) in enumerate(poses):
+            ok, im = v.read()
+            if not ok:
+                raise ValueError(f"Missing frame {i}")
+            if i % 15 == 0 and suspected_text(im):
+                flags.append(i)
+            frame = crop(im, x, y, z)
+            if i in table:
+                a, b, e = table[i]
+                asset = None
+                if e["effect"] == "video":
+                    if i == a:
+                        extra = cv.VideoCapture(str(e["src"]))
+                        if abs(extra.get(cv.CAP_PROP_FPS) - FPS) > 0.01:
+                            raise ValueError("Convert B-roll to 30fps")
+                    ok, asset = extra.read()
+                    if not ok:
+                        raise ValueError("B-roll too short")
+                    if i == b - 1:
+                        extra.release()
+                        extra = None
+                frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
+            t = i / FPS
+            while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
+                idx += 1
+            if idx >= 0 and t < subs[idx]["end"]:
+                row = subs[idx]
+                j = max(
+                    0, int(np.searchsorted(row["times"], t + 0.02, side="right")) - 1
+                )
+                put(frame, 36, 1170, caption(row["text"], j, keys))
+            if head and t < 2.35:
+                put(frame, 36, 228, head)
+            if logo:
+                put(frame, *logo)
+            proc.stdin.write(frame.data)
+    finally:
+        v.release()
+        if extra is not None:
+            extra.release()
+        proc.stdin.close()
+        code = proc.wait()
+    if code:
+        raise RuntimeError(f"Encoder failed: {code}")
+    return audit(path, track, clip, locked, jumps, flags, subs, preview)
+
+
+def audit(path, track, clip, locked, jumps, flags, subs, preview):
+    streams = json.loads(
+        sp.check_output(
+            ["ffprobe", "-v", "error", "-show_streams", "-of", "json", path]
+        )
+    )["streams"]
+    video, audio = streams
+    width, height = (540, 960) if preview else (1080, 1920)
+    if (
+        video["width"],
+        video["height"],
+        video["avg_frame_rate"],
+        audio["codec_type"],
+    ) != (width, height, "30/1", "audio") or abs(
+        float(video["duration"]) - float(audio["duration"])
+    ) > 0.1:
+        raise ValueError(f"Invalid video/audio streams in {path}")
+    v = cv.VideoCapture(str(path))
+    n = track["frames"]
+    last = None
+    frames = []
+    flashes = []
+    i = 0
+    sample = set(np.linspace(0, n - 1, 6, dtype=int))
+    for a, b, e in intervals(clip.get("scenes", []), n):
+        sample.update([a, (a + b) // 2, b - 1])
+    signature = []
+    try:
+        while True:
+            ok, im = v.read()
+            if not ok:
+                break
+            small = cv.resize(im, (54, 96), interpolation=cv.INTER_AREA)
+            if last is not None and cv.absdiff(last, small).mean() > 48:
+                flashes.append(i)
+            last = small
+            if i in sample:
+                cell = cv.resize(im, (180, 320), interpolation=cv.INTER_AREA)
+                cv.putText(
+                    cell, str(i), (6, 310), cv.FONT_HERSHEY_SIMPLEX, 0.42, (0, 255, 255)
+                )
+                frames.append(cell)
+            if i % 15 == 0:
+                signature.append(cv.resize(small, (8, 12)).astype("f"))
+            i += 1
+    finally:
+        v.release()
+    if i != n:
+        raise ValueError(f"Expected {n} frames, decoded {i}")
+    while len(frames) % 5:
+        frames.append(np.zeros_like(frames[0]))
+    if not cv.imwrite(
+        str(path.with_name("review.jpg")),
+        np.vstack([np.hstack(frames[j : j + 5]) for j in range(0, len(frames), 5)]),
+    ):
+        raise OSError("Cannot write review sheet")
+    return {
+        "name": clip["name"],
+        "frames": n,
+        "compareFrames": sorted(
+            {
+                n // 2,
+                *[(a + b) // 2 for a, b, _ in intervals(clip.get("scenes", []), n)],
+            }
+        ),
+        "audioSeconds": float(audio["duration"]),
+        "lockedFrames": locked,
+        "inspectCamera": jumps,
+        "inspectSourceText": flags,
+        "inspectTransitions": flashes,
+        "inspectFastCaptions": [
+            s["text"] for s in subs if s["end"] - s["times"][0] < 0.45
+        ],
+        "effects": [e["effect"] for e in clip.get("scenes", [])],
+    }, np.array(signature)
+
+
+def run(plan, output, codec="libx264", preview=False):
+    plan = plan.resolve()
+    base = plan.parent
+    config = read(plan)
+    if "watermark" not in config:
+        raise ValueError("Ask the user for watermark src, text, or explicit null")
+    logo = watermark(config["watermark"], base)
+    clips = config["clips"]
+    if not 1 <= len(clips) <= 5:
+        raise ValueError("Expected 1 to 5 clips")
+    names = [c["name"].lower() for c in clips]
+    if len(set(names)) != len(names) or not all(
+        re.fullmatch("[a-z0-9][a-z0-9_-]{0,79}", s) for s in names
+    ):
+        raise ValueError("Choose distinct, safe clip names")
+    output.mkdir(parents=True, exist_ok=False)
+    report = {"preview": preview, "clips": [], "reviewPairs": []}
+    fingerprints = []
+    for clip in clips:
+        name = clip["name"]
+        work = output / name
+        item, sig = render(clip, base, work, logo, codec, preview)
+        for prev, other in zip(report["clips"], fingerprints):
+            length = min(len(other), len(sig))
+            same_pattern = bool(item["effects"]) and item["effects"] == prev["effects"]
+            similar = float(np.mean(abs(sig[:length] - other[:length]))) < 12
+            if same_pattern or similar:
+                report["reviewPairs"].append(
+                    {
+                        "pair": [prev["name"], name],
+                        "sameEffects": same_pattern,
+                        "similarFrames": similar,
+                    }
+                )
+        fingerprints.append(sig)
+        report["clips"].append(item)
+        (work / "render.mp4").replace(output / (name + ".mp4"))
+        save(output / "review.json", report)
+        print("Verified", name, flush=True)
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument(
+        "output", type=Path, help="New directory for outputs and review files"
+    )
+    parser.add_argument(
+        "--encoder", choices=["libx264", "h264_nvenc"], default="libx264"
+    )
+    parser.add_argument(
+        "--preview", action="store_true", help="Encode 540x960 review copies"
+    )
+    args = parser.parse_args()
+    run(args.plan, args.output, args.encoder, args.preview)

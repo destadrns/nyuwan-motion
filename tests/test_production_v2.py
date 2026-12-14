@@ -1,0 +1,133 @@
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from production_v2 import camera, events, intervals, run, suspected_text
+from v2_captions import align, layout, watermark
+from v2_motion import crop, effect
+
+
+class ProductionTests(unittest.TestCase):
+    def test_missing_watermark_is_not_consent(self):
+        with TemporaryDirectory() as d:
+            p = Path(d) / "plan.json"
+            p.write_text('{"clips":[]}')
+            with self.assertRaisesRegex(ValueError, "watermark"):
+                run(p, Path(d) / "result")
+            self.assertFalse((Path(d) / "result").exists())
+
+    def test_watermark_inputs(self):
+        with TemporaryDirectory() as d:
+            base = Path(d)
+            self.assertIsNone(watermark(None, base))
+            Image.new("RGBA", (100, 60), (255, 0, 0, 255)).save(base / "mark.png")
+            x, _y, (layer, _) = watermark(
+                {"src": "mark.png", "position": "top-center"}, base
+            )
+            self.assertEqual(x, 490)
+            self.assertGreater(layer.max(), 0)
+            self.assertGreater(watermark({"text": "ABC"}, base)[2][0].max(), 0)
+            with self.assertRaises(ValueError):
+                watermark({"text": "a", "src": "mark.png"}, base)
+
+    def test_camera_holds_jitter_and_preserves_cut(self):
+        track = {
+            "width": 1920,
+            "frames": 60,
+            "fps": 30,
+            "centerX": [501, 499] * 15 + [1300] * 30,
+            "cuts": [30],
+            "activeSpeakerEnabled": True,
+            "cropWidth": 608,
+        }
+        poses, _, jumps = camera(
+            track,
+            [
+                {
+                    "start": 0,
+                    "end": 0.98,
+                    "zoom": 1,
+                    "zoomEnd": 1.2,
+                    "snap": True,
+                    "reason": "push",
+                }
+            ],
+        )
+        self.assertAlmostEqual(poses[29, 2], 1.2)
+        self.assertAlmostEqual(poses[30, 2], 1.0)
+        self.assertEqual(np.ptp(poses[:30, 0]), 0)
+        self.assertGreater(poses[30, 0], poses[29, 0])
+        self.assertFalse(jumps)
+        track["frames"] = 59
+        with self.assertRaises(ValueError):
+            camera(track, [])
+
+    def test_false_cut_burst(self):
+        track = {
+            "width": 1920,
+            "frames": 40,
+            "fps": 30,
+            "centerX": [600] * 12 + [1500, 300] * 5 + [1300] * 18,
+            "cuts": list(range(12, 23)),
+            "activeSpeakerEnabled": True,
+            "cropWidth": 608,
+        }
+        poses, _, _ = camera(track, [])
+        self.assertEqual(np.ptp(poses[:22, 0]), 0)
+        self.assertGreater(poses[-1, 0], 0.5)
+
+    def test_caption_edit_and_units(self):
+        words = [
+            {"word": w, "startSec": i / 4, "endSec": (i + 1) / 4}
+            for i, w in enumerate(["Luas", "makam", "itu", "56", "km²"])
+        ]
+        self.assertIn("56 km²", align(words, None)[0]["text"])
+        self.assertEqual(
+            align(words, ["Luas kompleks itu", "56 km²"])[1]["times"], [0.75, 1.0]
+        )
+        self.assertTrue(
+            any(
+                "56 km²" in " ".join(line)
+                for line in layout("Luasnya sekitar 56 km²")[1]
+            )
+        )
+        with self.assertRaises(ValueError):
+            align(words[::-1], None)
+        with self.assertRaises(ValueError):
+            align([], ["tidak ada waktu"])
+
+    def test_no_overlap_or_unknown_effect(self):
+        with self.assertRaises(ValueError):
+            list(intervals([{"start": 0, "end": 0.5}, {"start": 0.4, "end": 1}], 30))
+        with self.assertRaises(ValueError):
+            events(
+                {
+                    "scenes": [
+                        {"effect": "unknown", "start": 0, "end": 1, "reason": "test"}
+                    ]
+                },
+                30,
+                Path("."),
+            )
+
+    def test_source_text_flag(self):
+        im = np.zeros((270, 480, 3), np.uint8)
+        self.assertFalse(suspected_text(im))
+        for i in range(15):
+            im[180:190, 50 + 10 * i : 55 + 10 * i] = 255
+        self.assertTrue(suspected_text(im))
+
+    def test_crop_and_motion(self):
+        frame = crop(np.full((90, 160, 3), 175, np.uint8), 0.01, 0.97, 1.3)
+        self.assertEqual(frame.shape, (1920, 1080, 3))
+        self.assertEqual(frame.min(), 175)
+        for kind in ("rain", "plaster", "fold", "mist"):
+            a = effect({"effect": kind}, 0, frame)
+            b = effect({"effect": kind}, 1, frame)
+            self.assertEqual(a.shape, b.shape)
+            self.assertFalse(np.array_equal(a, b), kind)

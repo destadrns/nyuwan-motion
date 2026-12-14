@@ -1,0 +1,83 @@
+# Production V2 untuk agent
+
+Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui. Tahap pemilihan topik, persetujuan momen, rencana gerak, penawaran watermark dan paket upload tetap mengikuti SKILL.md. Jangan menyimpan logo, handle atau media pribadi di Git. Jangan memakai file proyek pengguna lain sebagai dependensi.
+
+## Persiapan
+
+Gunakan Python 3.10+ dalam venv, FFmpeg dengan libx264 dan ffprobe di PATH. Jalur ringan berikut untuk media lokal dengan audio dan transkrip yang sudah tersedia. Untuk pengunduhan dan transkripsi otomatis gunakan instalasi lengkap README.
+
+```bash
+python -m pip install -r requirements-v2.txt
+python scripts/setup_bins.py --yunet-only
+python scripts/demo_v2.py projects/smoke --gpu
+python scripts/production_v2.py projects/smoke/plan.json output/smoke
+python -m unittest discover -s tests
+```
+
+Tanpa OpenGL 3.3 hilangkan --gpu pada pembuat demo. Demo mengganti shader dengan foto. Hanya mercury memerlukan konteks OpenGL. --encoder h264_nvenc pada renderer memilih encoder NVIDIA, terpisah dari shader. Gunakan libx264 bawaan jika NVENC tidak tersedia. Demo membuat lima video uji dengan pola warna dan nada sintetis. Jangan kirim sebagai konten kanal.
+
+## Dari percakapan ke plan
+
+1. Pastikan pilihan watermark sudah jelas. Tawarkan logo sendiri, bantuan membuat logo, teks handle, atau tanpa watermark. Jangan menebak dari nama folder. PNG relatif terhadap plan, misalnya `{"src":"logo.png","opacity":0.35,"position":"top-left"}`, atau `{"text":"@NamaChannel","position":"top-center"}`. Pilihan lain above-caption. Gunakan null hanya untuk keputusan tanpa watermark. Field yang hilang menghentikan render.
+2. Susun edit horizontal dengan audio bersih. Gunakan output transcribe.py untuk timeline sesudah trim. Jika memakai cuts, seluruh pasangan waktu mengacu pada source dalam detik. Gabungkan kata hanya dari interval terpilih, kurangi waktu awal tiap interval lalu tambahkan durasi gabungan interval sebelumnya. Untuk menghindari salah hitung, siapkan satu edit terlebih dahulu, transkripsikan edit dan hilangkan cuts. Timeline kamera, subtitle, efek dan audio selalu relatif terhadap awal edit.
+3. Tulis plan di projects/<slug>/plan.json. Semua path input relatif terhadap plan. Gunakan 1–5 klip. Beri nama unik berisi huruf ASCII, angka, tanda hubung atau garis bawah. Setiap clip memiliki source lokal dengan audio. Contoh struktur untuk edit lebih dari 8 detik berikut.
+
+```json
+{
+  "watermark": null,
+  "clips": [{
+    "name": "01-lipatan",
+    "source": "edit.mp4",
+    "title": "Dari selembar kertas",
+    "words": "words.json",
+    "highlight": ["kertas", "bangau"],
+    "camera": [
+      {"start":0,"end":3,"x":0.43,"y":0.46,"zoom":1,"zoomEnd":1.05,"snap":true,"reason":"Pembicara kiri menjelaskan lipatan"}
+    ],
+    "scenes": [
+      {"start":3,"end":7.5,"effect":"fold","reason":"Kertas terlipat saat narator menyebut origami"}
+    ]
+  }]
+}
+```
+
+- words menerima file JSON dari transcribe.py atau daftar objek word, startSec, endSec. Gunakan phrases berupa daftar frasa lengkap yang sudah dikoreksi untuk menggantikan pemenggalan otomatis. Urutkan sesuai ucapan. Mesin mencocokkan kata yang sama dan menginterpolasi bagian yang disunting. Periksa hasilnya pada captions.json terutama nama dan angka. Gunakan highlight untuk kata kunci batch ini. Jangan membiarkan dialog tanpa transkrip. Title opsional, tampil selama maksimal 2,35 detik.
+- camera adalah koreksi, bukan daftar posisi wajib. Mulai dengan daftar kosong. Tracker membaca sumber per shot, menahan jitter dan menyimpan lintasan asli serta hasil koreksi. Gunakan start inklusif, end eksklusif, urut tanpa tumpang tindih. x dan y adalah pusat crop relatif sumber 0–1. zoom 1–4. Pada zoom 1 footage horizontal biasanya sudah mengisi seluruh tinggi. Tambahkan zoom secukupnya untuk menggeser y. Gunakan xEnd, yEnd, zoomEnd untuk perubahan halus. snap menyelaraskan batas ke cut terdekat dalam dua frame. Jangan mengikuti gerakan kecil atau membuat pan melewati cut.
+- mix opsional berupa daftar `{"src":"kertas.wav","at":3.2,"gain":0.1}` di dalam clip. Gunakan musik berizin dan SFX saat kontak. Audio narasi dipertahankan, mix dinormalisasi dengan target −14 LUFS. Cek bunyi dan kejelasan dialog sendiri.
+
+## Memilih atau membuat visual
+
+Baca creative-direction.md dan natural-motion.md. Gunakan asset_picker.py untuk kandidat yang sesuai konteks, catat asal serta lisensi. Jika tindakan tidak tersedia, buat insert orisinal dengan agent dan renderer yang cocok, lalu ekspor B-roll MP4 30 fps. Gunakan video tanpa caption dan tanpa watermark ganda. Jangan memaksa efek bawaan ke cerita lain. Klip yang kuat dengan wajah saja boleh tanpa scenes.
+
+Setiap scene memiliki start, end, reason dan effect. Urutkan per klip tanpa overlap. Animasi berjalan dari 0 ke 1 sepanjang interval. Untuk foto atau video gunakan from dan to berupa [x,y,zoom] pada aset. Masukkan aset siap pakai, jangan URL. Efek tidak menambahkan label teknis.
+
+| effect | Kapan digunakan | Parameter tambahan |
+|---|---|---|
+| video | Insert buatan sendiri dari Blender, Remotion atau kamera | src video 30 fps minimal sepanjang interval, mulai frame 0, audio lewat mix |
+| photo | Detail arsip asli | src foto, from dan to opsional |
+| annotate | Sorot detail yang benar-benar terlihat | ellipse [cx,cy,rx,ry] relatif terhadap hasil 9:16, src foto opsional. Gunakan shot stabil |
+| fold | Lipatan bangau dengan bidang kertas berengsel | Tanpa aset. Ini animasi stilisasi, bukan tutorial origami |
+| mercury | Aliran logam reflektif dalam ruang batu | Shader GPU mercury.frag, tanpa foto |
+| mist | Kabut dan riak di bagian bawah gambar | src gambar atau frame berjalan. Pastikan wajah tidak masuk area riak |
+| plaster | Perubahan anyaman menjadi lapisan tanah | Tekstur prosedural atau src foto tekstur dengan region [kiri,atas,kanan,bawah] relatif 0–1. Pilih bidang bersih tanpa teks |
+| rain | Hujan dan penggelapan permukaan | src foto atau frame berjalan |
+
+Untuk efek baru yang perlu dipakai berulang kali, tambahkan fungsi di scripts/v2_motion.py, daftarkan pada EFFECTS dan effect(), validasi parameter di events() dan uji awal, aksi dan akhir. Output BGR uint8 1080×1920. Jangan menyimpan nama file proyek, koordinat khusus narasumber atau merek di mesin umum.
+
+## Preview, perbaikan dan delivery
+
+```bash
+python scripts/production_v2.py projects/cerita/plan.json output/cerita-review --preview
+python scripts/production_v2.py projects/cerita/plan.json output/cerita-final
+python scripts/compare_v2.py output/cerita-review output/cerita-final output/perbandingan.mp4
+```
+
+Pilih direktori baru setiap kali. Preview 540×960 memakai timing sama dengan final 1080×1920, 30 fps. Perbandingan menempatkan versi awal di kiri dan revisi di kanan menggunakan audio revisi. Gunakan nama klip dan waktu edit yang sama.
+
+Baca review.json dan periksa review.jpg tiap klip. Nomor frame dibagi 30 menghasilkan detik. Lihat video bergerak sebelum dan sesudah titik yang ditandai sesuai clip-review.md.
+
+- inspectCamera menunjukkan perubahan posisi atau zoom besar di luar cut. Bandingkan dengan cuts dan speakerSwitches di track.json dan hasil aktual di camera.json. lockedFrames berisi awal interval yang dikunci otomatis. Perbaiki salah sasaran dengan camera, jangan mematikan tracking.
+- inspectSourceText adalah kandidat tulisan dari kontras dan susunan bentuk, bukan OCR. Periksa sumber termasuk teks saat animasi masuk atau keluar. Ubah crop atau ganti insert.
+- inspectTransitions menandai perubahan gambar tajam termasuk cut yang disengaja. inspectFastCaptions menandai frasa di bawah 450 ms. Perhatikan patahan tepat satu frame.
+- reviewPairs menandai dua klip dengan urutan efek sama atau komposisi piksel mirip. Bandingkan cerita dan tempo, revisi jika adegan bisa saling ditukar. Deteksi otomatis tidak memastikan kualitas editorial.
+- Render ulang setelah koreksi lalu ulangi audit MP4 akhir. Jangan unggah folder kerja, track, transkrip atau input bersama output publik.

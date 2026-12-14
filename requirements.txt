@@ -17,6 +17,7 @@ pysubs2>=1.7.0
 rembg>=2.0.59
 onnxruntime>=1.19.0
 soundfile>=0.12.1
+moderngl>=5.10
 
 # Optional heavy audio features (installed separately to avoid torch version conflicts):
 #   pip install pyannote.audio --no-deps   (multi-speaker diarization)

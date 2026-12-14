@@ -1,0 +1,253 @@
+"""Word timings, phrase boundaries and reusable transparent overlays."""
+
+import re
+from difflib import SequenceMatcher
+from functools import lru_cache
+from math import isfinite
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+FONT = (
+    Path(__file__).resolve().parents[1]
+    / "animations/styles/stick-figure/engine/template/web/fonts/Poppins-Bold.ttf"
+)
+JOIN = {
+    "di",
+    "ke",
+    "dari",
+    "yang",
+    "dengan",
+    "dan",
+    "atau",
+    "tidak",
+    "bukan",
+    "belum",
+    "enggak",
+    "untuk",
+    "sama",
+    "karena",
+    "saat",
+    "pada",
+}
+UNITS = {
+    "km",
+    "km²",
+    "kg",
+    "meter",
+    "tahun",
+    "detik",
+    "jam",
+    "menit",
+    "persen",
+    "juta",
+    "ribu",
+    "miliar",
+    "hari",
+    "%",
+    "km2",
+    "cm",
+    "liter",
+}
+
+
+def norm(s):
+    return re.sub(r"[^\w%]", "", s.casefold())
+
+
+def protected(a, b):
+    return (
+        norm(a) in JOIN
+        or (any(i.isdigit() for i in a) and norm(b) in UNITS)
+        or (a.istitle() and b.istitle() and a[-1] not in ".?!")
+    )
+
+
+def align(words, phrases):
+    """Anchor corrected captions on matching transcript words, interpolate edited spans."""
+    if not words:
+        if phrases:
+            raise ValueError("Edited phrases need word timestamps")
+        return []
+    starts = [float(w["startSec"]) for w in words]
+    ends = [float(w["endSec"]) for w in words]
+    if (
+        any(not isfinite(t) or t < 0 for t in starts + ends)
+        or starts != sorted(starts)
+        or any(b < a for a, b in zip(starts, ends))
+    ):
+        raise ValueError("Invalid transcript timing")
+    raw = [w["word"].strip() for w in words]
+    if any(not w for w in raw):
+        raise ValueError("Empty transcript token")
+    if phrases is None:
+        phrases = []
+        block = []
+        for i, w in enumerate(raw):
+            if block:
+                stop = starts[i] - ends[i - 1] > 0.45 or raw[i - 1][-1] in ".?!"
+                if stop or (
+                    (len(block) >= 4 or len(" ".join(block + [w])) > 27)
+                    and not protected(raw[i - 1], w)
+                ):
+                    phrases.append(" ".join(block))
+                    block = []
+            block.append(w)
+        phrases.append(" ".join(block))
+    tokens = " ".join(phrases).split()
+    if not phrases or any(not s.strip() for s in phrases):
+        raise ValueError("Empty caption phrase")
+    anchors = {0: starts[0], len(tokens): ends[-1]}
+    matches = SequenceMatcher(
+        None, list(map(norm, raw)), list(map(norm, tokens)), autojunk=False
+    )
+    if matches.ratio() < 0.42:
+        raise ValueError(
+            "Too few timing anchors. Check transcript or realign the edit."
+        )
+    for x, y, n in matches.get_matching_blocks():
+        for j in range(n):
+            anchors[y + j] = starts[x + j]
+    ix = sorted(anchors)
+    times = np.interp(range(len(tokens)), ix, [anchors[j] for j in ix]).tolist()
+    out = []
+    i = 0
+    for phrase in phrases:
+        n = len(phrase.split())
+        end = times[i + n] if i + n < len(times) else ends[-1]
+        end = min(
+            end,
+            max(
+                ends[
+                    min(
+                        len(ends) - 1,
+                        int(np.searchsorted(starts, times[i + n - 1], side="right"))
+                        - 1,
+                    )
+                ]
+                + 0.18,
+                times[i + n - 1] + 0.36,
+            ),
+        )
+        out.append({"text": phrase, "times": times[i : i + n], "end": end})
+        i += n
+    return out
+
+
+@lru_cache(64)
+def font(size):
+    return ImageFont.truetype(str(FONT), size)
+
+
+def overlay(img):
+    a = cv.cvtColor(np.asarray(img), cv.COLOR_RGBA2BGRA)
+    alpha = cv.cvtColor(a[:, :, 3], cv.COLOR_GRAY2BGR)
+    return cv.multiply(a[:, :, :3], alpha, scale=1 / 255), 255 - alpha
+
+
+def put(img, x, y, obj):
+    a, b = obj
+    roi = img[y : y + len(a), x : x + a.shape[1]]
+    cv.multiply(roi, b, roi, scale=1 / 255)
+    cv.add(roi, a, roi)
+
+
+def layout(phrase):
+    tokens = phrase.split()
+    if not tokens:
+        raise ValueError("Empty text")
+    choices = [(tokens, [])] + [
+        (tokens[:i], tokens[i:])
+        for i in range(1, len(tokens))
+        if not protected(tokens[i - 1], tokens[i])
+    ]
+    for size in range(64, 35, -2):
+        f = font(size)
+        valid = [
+            q for q in choices if max(f.getlength(" ".join(line)) for line in q) <= 810
+        ]
+        if valid:
+            return size, min(
+                valid,
+                key=lambda q: (
+                    bool(q[1]),
+                    abs(len(" ".join(q[0])) - len(" ".join(q[1]))),
+                ),
+            )
+    raise ValueError(f"Split long caption or title: {phrase}")
+
+
+@lru_cache(32)
+def caption(phrase, active, keys):
+    size, lines = layout(phrase)
+    im = Image.new("RGBA", (948, 224))
+    d = ImageDraw.Draw(im)
+    f = font(size)
+    i = 0
+    for row, line in enumerate(lines):
+        x = (948 - f.getlength(" ".join(line))) / 2
+        y = 112 if not lines[1] else 72 + row * 78
+        for word in line:
+            key = norm(word) in keys
+            color = ("#ffdb43" if key else "white") if i <= active else "#cecdd2"
+            d.text(
+                (x, y),
+                word,
+                anchor="lm",
+                font=f,
+                fill=color,
+                stroke_fill="#101019",
+                stroke_width=1,
+            )
+            if key and i == active:
+                d.rounded_rectangle(
+                    (x, y + 39, x + f.getlength(word), y + 43), 2, fill=color
+                )
+            x += f.getlength(word + " ")
+            i += 1
+    shade = Image.new("RGBA", im.size, (9, 8, 17, 0))
+    a = (
+        im.getchannel("A")
+        .filter(ImageFilter.MaxFilter(7))
+        .filter(ImageFilter.GaussianBlur(4))
+    )
+    shade.putalpha(a.point(lambda x: min(248, x * 1.55)))
+    return overlay(Image.alpha_composite(shade, im))
+
+
+def watermark(spec, base):
+    if spec is None:
+        return None
+    if bool(spec.get("src")) == bool(spec.get("text")):
+        raise ValueError("Choose one watermark src or text")
+    if spec.get("src"):
+        with Image.open(base / spec["src"]) as logo:
+            img = logo.convert("RGBA")
+            img.thumbnail((200, 100), Image.Resampling.LANCZOS)
+    else:
+        img = Image.new("RGBA", (500, 82))
+        d = ImageDraw.Draw(img)
+        if font(39).getlength(spec["text"]) > 490:
+            raise ValueError("Watermark text too long")
+        d.text(
+            (3, 41),
+            spec["text"],
+            font=font(39),
+            fill="white",
+            anchor="lm",
+            stroke_width=2,
+            stroke_fill="black",
+        )
+        img = img.crop(img.getbbox())
+    opacity = float(spec.get("opacity", 0.5))
+    if not 0 < opacity <= 1:
+        raise ValueError("Invalid watermark opacity")
+    img.putalpha(img.getchannel("A").point(lambda x: int(x * opacity)))
+    x, y = {
+        "top-left": (64, 92),
+        "top-center": ((1080 - img.width) // 2, 92),
+        "above-caption": ((1080 - img.width) // 2, 1150 - img.height),
+    }[spec.get("position", "top-left")]
+    return x, y, overlay(img)
