@@ -313,7 +313,7 @@ export const StudioFluidClay: React.FC<{
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const streamD = 'M 540 320 C 526 480, 558 610, 540 760';
+  const streamD = 'M 540 430 C 526 540, 558 640, 540 760';
   const streamEv = evolvePath(pourP, streamD);
 
   // Squash & stretch elastic reaction right when liquid hits the clay object
