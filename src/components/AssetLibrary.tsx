@@ -1,5 +1,6 @@
 import React from 'react';
-import { Bell, CheckCircle2, Quote, TrendingUp, XCircle } from 'lucide-react';
+import { Bell, Quote, TrendingUp } from 'lucide-react';
+import { evolvePath } from '@remotion/paths';
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame } from 'remotion';
 import { FONTS, resolveMoodColors, type TalkingHeadTheme } from '../themes';
 import type { OverlayBeat } from '../types';
@@ -212,7 +213,10 @@ export const BrokenHabitScene: React.FC<{
 };
 
 /**
- * Split Verdict Scale (Myth vs Reality Duel with kinetic slash reveal)
+ * Borderless Editorial Balance Scale (`verdict-scale`) — ZERO cards/boxes!
+ * Real animated SVG mechanical balance beam that physically tilts under weight,
+ * paired with oversized Vox-style borderless kinetic typography, live ink strike,
+ * and highlighter marker sweep.
  */
 export const VerdictScaleScene: React.FC<{
   beat: OverlayBeat;
@@ -221,62 +225,169 @@ export const VerdictScaleScene: React.FC<{
   total: number;
   fps: number;
 }> = ({ beat, theme, local, total, fps }) => {
-  const enter = interpolate(local, [4, 18], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
-  const rightPop = spring({ frame: Math.max(0, local - 18), fps, config: { damping: 13, stiffness: 200 } });
+  const mood = resolveMoodColors(theme, beat.mood);
+  const headIn = spring({ frame: Math.max(0, local - 3), fps, config: { damping: 16, stiffness: 180 } });
+  const leftIn = spring({ frame: Math.max(0, local - 10), fps, config: { damping: 15, stiffness: 170 } });
+  const tipFrame = Math.min(34, Math.round(total * 0.28));
+  const tipSpring = spring({ frame: Math.max(0, local - tipFrame), fps, config: { damping: 11, stiffness: 115, mass: 1.1 } });
+
+  // Physical scale beam angle: starts level/slightly left (-6deg), physically tips right (+13deg)
+  const beamDeg = interpolate(tipSpring, [0, 1], [-5.5, 13.5]);
+  const beamRad = (beamDeg * Math.PI) / 180;
+  const armLen = 250;
+  const cx = 420;
+  const cy = 158;
+  const lx = cx - Math.cos(beamRad) * armLen;
+  const ly = cy - Math.sin(beamRad) * armLen;
+  const rx = cx + Math.cos(beamRad) * armLen;
+  const ry = cy + Math.sin(beamRad) * armLen;
+
+  // Live SVG hand-drawn red strike path on left side & highlighter sweep on right side
+  const strikeProg = interpolate(local, [tipFrame + 4, tipFrame + 20], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const markSweep = interpolate(local, [tipFrame + 6, tipFrame + 26], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.cubic),
+  });
+  const strikeD = 'M 6 24 C 120 15, 250 28, 390 12';
+  const strikeEvo = evolvePath(strikeProg, strikeD);
+  const ink = theme.isLight ? '#141413' : '#F8FAFC';
+  const mutedInk = theme.isLight ? '#57534E' : 'rgba(248,250,252,0.62)';
+  const dangerCol = '#DC2626';
+  const winCol = theme.isLight ? '#0F766E' : '#34D399';
+  const hlBg = theme.isLight ? 'rgba(250, 204, 21, 0.42)' : 'rgba(52, 211, 153, 0.24)';
 
   return (
     <SceneTransition
       styleType={beat.transition ?? 'shutter-split'}
       local={local}
       total={total}
-      ribbonA={beat.ribbonColors?.[0] ?? '#EF4444'}
-      ribbonB={beat.ribbonColors?.[1] ?? '#10B981'}
+      ribbonA={beat.ribbonColors?.[0] ?? dangerCol}
+      ribbonB={beat.ribbonColors?.[1] ?? winCol}
       bg={theme.cutawayBg}
       zIndex={34}
     >
-      <AbsoluteFill style={{ padding: '240px 156px 460px 84px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center', gap: 24 }}>
-          <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, color: theme.accent, letterSpacing: '0.14em' }}>
-            {beat.tag ?? 'PERBANDINGAN FAKTA'}
-          </div>
-          <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: theme.text }}>
-            {beat.title}
+      <AbsoluteFill style={{ padding: '240px 104px 460px 84px', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+          {/* Editorial Eyebrow + Oversized Borderless Display Headline */}
+          <div style={{ opacity: headIn, transform: `translateY(${(1 - headIn) * 28}px)` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+              <div style={{ width: 32, height: 3, background: mood.accent }} />
+              <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: mood.accent, letterSpacing: '0.18em' }}>
+                {beat.tag ?? 'TIMBANGAN FAKTA'}
+              </span>
+            </div>
+            <div style={{ fontFamily: FONTS.display, fontSize: 80, lineHeight: 0.94, color: ink, letterSpacing: '-0.02em' }}>
+              {beat.title}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Real Physical SVG Balance Scale Beam (ZERO cards!) */}
+          <svg width="840" height="310" viewBox="0 0 840 310" style={{ overflow: 'visible', alignSelf: 'center' }}>
+            {/* Fulcrum pillar & base */}
+            <line x1={cx} y1={cy + 6} x2={cx} y2={288} stroke={ink} strokeWidth="5" strokeLinecap="round" opacity={0.85} />
+            <polygon points={`${cx},${cy - 8} ${cx - 22},${cy + 26} ${cx + 22},${cy + 26}`} fill={mood.accent} />
+            <line x1={cx - 88} y1={288} x2={cx + 88} y2={288} stroke={ink} strokeWidth="6" strokeLinecap="round" />
+
+            {/* Tilting crossbar beam */}
+            <line x1={lx} y1={ly} x2={rx} y2={ry} stroke={ink} strokeWidth="7" strokeLinecap="round" />
+            <circle cx={cx} cy={cy} r="10" fill={theme.cutawayBg} stroke={ink} strokeWidth="5" />
+
+            {/* Left pan (lighter / rises up) */}
+            <g opacity={leftIn}>
+              <line x1={lx} y1={ly} x2={lx - 44} y2={ly + 76} stroke={mutedInk} strokeWidth="2.5" />
+              <line x1={lx} y1={ly} x2={lx + 44} y2={ly + 76} stroke={mutedInk} strokeWidth="2.5" />
+              <path d={`M ${lx - 54} ${ly + 76} Q ${lx} ${ly + 104} ${lx + 54} ${ly + 76} Z`} fill={dangerCol} opacity={0.85} />
+              <circle cx={lx} cy={ly} r="6" fill={dangerCol} />
+            </g>
+
+            {/* Right pan (heavier / sinks down with impact weight) */}
+            <g opacity={interpolate(tipSpring, [0, 0.25], [0.4, 1], { extrapolateRight: 'clamp' })}>
+              <line x1={rx} y1={ry} x2={rx - 52} y2={ry + 80} stroke={winCol} strokeWidth="3" />
+              <line x1={rx} y1={ry} x2={rx + 52} y2={ry + 80} stroke={winCol} strokeWidth="3" />
+              <path d={`M ${rx - 64} ${ry + 80} Q ${rx} ${ry + 114} ${rx + 64} ${ry + 80} Z`} fill={winCol} />
+              <circle cx={rx} cy={ry} r="7" fill={winCol} />
+            </g>
+          </svg>
+
+          {/* Open-Canvas Borderless Typographic Contrast (Zero Boxes / Zero Borders) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 38, alignItems: 'start', paddingTop: 6 }}>
+            {/* Left side: recedes & struck through with live ink path */}
             <div
               style={{
-                padding: '26px 28px',
-                borderRadius: 22,
-                background: 'rgba(239, 68, 68, 0.12)',
-                border: '2px solid #EF4444',
-                transform: `translateX(${(1 - enter) * -90}px)`,
+                opacity: leftIn * interpolate(tipSpring, [0, 1], [1, 0.56]),
+                transform: `translateY(${interpolate(tipSpring, [0, 1], [0, -10]).toFixed(1)}px)`,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                <XCircle size={28} color="#EF4444" />
-                <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#FCA5A5' }}>YANG TERLIHAT</span>
+              <div style={{ fontFamily: FONTS.mono, fontSize: 17, fontWeight: 800, color: dangerCol, letterSpacing: '0.16em', marginBottom: 8 }}>
+                01 · YANG TERLIHAT
               </div>
-              <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.leftTitle}</div>
-              {beat.leftDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.leftDetail}</div>}
+              <div style={{ position: 'relative', display: 'inline-block' }}>
+                <div style={{ fontFamily: FONTS.display, fontSize: 44, lineHeight: 1.04, color: ink }}>
+                  {beat.leftTitle}
+                </div>
+                <svg
+                  width="105%"
+                  height="38"
+                  viewBox="0 0 400 38"
+                  preserveAspectRatio="none"
+                  style={{ position: 'absolute', left: -4, top: '34%', pointerEvents: 'none' }}
+                >
+                  <path
+                    d={strikeD}
+                    fill="none"
+                    stroke={dangerCol}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={strikeEvo.strokeDasharray}
+                    strokeDashoffset={strikeEvo.strokeDashoffset}
+                  />
+                </svg>
+              </div>
+              {beat.leftDetail && (
+                <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: mutedInk, marginTop: 10, lineHeight: 1.4 }}>
+                  {beat.leftDetail}
+                </div>
+              )}
             </div>
 
+            {/* Right side: heavier winning reality with highlighter marker sweep */}
             <div
               style={{
-                padding: '26px 28px',
-                borderRadius: 22,
-                background: 'rgba(16, 185, 129, 0.14)',
-                border: '2px solid #10B981',
-                transform: `translateX(${(1 - rightPop) * 90}px)`,
-                opacity: rightPop,
+                borderLeft: `3px solid ${winCol}`,
+                paddingLeft: 24,
+                opacity: interpolate(tipSpring, [0, 0.3], [0.25, 1], { extrapolateRight: 'clamp' }),
+                transform: `translateY(${interpolate(tipSpring, [0, 1], [24, 0]).toFixed(1)}px)`,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                <CheckCircle2 size={28} color="#10B981" />
-                <span style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, color: '#6EE7B7' }}>FAKTA NYATA</span>
+              <div style={{ fontFamily: FONTS.mono, fontSize: 17, fontWeight: 800, color: winCol, letterSpacing: '0.16em', marginBottom: 8 }}>
+                02 · YANG MENENTUKAN
               </div>
-              <div style={{ fontFamily: FONTS.sans, fontSize: 32, fontWeight: 800, color: theme.text }}>{beat.rightTitle}</div>
-              {beat.rightDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: theme.muted, marginTop: 6 }}>{beat.rightDetail}</div>}
+              <div style={{ position: 'relative', display: 'inline-block' }}>
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: -6,
+                    bottom: 2,
+                    height: '44%',
+                    width: `${markSweep.toFixed(1)}%`,
+                    background: hlBg,
+                    zIndex: 0,
+                  }}
+                />
+                <div style={{ position: 'relative', zIndex: 1, fontFamily: FONTS.display, fontSize: 50, lineHeight: 1.02, color: ink }}>
+                  {beat.rightTitle}
+                </div>
+              </div>
+              {beat.rightDetail && (
+                <div style={{ fontFamily: FONTS.sans, fontSize: 23, fontWeight: 600, color: ink, opacity: 0.85, marginTop: 10, lineHeight: 1.4 }}>
+                  {beat.rightDetail}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -334,7 +445,7 @@ export const GrowthChartScene: React.FC<{
             {beat.tag ?? 'PROGRES NYATA'}
           </div>
           <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
-          <div style={{ background: mood.cardBg, borderRadius: 24, border: `1.5px solid ${mood.accent}`, padding: '28px 24px 20px' }}>
+          <div style={{ padding: '16px 0 8px', borderBottom: `2px solid ${mood.accent}44` }}>
             <svg width="100%" height="300" viewBox={`0 0 ${w} ${h}`}>
               <defs>
                 <linearGradient id={`chartFill-${beat.startSec}`} x1="0" y1="0" x2="0" y2="1">

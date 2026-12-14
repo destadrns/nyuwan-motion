@@ -51,6 +51,20 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
       - Tool ini otomatis memilihkan aset **segar & belum terpakai** dari **36 Lottie offline** (`24` Google Noto + `12` MIT `useAnimations` yang kini auto-invert di latar gelap!), **8 CC0 BGM MP3**, **12 mood bed**, **10 tema**, **3 subtitle kalem**, & **6 dunia visual berbeda**, sekaligus memberi perintah `fetch_assets.py` (`noto` 881 / `useanim` 302 / `bgm` 1,111+ / `video` / `photo` / `iconify` 200k+) bila butuh aset baru khusus topik!
     - **Universal Worlds lainnya:** `adaptive-myth-buster`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-process-flow`, `adaptive-meter-shift`, `adaptive-duel-compare`, `adaptive-clip-cutaway` (`animations/styles/` kustom). Lihat [living-motion-craft.md](./references/living-motion-craft.md) & [animation-styles-pack.md](./references/animation-styles-pack.md).
   - **DILARANG asal pakai `world-*` spesifik (`LivingMotionWorlds.tsx`):** Adegan `world-cycling-collapse`, `world-warm-tea`, `world-oxygen-drain`, `world-xray-scanner`, `world-marathon-tape` HANYA boleh dipakai jika topik video benar-benar sesuai (sepeda/teh/paru/rontgen/lari). Untuk topik lain (gizi/micin, tidur, psikologi, finansial, teknologi, bisnis, dst.), WAJIB pakai `adaptive-*` atau komponen editorial/data yang sudah dibungkus `SceneTransition` (`editorial-pointer`, `editorial-paper-quote`, `editorial-rack-dial`, `editorial-elevation`, `editorial-victory-chrono`, `verdict-scale`, `timeline-journey`, `growth-chart`, `notif-stack`) + cari ikon relevan via `scripts/fetch_assets.py iconify "<kata>"`.
+- **ANTI-CARD & OPEN-SOURCE EDITORIAL MOTION CRAFT (ZERO SAAS CARD SLOP!):**
+  - **DILARANG KERAS** membuat desain kotak/card berbingkai (`borderRadius` + `border` + background kotak ala presentasi web/SaaS) lalu cuma dikasih animasi slide/pop! Overlay card lama (`cutaway-card`, `bento-compare`, `progress-card`, `health-bar`, `ios-toggle`) **DIBLOKIR OTOMATIS** oleh `scripts/verify_sync.py`.
+  - **Ganti dengan Tata Bahasa Motion Editorial Terbuka (Vox / `iart-ai/motion-skills` / `remotion-kinetic-kit`):**
+    1. **Metafora Fisik Nyata:** `verdict-scale` (timbangan mekanis SVG dengan palang miring fisika spring + coretan tinta live `evolvePath` + sapuan stabilo — NOL kotak!).
+    2. **Split-Screen Diagonal Penuh:** `adaptive-duel-compare` (tirai diagonal full-bleed `clipPath` yang bergeser dinamis + tipografi raksasa tanpa batas + coretan tinta — NOL card!).
+    3. **Full-Bleed Curtain Wipe:** `adaptive-myth-buster` (sapuan laser penuh dari ujung ke ujung layar di atas foto `bgSrc` — NOL bingkai kotak!).
+    4. **Jalur Tinta & Kanvas Terbuka:** `narrative-journey-path`, `narrative-morph-shift`, `narrative-doc-annotate`, `growth-chart` (`@remotion/paths` + `roughjs` langsung di atas kanvas terbuka).
+    5. **Diegetic UI HANYA Jika Konteksnya UI Asli:** `living-search-scan` / `living-chat-convo` HANYA dipakai bila pembicara memang membahas pencarian/chat/DM (maks 1 klip per wave).
+- **STANDAR RESOLUSI, FPS & BITRATE ANTI-PECAH (YouTube Shorts, TikTok, Facebook Reels):**
+  - **Resolusi Wajib:** **`1080×1920`** (9:16 Full HD; hindari upscale 4K untuk TikTok/Reels agar tidak memicu re-kompresi agresif).
+  - **FPS Optimal Anti-Pecah:**
+    - **Default Podcast / TalkingHead / Edukasi: `30 fps`** (`"fps": 30` di `project.json`) — pada batas bitrate TikTok & FB Reels, `30 fps` memberi **2× data per frame** dibanding `60 fps` sehingga wajah, rambut, dan teks tetap tajam tanpa pecah/macro-blocking (plus render 2× lebih cepat).
+    - **Gaming / Sports / Fast Action ONLY: `60 fps`** — hanya bila footage sumber asli 60fps & gerakan cepat, gunakan `CRF 15` (`15–20 Mbps`).
+  - **Master Encoding (`remotion.config.ts`):** H.264 High (`yuv420p`, `--color-space=bt709`), **`CRF 16`** (`10–15 Mbps` @ 30fps), `jpegQuality: 95`, `x264Preset: medium`, audio AAC **`320k`** 48kHz (`-14 LUFS`).
 - **Durasi Cutaway Singkat & Prioritas Wajah Pembicara:** Setiap cutaway full-screen (`adaptive-*`, `world-*`, `verdict-scale`, `timeline-journey`, `growth-chart`) wajib singkat & punchy: **`2.5–4.5 detik` maksimal** (dilarang menahan cutaway `>5 detik` sampai pembicara terasa hilang tertimpa grafis). Jaga minimal **70–80% total durasi klip** tetap menampilkan wajah & ekspresi pembicara (gunakan overlay ringan non-blocking seperti `editorial-pointer`, `editorial-ticker`, atau `editorial-rack-dial` bila butuh durasi lebih panjang).
 - **Sound Design & BGM Adaptif (WAJIB Sesuai Latar Visual):** Jangan pakai `whoosh`/`pop`/`slam` atau BGM generik yang sama untuk semua video! Pilih 1 dari **6 Profil Sound Design** + **12 Procedural Mood Beds** ATAU **8+ Real CC0-1.0 BGM** (1,111+ tersedia via `fetch_assets.py bgm`) di [sound-design-pack.md](./references/sound-design-pack.md) (`editorial`, `cartoon`, `cosmic`, `tech`, `retro`, `drama`, `volume: 0.08–0.13`) agar suara transisi, foley, dan musik menyatu dengan gaya visual clip.
 - **ANTI-SLOP MULTI-CLIP & MAX 5 CLIPS PER BATCH (WAJIB saat diminta `>= 2 clip`):**
@@ -191,7 +205,7 @@ python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words
       - **KONTINUITAS TONE PER CLIP:** Jaga permukaan (`surface: "white"` / `"paper"` vs gelap) tetap kohesif antar scene dalam 1 clip — hindari lompatan kontras ekstrem dari studio putih terang langsung ke latar hitam pekat kecuali sengaja membuat kontras dramatis *before/after*.
       - **ANTI-KOTAK & FLUID PHYSICS (WAJIB):** JANGAN mengurung ilustrasi di dalam kotak kartu putih berbingkai (`<rect rx=... stroke=...>`) yang kaku atau pola seragam (tag atas → kotak tengah → pil tombol bawah). Biarkan objek/ilustrasi **melayang bebas di kanvas penuh** dengan komposisi organik bervariasi (split diagonal, jalur S-curve, lapisan stratum, sinar matahari, lensa mengorbit, `spring()` overshoot + gerakan hidup kontinu di setiap frame).
   - **Saat ada klaim/mitos yang dibantah:** `adaptive-myth-buster` (cutaway penuh dengan scanner wipe + `leftIcon`/`rightIcon` sesuai topik) atau `editorial-pointer` / `kinetic-callout` (`title` + `highlightPhrase` untuk `strikeText: true` di atas live speaker) + `punch-in`.
-  - **Saat pembicara menyebut angka, harga, statistik, atau gejala:** `adaptive-stat-impact` (`fromNum`→`toNum`, `prefix`, `unit`, `iconifyIcon`), `adaptive-meter-shift` (transisi meteran naik/turun), `editorial-rack-dial`, `editorial-elevation`, atau `notif-stack` / `progress-card`.
+  - **Saat pembicara menyebut angka, harga, statistik, atau gejala:** `adaptive-stat-impact` (`fromNum`→`toNum`, `prefix`, `unit`, `iconifyIcon`), `adaptive-meter-shift` (transisi meteran naik/turun), `editorial-rack-dial`, `editorial-elevation`, atau `growth-chart` (kanvas terbuka tanpa kartu).
   - **Saat ada kutipan kuat atau analogi:** `adaptive-story-quote` (`surface: "paper"` atau mood gelap + `highlightPhrase` + `iconifyIcon`), `editorial-paper-quote`, atau `prop-float`.
   - **Saat membandingkan A vs B / pro vs kontra (JARANG — jangan dijadikan default!):** HANYA pakai `adaptive-duel-compare` jika pembicara benar-benar memperdebatkan 2 pilihan/kubu secara eksplisit. Jangan ulangi pola "VS" di setiap klip; variasikan `surface: "paper"` vs gelap dan utamakan `adaptive-meter-shift`, `adaptive-process-flow`, `adaptive-stat-impact`, `adaptive-story-quote`, `adaptive-myth-buster`, `growth-chart`, `timeline-journey`, atau `editorial-pointer` sesuai konteks obrolan.
   - **Saat ada mekanisme bertahap / kronologi / kesimpulan:** `adaptive-process-flow` (`items[].icon` + `time` + `label` + `detail`), `timeline-journey`, `growth-chart`, atau `editorial-victory-chrono`, dipadukan `cameraBeats` & SFX (`whoosh`, `pop`, `slam`, `riser`, `chime`) seperlunya agar ritme klip terasa hidup.
@@ -230,12 +244,14 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
   - Semua elemen utama aman di dalam `x: 88..920`, `y: 250..1390`?
 - Perbaiki jika ada cacat sebelum lanjut render panjang.
 
-### 4.2 Render Final HD (TikTok & YT Shorts) & Verifikasi Output
+### 4.2 Render Final HD Anti-Pecah (1080×1920, 30fps Default) & Verifikasi Output
 - **Folder Output Wajib Per Video YouTube (`output/<video-slug>/`):** JANGAN pernah menaruh `.mp4` langsung berantakan di root `output/`. Setiap link YouTube / video sumber wajib dibuatkan subfolder tersendiri yang rapi (misal `output/pandji-felix-putbal/<clip-slug>.mp4`, `output/raditya-dika-dr-tirta/<clip-slug>.mp4`).
-- **Standar HD TikTok & YT Shorts:** Gunakan `fps: 30` untuk podcast 29.97/30fps (jatah bitrate per frame 2× lebih tajam di TikTok + render 2× lebih cepat; `60fps` hanya untuk sumber 60fps), wajib `--pixel-format=yuv420p --color-space=bt709 --crf=20 --gl=angle` agar terdeteksi HD (bukan SD `yuvj420p/bt470bg`) dan lolos ingest HD TikTok tanpa blur `540p`.
+- **Standar Anti-Pecah YT Shorts, TikTok & FB Reels:**
+  - Gunakan **`1080×1920` @ `30 fps`** (`"fps": 30`) sebagai default semua podcast/talking-head/edukasi agar jatah bitrate per frame **2× lebih besar** dan tidak pecah/blur saat di-recompress TikTok & FB Reels (`60 fps` HANYA untuk klip gaming/sports/fast-action dari sumber 60fps).
+  - `remotion.config.ts` sudah mengunci `jpegQuality: 95`, `codec: h264`, `pixelFormat: yuv420p`, `crf: 16` (`~12–15 Mbps` @ 30fps), `x264Preset: medium`, `audioBitrate: 320k` — tambahkan `--color-space=bt709` saat render agar terdeteksi HD (bukan SD `bt470bg`).
 - **Mode Full Motion Graphics (Remotion):**
   ```bash
-  npx remotion render build-check <CompositionId> output/<video-slug>/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=20
+  npx remotion render build-check <CompositionId> output/<video-slug>/<slug>.mp4 --props=projects/<slug>/project.json --concurrency=4 --gl=angle --pixel-format=yuv420p --color-space=bt709 --crf=16
   ```
 - **Mode Fast ASS Burn-In (cepat tanpa Remotion):**
   ```bash
@@ -247,7 +263,14 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
   python scripts/media_prep.py cleanup --raw
   ```
   - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
-  - **Otomatis sertakan paket upload per clip:** Setiap kali selesai render, langsung berikan **Judul YT Shorts + Caption siap copy-paste (hook singkat + pertanyaan pemicu komentar) + 5–6 hashtag niche** untuk masing-masing clip bersama link `output/<video-slug>/<slug>.mp4`, lalu tanyakan: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua file bahan `raw/`)?"* — jika user bilang **selesai**, baru jalankan `python scripts/media_prep.py cleanup --all-raw`.
+
+### 4.3 Paket Upload Siap Publish (WAJIB Setiap Selesai Generate — DILARANG TERLEWAT!)
+Setiap kali selesai render 1 atau beberapa clip, **WAJIB** langsung sertakan paket copy-paste lengkap untuk **SETIAP** clip bersama link `output/<video-slug>/<slug>.mp4`:
+1. **Judul Viral** (`<= 60 karakter`, curiosity gap kuat, cocok untuk YT Shorts / TikTok / FB Reels).
+2. **Deskripsi Singkat + Hook CTA** (`1–2 kalimat` pemantik opini/komentar penonton).
+3. **5–7 Hashtag Relevan** (campuran nama tokoh/niche + broad discovery).
+4. **Checklist Singkat Upload Anti-Pecah** (ingatkan jika upload via HP: aktifkan *Allow high-quality uploads* di TikTok & *Upload at highest quality* di FB/IG Reels via Wi-Fi).
+5. Tanyakan singkat: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua bahan `raw/`)?"* — baru jalankan `python scripts/media_prep.py cleanup --all-raw` bila user menjawab selesai.
 
 ---
 

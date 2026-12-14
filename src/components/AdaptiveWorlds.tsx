@@ -137,7 +137,7 @@ const EditorialEmblem: React.FC<{
   );
 };
 
-/** 1. ADAPTIVE MYTH BUSTER (`adaptive-myth-buster`) — Sleek editorial scanner reveal. */
+/** 1. ADAPTIVE MYTH BUSTER (`adaptive-myth-buster`) — Full-bleed borderless curtain scanner (ZERO cards!). */
 export const AdaptiveMythBuster: React.FC<{
   beat: OverlayBeat;
   local: number;
@@ -145,6 +145,7 @@ export const AdaptiveMythBuster: React.FC<{
   fps: number;
 }> = ({ beat, local, total, fps }) => {
   const pal = editorialPalette(beat.mood ?? 'danger', beat.surface, beat.ribbonColors);
+  const bgUrl = resolveAsset(beat.bgSrc);
   const scanStart = Math.round(total * 0.22);
   const scanEnd = Math.round(total * 0.54);
   const splitPct = interpolate(local, [scanStart, scanEnd], [96, 4], {
@@ -165,71 +166,86 @@ export const AdaptiveMythBuster: React.FC<{
       bg={pal.bg}
     >
       <EditorialBackdrop accent={pal.accent} glow={pal.glow} isLight={pal.isLight} />
+
+      {/* Full-bleed contextual background photo with editorial scrim (Zero box/card!) */}
+      {bgUrl && (
+        <AbsoluteFill style={{ opacity: pal.isLight ? 0.14 : 0.24 }}>
+          <Img
+            src={bgUrl}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${interpolate(local, [0, total], [1.04, 1.12]).toFixed(4)})`,
+              filter: isRevealed ? 'saturate(1.05)' : 'grayscale(0.85) contrast(1.08)',
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              background: pal.isLight
+                ? 'linear-gradient(180deg, rgba(244,239,230,0.88) 0%, rgba(244,239,230,0.68) 50%, rgba(244,239,230,0.92) 100%)'
+                : 'linear-gradient(180deg, rgba(10,12,18,0.86) 0%, rgba(10,12,18,0.64) 50%, rgba(10,12,18,0.92) 100%)',
+            }}
+          />
+        </AbsoluteFill>
+      )}
+
+      {/* Full-bleed curtain wipe layer (sweeps across entire 1080x1920 stage) */}
+      <AbsoluteFill
+        style={{
+          background: pal.isLight ? 'rgba(220,214,203,0.72)' : 'rgba(8,10,16,0.76)',
+          clipPath: `inset(0% ${(100 - splitPct).toFixed(1)}% 0% 0%)`,
+        }}
+      />
+
+      {/* Edge-to-edge glowing vertical scan beam */}
       <div
         style={{
           position: 'absolute',
-          left: 110,
-          right: 110,
-          top: 280,
-          bottom: 540,
+          top: 0,
+          bottom: 0,
+          left: `${splitPct.toFixed(1)}%`,
+          width: 3,
+          background: pal.accent,
+          boxShadow: `0 0 28px ${pal.accent}`,
+          transform: 'translateX(-50%)',
+          opacity: splitPct > 5 && splitPct < 95 ? 0.95 : 0,
+        }}
+      />
+
+      {/* Open-canvas borderless kinetic typography + floating emblem */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 112,
+          top: 230,
+          bottom: 470,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          gap: 36,
+          gap: 34,
         }}
       >
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: 360,
-            borderRadius: 24,
-            overflow: 'hidden',
-            border: `1px solid ${pal.border}`,
-            background: pal.card,
-          }}
-        >
-          <AbsoluteFill style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-            <EditorialEmblem propSrc={beat.propSrc} iconifyIcon={beat.rightIcon ?? beat.iconifyIcon ?? 'ph:check-circle-duotone'} accent={pal.accent} isLight={pal.isLight} size={116} />
-            <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 700, letterSpacing: '0.2em', color: pal.accent }}>
-              {beat.tag ?? 'FAKTA SEBENARNYA'}
-            </div>
-          </AbsoluteFill>
-
-          <AbsoluteFill
-            style={{
-              background: pal.isLight ? '#E7E5E4' : '#111319',
-              clipPath: `inset(0% ${(100 - splitPct).toFixed(1)}% 0% 0%)`,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 18,
-            }}
-          >
-            <EditorialEmblem iconifyIcon={beat.leftIcon ?? 'ph:warning-circle-duotone'} accent={pal.muted} isLight={pal.isLight} size={116} />
-            <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 700, letterSpacing: '0.2em', color: pal.muted }}>
-              ANGGAPAN UMUM
-            </div>
-          </AbsoluteFill>
-
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: `${splitPct.toFixed(1)}%`,
-              width: 2,
-              background: pal.accent,
-              boxShadow: `0 0 20px ${pal.accent}`,
-              transform: 'translateX(-50%)',
-            }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+          <EditorialEmblem
+            propSrc={beat.propSrc}
+            iconifyIcon={isRevealed ? (beat.rightIcon ?? beat.iconifyIcon ?? 'ph:check-circle-duotone') : (beat.leftIcon ?? 'ph:warning-circle-duotone')}
+            accent={isRevealed ? pal.accent : pal.muted}
+            isLight={pal.isLight}
+            size={96}
           />
+          <div>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, letterSpacing: '0.2em', color: isRevealed ? pal.accent : pal.muted }}>
+              {isRevealed ? (beat.tag ?? 'FAKTA SEBENARNYA') : 'ANGGAPAN UMUM'}
+            </div>
+            <div style={{ width: 64, height: 3, background: isRevealed ? pal.accent : pal.border, marginTop: 10 }} />
+          </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ position: 'relative', display: 'inline-block', alignSelf: 'flex-start' }}>
-            <span style={{ fontFamily: FONTS.sans, fontSize: 34, fontWeight: 600, color: isRevealed ? pal.muted : pal.ink, opacity: isRevealed ? 0.55 : 0.9 }}>
+            <span style={{ fontFamily: FONTS.sans, fontSize: 36, fontWeight: 600, color: isRevealed ? pal.muted : pal.ink, opacity: isRevealed ? 0.52 : 0.92 }}>
               {beat.leftTitle ?? 'Mitos yang sering dipercaya'}
             </span>
             {isRevealed && (
@@ -238,7 +254,7 @@ export const AdaptiveMythBuster: React.FC<{
                 color={pal.accent}
                 local={local}
                 delay={Math.round((scanStart + scanEnd) * 0.45)}
-                width={Math.max(240, Math.min(760, (beat.leftTitle ?? 'Mitos yang sering dipercaya').length * 19))}
+                width={Math.max(240, Math.min(760, (beat.leftTitle ?? 'Mitos yang sering dipercaya').length * 20))}
                 strokeWidth={6}
               />
             )}
@@ -248,11 +264,11 @@ export const AdaptiveMythBuster: React.FC<{
             <div
               style={{
                 fontFamily: FONTS.display,
-                fontSize: 84,
-                lineHeight: 0.95,
+                fontSize: 88,
+                lineHeight: 0.94,
                 color: pal.ink,
                 textTransform: 'uppercase',
-                letterSpacing: '0.01em',
+                letterSpacing: '-0.01em',
                 transform: `translateY(${((1 - revPop) * 105).toFixed(1)}%)`,
               }}
             >
@@ -717,7 +733,7 @@ export const AdaptiveMeterShift: React.FC<{
   );
 };
 
-/** 6. ADAPTIVE DUEL COMPARE (`adaptive-duel-compare`) — Clean editorial contrast (zero loud neon cards). */
+/** 6. ADAPTIVE DUEL COMPARE (`adaptive-duel-compare`) — Full-bleed Vox diagonal split typography (ZERO cards!). */
 export const AdaptiveDuelCompare: React.FC<{
   beat: OverlayBeat;
   local: number;
@@ -725,18 +741,24 @@ export const AdaptiveDuelCompare: React.FC<{
   fps: number;
 }> = ({ beat, local, total, fps }) => {
   const pal = editorialPalette(beat.mood, beat.surface, beat.ribbonColors);
-  const switchFrame = Math.min(48, Math.round(total * 0.34));
-  const topPop = spring({ frame: Math.max(0, local - 6), fps, config: { damping: 18, stiffness: 150 } });
-  const botPop = spring({ frame: Math.max(0, local - switchFrame), fps, config: { damping: 18, stiffness: 150 } });
-  // 2-stage editorial focus shift: Option A dims & recedes right as Option B takes focus
-  const focusShift = interpolate(local, [switchFrame - 4, switchFrame + 18], [0, 1], {
+  const switchFrame = Math.min(44, Math.round(total * 0.34));
+  const topPop = spring({ frame: Math.max(0, local - 5), fps, config: { damping: 16, stiffness: 160 } });
+  const botPop = spring({ frame: Math.max(0, local - switchFrame), fps, config: { damping: 15, stiffness: 145 } });
+  const focusShift = interpolate(local, [switchFrame - 4, switchFrame + 22], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: MOTION_CURVES.expoOut,
   });
-  const topScale = interpolate(focusShift, [0, 1], [1.0, 0.965]);
-  const topOp = topPop * interpolate(focusShift, [0, 1], [1.0, 0.48]);
-  const botScale = interpolate(botPop, [0, 1], [0.95, 1.015]);
+
+  // Dynamic diagonal split plane rises dramatically when Option B overtakes Option A
+  const splitLeftY = interpolate(focusShift, [0, 1], [62, 42]);
+  const splitRightY = interpolate(focusShift, [0, 1], [54, 34]);
+  const markSweep = interpolate(local, [switchFrame + 6, switchFrame + 26], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: MOTION_CURVES.expoOut,
+  });
+  const topOp = topPop * interpolate(focusShift, [0, 1], [1.0, 0.44]);
 
   return (
     <SceneTransition
@@ -748,78 +770,122 @@ export const AdaptiveDuelCompare: React.FC<{
       bg={pal.bg}
     >
       <EditorialBackdrop accent={pal.accent} glow={pal.glow} isLight={pal.isLight} />
+
+      {/* Lower dynamic diagonal plane — full-bleed color wash (Zero card rectangles!) */}
+      <AbsoluteFill
+        style={{
+          background: pal.isLight
+            ? `linear-gradient(155deg, ${pal.accent}22 0%, ${pal.accent}0E 100%)`
+            : `linear-gradient(155deg, ${pal.accent}26 0%, rgba(7,10,16,0.92) 100%)`,
+          clipPath: `polygon(0% ${splitLeftY.toFixed(1)}%, 100% ${splitRightY.toFixed(1)}%, 100% 100%, 0% 100%)`,
+        }}
+      />
+
+      {/* Glowing diagonal architectural divider slash */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      >
+        <line
+          x1="0"
+          y1={(splitLeftY / 100) * 1920}
+          x2="1080"
+          y2={(splitRightY / 100) * 1920}
+          stroke={pal.accent}
+          strokeWidth="3.5"
+          opacity={0.85}
+        />
+      </svg>
+
+      {/* Top Zone: Option A (recedes + ink strike as Option B rises) */}
       <div
         style={{
           position: 'absolute',
-          left: 110,
-          right: 110,
-          top: 280,
-          bottom: 540,
+          left: 88,
+          right: 112,
+          top: 250,
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'center',
-          gap: 28,
+          gap: 14,
+          opacity: topOp,
+          transform: `translateY(${((1 - topPop) * 32 - focusShift * 18).toFixed(1)}px)`,
         }}
       >
         {beat.title && (
-          <div style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 700, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase', textAlign: 'center' }}>
+          <div style={{ fontFamily: FONTS.mono, fontSize: 19, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent, textTransform: 'uppercase', marginBottom: 6 }}>
             {beat.title}
           </div>
         )}
-
-        {/* Option A — Muted / Conventional */}
-        <div
-          style={{
-            padding: '32px 34px',
-            borderRadius: 22,
-            background: pal.card,
-            border: `1px solid ${pal.border}`,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 26,
-            transform: `translateY(${((1 - topPop) * 26).toFixed(1)}px) scale(${topScale.toFixed(4)})`,
-            opacity: topOp,
-          }}
-        >
-          <div style={{ width: 68, height: 68, borderRadius: 18, background: 'rgba(255,255,255,0.05)', border: `1px solid ${pal.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <IconifyIcon icon={beat.leftIcon ?? 'ph:x-circle-duotone'} width={36} height={36} color={pal.muted} />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 18 }}>
+          <span style={{ fontFamily: FONTS.mono, fontSize: 22, fontWeight: 800, color: pal.muted }}>01</span>
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <div style={{ fontFamily: FONTS.display, fontSize: 66, lineHeight: 0.96, color: pal.ink, letterSpacing: '-0.02em' }}>
+              {beat.leftTitle}
+            </div>
+            {focusShift > 0.25 && (
+              <HandDrawnMarker
+                kind="strike"
+                color="#EF4444"
+                local={local}
+                delay={switchFrame}
+                width={Math.max(220, Math.min(720, (beat.leftTitle ?? '').length * 32))}
+                strokeWidth={7}
+              />
+            )}
           </div>
-          <div>
-            <div style={{ fontFamily: FONTS.sans, fontSize: 34, fontWeight: 700, color: pal.ink }}>{beat.leftTitle}</div>
-            {beat.leftDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 23, fontWeight: 500, color: pal.muted, marginTop: 6, lineHeight: 1.4 }}>{beat.leftDetail}</div>}
+        </div>
+        {beat.leftDetail && (
+          <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 500, color: pal.muted, paddingLeft: 44, lineHeight: 1.4, maxWidth: 740 }}>
+            {beat.leftDetail}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Zone: Option B (dominant full-bleed kinetic typography + highlighter sweep) */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 88,
+          right: 112,
+          top: 900,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 18,
+          opacity: botPop,
+          transform: `translateY(${((1 - botPop) * 44).toFixed(1)}px)`,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <IconifyIcon icon={beat.rightIcon ?? 'ph:arrow-up-right-bold'} width={30} height={30} color={pal.accent} />
+          <span style={{ fontFamily: FONTS.mono, fontSize: 20, fontWeight: 800, letterSpacing: '0.2em', color: pal.accent }}>
+            02 · YANG BERDAMPAK
+          </span>
+        </div>
+
+        <div style={{ position: 'relative', display: 'inline-block', alignSelf: 'flex-start' }}>
+          <span
+            style={{
+              position: 'absolute',
+              left: -8,
+              bottom: 6,
+              height: '40%',
+              width: `${markSweep.toFixed(1)}%`,
+              background: pal.isLight ? `${pal.accent}35` : `${pal.accent}2E`,
+              zIndex: 0,
+            }}
+          />
+          <div style={{ position: 'relative', zIndex: 1, fontFamily: FONTS.display, fontSize: 84, lineHeight: 0.94, color: pal.ink, letterSpacing: '-0.02em' }}>
+            {beat.rightTitle}
           </div>
         </div>
 
-        {/* Hairline Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, opacity: botPop }}>
-          <div style={{ flex: 1, height: 1, background: pal.border }} />
-          <span style={{ fontFamily: FONTS.mono, fontSize: 16, fontWeight: 700, letterSpacing: '0.24em', color: pal.muted }}>VS</span>
-          <div style={{ flex: 1, height: 1, background: pal.border }} />
-        </div>
-
-        {/* Option B — Highlighted Editorial Focus */}
-        <div
-          style={{
-            padding: '34px 34px',
-            borderRadius: 22,
-            background: pal.isLight ? 'rgba(20,21,24,0.06)' : 'rgba(255,255,255,0.06)',
-            border: `1px solid ${pal.accent}88`,
-            boxShadow: `0 22px 50px -18px ${pal.accent}44`,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 26,
-            transform: `translateY(${((1 - botPop) * 26).toFixed(1)}px) scale(${botScale.toFixed(4)})`,
-            opacity: botPop,
-          }}
-        >
-          <div style={{ width: 68, height: 68, borderRadius: 18, background: `${pal.accent}1A`, border: `1px solid ${pal.accent}66`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <IconifyIcon icon={beat.rightIcon ?? 'ph:check-circle-duotone'} width={36} height={36} color={pal.accent} />
+        {beat.rightDetail && (
+          <div style={{ fontFamily: FONTS.sans, fontSize: 29, fontWeight: 600, color: pal.secondary, lineHeight: 1.4, maxWidth: 780 }}>
+            {beat.rightDetail}
           </div>
-          <div>
-            <div style={{ fontFamily: FONTS.sans, fontSize: 36, fontWeight: 800, color: pal.ink }}>{beat.rightTitle}</div>
-            {beat.rightDetail && <div style={{ fontFamily: FONTS.sans, fontSize: 23, fontWeight: 500, color: pal.secondary, marginTop: 6, lineHeight: 1.4 }}>{beat.rightDetail}</div>}
-          </div>
-        </div>
+        )}
       </div>
     </SceneTransition>
   );

@@ -12,7 +12,7 @@ import type {
 const DEFAULT_TALKING: TalkingHeadProps = {
   theme: 'noir-crimson',
   durationSec: 8,
-  fps: 60,
+  fps: 30,
   cameraPush: true,
   showSafeZones: false,
   behindHead: [{ startSec: 0, endSec: 4, text: 'USIA MUDA', eyebrow: 'ATURAN #01' }],
@@ -102,11 +102,11 @@ export const RemotionRoot: React.FC = () => {
         component={TalkingHead}
         width={1080}
         height={1920}
-        fps={60}
-        durationInFrames={480}
+        fps={30}
+        durationInFrames={240}
         defaultProps={DEFAULT_TALKING}
         calculateMetadata={({ props }) => {
-          const fps = props.fps ?? 60;
+          const fps = props.fps ?? 30;
           return {
             fps,
             durationInFrames: Math.max(1, Math.round(props.durationSec * fps)),
