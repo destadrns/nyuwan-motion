@@ -41,6 +41,16 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
       1. `narrative-journey-path` (kurva S organik digambar live via `evolvePath` + beacon meluncur di atas jalur via `getPointAtLength` membuka 3 tonggak cerita tanpa kotak).
       2. `narrative-morph-shift` (bentuk vektor di tengah **berubah bentuk secara fisik via `interpolatePaths`** dari konflik tajam ke bentuk terbuka tepat di titik balik kalimat pembicara).
       3. `narrative-doc-annotate` (foto dokumenter nyata `bgSrc` + lingkaran fokus & panah kurva digambar live via `evolvePath` langsung ke objek penting).
+    - **3 Kinetic Typography & Editorial Worlds (`KineticTypographyWorlds.tsx` — ZERO CARDS, dari 5 Open-Source Motion Skills):**
+      1. `kinetic-word-flash` (semburan kata ritmis fokus-tarik `blur+rise` + jeda hening *hold* pada kata klimaks, dari `iart-ai/motion-skills` + `remotion-kinetic-kit`).
+      2. `kinetic-rack-focus` (pergeseran fokus lensa optik 3-lapisan antara pernyataan A ke punchline B + sapuan stabilo borderless).
+      3. `kinetic-editorial-roll` (slot rol mekanis vertikal berputar melewati opsi lalu mengunci kata akhir dengan garis tinta `evolvePath`, dari `lifeprompt-team/remotion-scenes` + `iart-ai/motion-skills`).
+    - **5 Open-Source Motion Studio Skills Terpasang Langsung (`skill/motion-skills/`):**
+      - `iart-ai/motion-skills` (`animation-principles`, `motion-art-direction`, `talking-head-b-roll`, `animated-infographic`, `iart-craft/craft.md` & `motion-catalog.md`: *Avoid Slide-Deck Default*, *Put Content in Time Not Space*, 12 prinsip gerak, eye-trace choreography).
+      - `haidrrrry/claude-remotion-skill` (`remotion-motion-graphics/SKILL.md`, `design-rules.md`, `motion-patterns.md`: aturan 60/30/10, maks 1 glow/frame, *holds* sebagai ritme, SFX pre-hit `-2..-3` frame, 2-pass `-14 LUFS`).
+      - `remotion-dev/skills` (`remotion-best-practices/`: `timing.md`, `transitions.md`, `motion-blur.md`, `text-highlights.md`, `light-leaks.md`, `audio.md`, `video-matting.md`, `measuring-text.md`).
+      - `diegolopezislas13-jpg/remotion-kinetic-kit` (`primitives-reference.tsx`: focus-pull blur+rise, LightSweep, film grain).
+      - `lifeprompt-team/remotion-scenes` (`README.md`: referensi 201+ katalog scene 16 kategori).
     - **8 Living Kinetic Engines (`LivingKineticEngines.tsx` — khusus maks 1 klip per wave untuk format UI/chat/pencarian):**
       `living-search-scan`, `living-rule-breaker`, `living-lottie-stage`, `living-lottie-badge`, `living-chat-convo`, `living-news-reel`, `living-score-race`, `living-mind-map`.
     - **WAJIB Pakai Aset Melimpah yang Sudah Diunduh (`scripts/asset_picker.py`, NOL Daur Ulang Aset):**
@@ -70,13 +80,14 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 - **ANTI-SLOP MULTI-CLIP & MAX 5 CLIPS PER BATCH (WAJIB saat diminta `>= 2 clip`):**
   - **MAX 5 KLIP PER WAVE (ANTI-PABRIK):** Dilarang memproduksi `> 5` klip sekaligus dalam satu skrip template massal karena pasti merusak kreativitas dan membuat pola animasi seragam. Jika user minta `> 5`, bagi menjadi gelombang maks 3–5 klip yang digarap serius satu per satu.
   - **TRUE 1-CLIP = 1-WORLD ARCHITECTURE (NOL ENGINE KEMBAR):** Dilarang keras memakai keluarga engine yang sama (misal semua klip pakai `LivingKineticEngines` dengan `AnimatedKineticBg` grid+lingkaran+kotak yang sama!) untuk lebih dari 1 klip dalam satu batch! Setiap klip WAJIB beda total di **6 Sumbu DNA + Dunia Visual**:
-    1. **Dunia Visual (Wajib Beda Keluarga per Klip — 6 Dunia Tersedia):**
+    1. **Dunia Visual (Wajib Beda Keluarga per Klip — 7 Dunia Tersedia):**
        - *World A (Narrative Story Path `@remotion/paths`):* `narrative-journey-path` / `narrative-morph-shift` / `narrative-doc-annotate` (kurva SVG digambar live + morphing bentuk sesuai alur).
-       - *World B (Documentary Archive):* real foto/video CC0 (`fetch_assets.py video`/`photo` + `adaptive-editorial-stage` / `editorial-paper-quote` / `editorial-elevation`).
-       - *World C (Bespoke 2D/3D Pack):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js, `SportMotionWorlds.tsx`, `PutbalMotionWorlds.tsx`) via `adaptive-clip-cutaway`.
-       - *World D (Adaptive Infographic):* `adaptive-process-flow` + `adaptive-duel-compare` + `adaptive-stat-impact` / `adaptive-meter-shift`.
-       - *World E (High-Energy Kinetic Debate):* 85–90% wajah tajam pembicara + `kinetic-callout` (red `strikeText`) + `editorial-pointer`.
-       - *World F (Interactive Living UI):* `LivingKineticEngines` (`living-chat-convo`, `living-search-scan`, `living-rule-breaker`, dll.) **maksimal 1 klip per wave**!
+       - *World B (Kinetic Typography Editorial — ZERO CARDS):* `kinetic-word-flash` / `kinetic-rack-focus` / `kinetic-editorial-roll` (fokus lensa, semburan kata ritmis, slot rol mekanis).
+       - *World C (Documentary Archive):* real foto/video CC0 (`fetch_assets.py video`/`photo` + `adaptive-editorial-stage` / `editorial-paper-quote` / `editorial-elevation`).
+       - *World D (Bespoke 2D/3D Pack):* potongan 3–4.5s animasi warna-warni kustom (`animations/styles/` GSAP/Three.js, `SportMotionWorlds.tsx`, `PutbalMotionWorlds.tsx`) via `adaptive-clip-cutaway`.
+       - *World E (Adaptive Infographic — ZERO CARDS):* `adaptive-process-flow` + `adaptive-duel-compare` (diagonal split) + `adaptive-stat-impact` / `adaptive-meter-shift` / `verdict-scale` (timbangan mekanis fisik SVG).
+       - *World F (High-Energy Kinetic Debate):* 85–90% wajah tajam pembicara + `kinetic-callout` (red `strikeText`) + `editorial-pointer` + `adaptive-myth-buster` (full-bleed curtain wipe).
+       - *World G (Interactive Living UI):* `LivingKineticEngines` (`living-chat-convo`, `living-search-scan`, `living-rule-breaker`, dll.) **maksimal 1 klip per wave** HANYA jika topik relevan dengan UI/chat/search!
     2. **`theme` (Palet Warna):** wajib beda total per clip (dicek otomatis via `verify_sync.py --batch`).
     3. **`captionStyle` (Tipografi Subtitle Kalem):** pilih dari 3 gaya kalem utama (`calm-clean`, `calm-serif`, `calm-underline`) atau `editorial-serif` / `kinetic-minimal` — **DILARANG `pixel-arcade` untuk podcast/talkshow non-gaming**.
     4. **Signature Transisi Utama:** wajib beda pasangan (`whip-slide` + `shutter-split` vs `iris-portal` + `color-sweep`).
@@ -284,6 +295,7 @@ Setiap kali selesai render 1 atau beberapa clip, **WAJIB** langsung sertakan pak
 ## Arsitektur Singkat
 - `src/Root.tsx` — komposisi `TalkingHead`, `FacelessExplainer`, `CodeLyric` (`1080×1920`, `60fps`).
 - `src/themes.ts` — 10 tema `TalkingHead` (termasuk `kurzgesagt-cosmos` & `cartoon-pop`), 5 preset WCAG AA `FacelessExplainer`, 6 tema OLED `CodeLyric`, 5 Google Fonts.
-- `src/components/` — `WatermarkOverlay.tsx` (cross-platform transparent watermark), `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePath`), `LivingKineticEngines.tsx` (8 optically-centered living engines + contextual `bgSrc` + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx`, `PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx`, `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `src/components/` — `WatermarkOverlay.tsx` (cross-platform transparent watermark), `KineticTypographyWorlds.tsx` (3 zero-card engines: `kinetic-word-flash`, `kinetic-rack-focus`, `kinetic-editorial-roll`), `NarrativeStoryFlow.tsx` (3 engine `@remotion/paths`: `evolvePath`, `getPointAtLength`, `interpolatePath`), `LivingKineticEngines.tsx` (8 optically-centered living engines + contextual `bgSrc` + auto-tinted `useAnimations`), `AdaptiveWorlds.tsx` (zero-card curtain wipe & Vox diagonal split), `PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`, `SceneTransition.tsx`, `RemotionIcon.tsx`, `LivingMotionWorlds.tsx`, `EditorialCinema.tsx`, `CinematicScenes.tsx`, `KineticMotion.tsx`, `VisualScenes.tsx`, `AssetLibrary.tsx` (physical SVG balance beam `verdict-scale`), `MotionPhysics.ts`, `Captions.tsx` (`calm-clean` DM Sans / `calm-serif` Lora / `calm-underline`), `SfxTrack.tsx`, `SafeZoneOverlay.tsx`.
+- `skill/motion-skills/` — 5 open-source motion studio skills terpasang global (`iart-ai/motion-skills`, `haidrrrry/claude-remotion-skill`, `remotion-dev/skills`, `remotion-kinetic-kit`, `lifeprompt-team/remotion-scenes`).
 - `animations/` — `kit/` (HyperFrames + GSAP + Three.js + Playwright + font OFL) & `styles/` (10 gaya warna-warni: `kurzgesagt`, `map-route`, `breakdown`, `graph`, `low-poly`, `minecraft`, `dan-koe`, `minimalistic-graphics`, `stick-figure`, `zach-d-films` / `zach-3d-films`).
 - `scripts/` — `media_prep.py` (Active Speaker Detection ASD + gimbal smooth crop), `transcribe.py`, `asset_picker.py` (anti-duplicate open-asset selector), `verify_sync.py` (word-lock + `--batch` anti-slop auditor), `sync_asset_packs.py`, `fetch_assets.py`, `generate_sfx.py`, `segment_person.py`, `make_prop.py`, `setup_bins.py`, `verify_stack.py`, `theme_preview.py`, `install.ps1` / `install.sh`.

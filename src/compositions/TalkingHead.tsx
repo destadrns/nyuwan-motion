@@ -28,6 +28,11 @@ import {
   NarrativeMorphShift,
 } from '../components/NarrativeStoryFlow';
 import {
+  KineticEditorialRoll,
+  KineticRackFocus,
+  KineticWordFlash,
+} from '../components/KineticTypographyWorlds';
+import {
   AdaptiveClipCutaway,
   AdaptiveDuelCompare,
   AdaptiveEditorialStage,
@@ -274,6 +279,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'narrative-journey-path',
   'narrative-morph-shift',
   'narrative-doc-annotate',
+  'kinetic-word-flash',
+  'kinetic-rack-focus',
+  'kinetic-editorial-roll',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -387,6 +395,9 @@ const OverlayCard: React.FC<{
   if (beat.type === 'narrative-journey-path') return <NarrativeJourneyPath beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'narrative-morph-shift') return <NarrativeMorphShift beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'narrative-doc-annotate') return <NarrativeDocAnnotate beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'kinetic-word-flash') return <KineticWordFlash beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'kinetic-rack-focus') return <KineticRackFocus beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'kinetic-editorial-roll') return <KineticEditorialRoll beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

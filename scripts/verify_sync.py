@@ -26,6 +26,9 @@ FULL_STAGE = {
     "narrative-journey-path",
     "narrative-morph-shift",
     "narrative-doc-annotate",
+    "kinetic-word-flash",
+    "kinetic-rack-focus",
+    "kinetic-editorial-roll",
     "adaptive-myth-buster",
     "adaptive-stat-impact",
     "adaptive-story-quote",
@@ -112,6 +115,8 @@ def world_family(otype: str) -> str:
         return "living-ui"
     if otype.startswith("narrative-"):
         return "narrative-path"
+    if otype in ("kinetic-word-flash", "kinetic-rack-focus", "kinetic-editorial-roll"):
+        return "kinetic-typography"
     if otype.startswith("anim-"):
         return "bespoke-2d3d"
     if otype.startswith("editorial-"):

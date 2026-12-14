@@ -44,6 +44,7 @@ MOOD_BEDS = [
 
 VISUAL_WORLDS = [
     ("narrative-path", ["narrative-journey-path", "narrative-morph-shift", "narrative-doc-annotate"], "story,journey,history,evolution,mindset,pivot,documentary"),
+    ("kinetic-typography", ["kinetic-word-flash", "kinetic-rack-focus", "kinetic-editorial-roll"], "mindset,quote,punchline,bold,manifesto,philosophy,truth,hook"),
     ("documentary-archive", ["editorial-paper-quote", "editorial-elevation", "adaptive-editorial-stage", "editorial-ticker"], "history,archaeology,news,quote,research,fact"),
     ("adaptive-infographic", ["adaptive-process-flow", "adaptive-duel-compare", "adaptive-stat-impact", "adaptive-meter-shift"], "science,data,compare,health,business,steps"),
     ("kinetic-debate", ["kinetic-callout", "editorial-pointer", "adaptive-myth-buster"], "debate,controversy,myth,roast,logic,challenge"),
