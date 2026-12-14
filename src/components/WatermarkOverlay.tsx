@@ -29,10 +29,10 @@ export const WatermarkOverlay: React.FC<{ watermark?: WatermarkConfig }> = ({ wa
 
   const posStyle: React.CSSProperties =
     pos === 'top-center'
-      ? { top: 248, left: 0, right: 0, justifyContent: 'center' }
+      ? { top: 150, left: 0, right: 0, justifyContent: 'center' }
       : pos === 'above-caption'
         ? { top: 1135, left: 0, right: 0, justifyContent: 'center' }
-        : { top: 255, left: 64, justifyContent: 'flex-start' };
+        : { top: 155, left: 64, justifyContent: 'flex-start' };
 
   return (
     <div
