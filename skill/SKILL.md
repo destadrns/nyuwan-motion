@@ -275,12 +275,18 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
   ```
   - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
 
-### 4.3 Paket Upload Siap Publish (WAJIB Setiap Selesai Generate — DILARANG TERLEWAT!)
-Setiap kali selesai render 1 atau beberapa clip, **WAJIB** langsung sertakan paket copy-paste lengkap untuk **SETIAP** clip bersama link `output/<video-slug>/<slug>.mp4`:
-1. **Judul Viral** (`<= 60 karakter`, curiosity gap kuat, cocok untuk YT Shorts / TikTok / FB Reels).
-2. **Deskripsi Singkat + Hook CTA** (`1–2 kalimat` pemantik opini/komentar penonton).
-3. **5–7 Hashtag Relevan** (campuran nama tokoh/niche + broad discovery).
-4. **Checklist Singkat Upload Anti-Pecah** (ingatkan jika upload via HP: aktifkan *Allow high-quality uploads* di TikTok & *Upload at highest quality* di FB/IG Reels via Wi-Fi).
+### 4.3 Paket Upload Siap Publish (WAJIB Setiap Selesai Generate — FORMAT SEKALI COPY!)
+Setiap kali selesai render 1 atau beberapa clip, **WAJIB** langsung sertakan paket copy-paste untuk **SETIAP** clip bersama link `output/<video-slug>/<slug>.mp4`, dengan **format code block `text` terpisah agar user cukup 1x klik Copy** (DILARANG menulis pakai bullet `- **Judul:** ...` yang susah di-copy!):
+
+1. **Block 1 — Judul (1x klik Copy):** hanya teks judul polos di dalam blok `` ```text `` (`<= 60 karakter`, tanpa label `"Judul:"`, tanpa tanda kutip, siap langsung tempel ke kolom Title).
+2. **Block 2 — Deskripsi + Hashtag (1x klik Copy):** 1–2 kalimat hook + pertanyaan pemicu komentar + 1 baris kosong + `5–7` hashtag nyata di dalam satu blok `` ```text `` polos (siap langsung tempel ke kolom Deskripsi/Caption).
+3. **ATURAN HASHTAG NYATA (DILARANG NGARANG HASHTAG SENDIRI!):**
+   - **DILARANG KERAS** membuat hashtag karangan/gabungan sendiri yang tidak punya volume pencarian (contoh terlarang: `#MindsetDewasa`, `#BisnisKreatif`, `#TipsSuksesHarian`).
+   - **WAJIB** pakai hashtag **nyata, aktif, & bervolume tinggi** di YouTube Shorts, TikTok, dan Facebook Reels (huruf kecil semua, ambil dari nama tokoh/acara asli video + cek tag video sumber/`search_web` bila niche spesifik):
+     - *Platform/Discovery nyata:* `#shorts`, `#fyp`, `#reels`, `#podcast`, `#podcastindonesia`
+     - *Topik nyata:* `#mindset`, `#motivasi`, `#selfimprovement`, `#mentalhealth`, `#burnout`, `#bisnis`, `#marketing`, `#gaming`, `#film`, `#filmindonesia`, `#musik`, `#komedi`, `#standupcomedy`, `#edukasi`, `#kesehatan`, `#sejarah`, `#olahraga`, `#storytime`
+     - *Nama tokoh/program asli:* hanya nama tokoh/show nyata yang disebut di video (misal `#rezaarap`, `#weirdgenius`, `#marapthon`, `#radityadika`, `#drtirta`, `#deddycorbuzier`, `#andretaulany`).
+4. **Checklist Singkat Upload Anti-Pecah:** ingatkan singkat saat upload via HP (TikTok: matikan *Data Saver* + aktifkan *Allow high-quality uploads*; FB/IG Reels: *Upload at highest quality* via Wi-Fi).
 5. Tanyakan singkat: *"Masih mau lanjut bikin clip lain dari video ini, atau sudah selesai (bersihkan semua bahan `raw/`)?"* — baru jalankan `python scripts/media_prep.py cleanup --all-raw` bila user menjawab selesai.
 
 ---
