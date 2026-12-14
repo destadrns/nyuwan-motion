@@ -719,14 +719,14 @@ export const LivingLottieStage: React.FC<{
           <div
             style={{
               position: 'absolute',
-              width: 310,
-              height: 310,
+              width: 390,
+              height: 390,
               borderRadius: '50%',
               background: `radial-gradient(circle, ${pal.accent}38 0%, transparent 72%)`,
               transform: `scale(${(1 + Math.sin(t * 4) * 0.08).toFixed(3)})`,
             }}
           />
-          <LivingLottieIcon src={beat.lottieSrc} size={290} playbackRate={1.1} onDark={!pal.isLight} />
+          <LivingLottieIcon src={beat.lottieSrc} size={380} playbackRate={1.1} onDark={!pal.isLight} />
         </div>
 
         {/* Word-by-word kinetic setup line */}

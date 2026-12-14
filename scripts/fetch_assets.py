@@ -11,18 +11,24 @@ Abundant, zero-cost, up-to-date visual assets for ANY clip topic:
   7. useanim  : Search/download from 302 MIT useAnimations Lottie UI micro-interactions (no API key)
   8. bgm      : Search/download from 1,111+ CC0-1.0 real recorded BGM tracks (SoundSafari/CC0-1.0-Music)
   9. video    : Search/download real moving CC0/open B-roll videos via Wikimedia Commons (no API key)
- 10. sfx      : Search/download real recorded CC0/public-domain audio & foley via Wikimedia Commons (48kHz stereo WAV)
+ 10. sfx      : Search/download real recorded CC0/open foley & SFX via Wikimedia Commons (48kHz stereo WAV)
+ 11. fluent3d   : Search/download from 1,500+ MIT Pixar/Clay 3D sculpted objects (microsoft/fluentui-emoji, no API key)
+ 12. mixkit     : Search/download real 1080p slow-mo stock B-roll MP4s via Mixkit/Coverr (no API key)
+ 13. lottiefiles: Search/download pro multi-layer After Effects .lottie -> .json via LottieFiles (no API key)
 """
 import argparse
+import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import ssl
 import subprocess
 import tempfile
 import urllib.parse
 import urllib.request
+import zipfile
 
 UA = {"User-Agent": "Nyuwanlex/2.0 (local-video-studio)"}
 
@@ -377,6 +383,154 @@ def cmd_sfx(args: argparse.Namespace) -> None:
         print(json.dumps(results, indent=2))
 
 
+FLUENT3D_SYNONYMS = {
+    "coffee": ["hot_beverage", "teacup"],
+    "tea": ["teacup", "beverage"],
+    "sleep": ["bed", "sleeping", "moon"],
+    "money": ["dollar", "money", "coin", "chart"],
+    "health": ["heart", "pill", "stethoscope"],
+    "stomach": ["heart", "lungs", "pill"],
+    "body": ["anatomical", "lungs", "brain"],
+    "phone": ["mobile", "telephone"],
+    "work": ["laptop", "briefcase", "office"],
+    "workout": ["running", "flexed", "biceps"],
+    "food": ["croissant", "bread", "bowl", "plate"],
+    "time": ["hourglass", "alarm", "stopwatch"],
+}
+
+
+def cmd_fluent3d(args: argparse.Namespace) -> None:
+    """Search/download from 1,500+ MIT Pixar/Clay 3D sculpted assets (microsoft/fluentui-emoji)."""
+    cache = pathlib.Path(tempfile.gettempdir()) / "nyuwanlex_fluent3d_tree.json"
+    if cache.exists():
+        entries = json.loads(cache.read_text(encoding="utf-8"))
+    else:
+        tree = _get_json("https://api.github.com/repos/microsoft/fluentui-emoji/git/trees/main?recursive=1")
+        entries = [
+            x["path"]
+            for x in tree.get("tree", [])
+            if x.get("path", "").startswith("assets/") and "/3D/" in x.get("path", "") and x["path"].endswith("_3d.png")
+        ]
+        cache.write_text(json.dumps(entries), encoding="utf-8")
+
+    raw_toks = [t for t in args.query.lower().split() if t]
+    q_toks = list(dict.fromkeys(raw_toks + [s for t in raw_toks for s in FLUENT3D_SYNONYMS.get(t, [])]))
+    scored = []
+    for path in entries:
+        low = path.lower()
+        score = sum(2 if f"/{t}" in low or f"_{t}" in low else (1 if t in low else 0) for t in q_toks)
+        if not q_toks or score > 0:
+            name = path.split("/")[1]
+            url = "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/" + urllib.parse.quote(path)
+            scored.append((score, {"name": name, "path": path, "url": url}))
+    scored.sort(key=lambda x: (-x[0], x[1]["name"]))
+    results = [x[1] for x in scored[: args.limit]]
+
+    if args.download_first and results:
+        first = results[0]
+        slug = "".join(c if c.isalnum() else "-" for c in first["name"].lower()).strip("-")
+        out = pathlib.Path(args.out or f"public/assets/3d-clay/{slug}.png")
+        _download(first["url"], out)
+        print(f"OK {out} (MIT 3D Clay) <- {first['name']}")
+    else:
+        print(json.dumps(results, indent=2))
+
+
+def _get_text(url: str, headers: dict | None = None) -> str:
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        **(headers or {}),
+    }
+    req = urllib.request.Request(url, headers=hdrs)
+    with urllib.request.urlopen(req, timeout=25, context=_ssl_context()) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def cmd_mixkit(args: argparse.Namespace) -> None:
+    """Search/download real 1080p cinema B-roll MP4s from Mixkit (with Coverr fallback, zero API key)."""
+    slug_q = "-".join(t for t in re.split(r"[^a-z0-9]+", args.query.lower()) if t) or "coffee"
+    results: list[dict] = []
+
+    try:
+        html = _get_text(f"https://mixkit.co/free-stock-video/{urllib.parse.quote(slug_q)}/")
+        ids = list(dict.fromkeys(re.findall(r"https://assets\.mixkit\.co/videos/(\d+)/\1-(?:720|1080|preview)\.mp4", html)))
+        for vid in ids[: args.limit]:
+            results.append({
+                "source": "mixkit",
+                "id": vid,
+                "url": f"https://assets.mixkit.co/videos/{vid}/{vid}-1080.mp4",
+                "fallbackUrl": f"https://assets.mixkit.co/videos/{vid}/{vid}-720.mp4",
+            })
+    except Exception:
+        pass
+
+    if not results:
+        try:
+            html = _get_text(f"https://coverr.co/s?q={urllib.parse.quote(args.query)}")
+            urls = list(dict.fromkeys(re.findall(r"https://cdn\.coverr\.co/videos/[^\"'\\s<>]+\.mp4", html)))
+            for idx, u in enumerate(urls[: args.limit]):
+                results.append({"source": "coverr", "id": f"coverr-{idx + 1}", "url": u})
+        except Exception:
+            pass
+
+    if args.download_first and results:
+        pick = results[min(args.pick, len(results) - 1)]
+        out = pathlib.Path(args.out or f"public/media/broll-{slug_q}.mp4")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="nyuwan_mixkit_") as td:
+            raw = pathlib.Path(td) / "raw.mp4"
+            try:
+                _download(pick["url"], raw)
+            except Exception:
+                if pick.get("fallbackUrl"):
+                    _download(pick["fallbackUrl"], raw)
+                else:
+                    raise
+            cmd = [
+                _find_ffmpeg(), "-y", "-v", "error", "-i", str(raw),
+                "-t", str(args.max_sec),
+                "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps={args.fps}",
+                "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+                "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+                str(out),
+            ]
+            subprocess.run(cmd, check=True)
+        print(f"OK {out} ({pick['source']} 1080p, {out.stat().st_size // 1024} KB) <- {pick['url']}")
+    else:
+        print(json.dumps(results, indent=2))
+
+
+def cmd_lottiefiles(args: argparse.Namespace) -> None:
+    """Search/download free pro multi-layer After Effects animations from LottieFiles (.lottie ZIP -> pure .json)."""
+    slug_q = "-".join(t for t in re.split(r"[^a-z0-9]+", args.query.lower()) if t) or "coffee"
+    html = _get_text(f"https://lottiefiles.com/free-animations/{urllib.parse.quote(slug_q)}")
+    raw_urls = list(dict.fromkeys(re.findall(r"https://assets-v2\.lottiefiles\.com/a/[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+\.(?:lottie|json)", html)))
+    results = [{"index": i, "url": u, "ext": pathlib.Path(urllib.parse.urlparse(u).path).suffix} for i, u in enumerate(raw_urls[: args.limit])]
+
+    if args.download_first and results:
+        pick = results[min(args.pick, len(results) - 1)]
+        out = pathlib.Path(args.out or f"public/assets/lottie/lf-{slug_q}.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(pick["url"], headers=UA)
+        with urllib.request.urlopen(req, timeout=35, context=_ssl_context()) as resp:
+            blob = resp.read()
+        if pick["ext"] == ".lottie" or blob[:2] == b"PK":
+            with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+                anim_files = [n for n in zf.namelist() if n.startswith("animations/") and n.endswith(".json")]
+                if not anim_files:
+                    anim_files = [n for n in zf.namelist() if n.endswith(".json") and "manifest" not in n.lower()]
+                if not anim_files:
+                    raise SystemExit(f"No animation JSON inside .lottie archive: {pick['url']}")
+                data = json.loads(zf.read(anim_files[0]).decode("utf-8"))
+        else:
+            data = json.loads(blob.decode("utf-8"))
+        out.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+        print(f"OK {out} (LottieFiles Pro, {len(data.get('layers', []))} layers, {out.stat().st_size // 1024} KB) <- {pick['url']}")
+    else:
+        print(json.dumps(results, indent=2))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Fetch free modern visual assets for Nyuwanlex.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -447,6 +601,31 @@ def main() -> None:
     ps.add_argument("--max-sec", type=float, default=6.0)
     ps.add_argument("--out")
     ps.set_defaults(func=cmd_sfx)
+
+    pf = sub.add_parser("fluent3d", help="Search/download from 1,500+ MIT Pixar/Clay 3D sculpted objects (no API key)")
+    pf.add_argument("query", nargs="?", default="coffee")
+    pf.add_argument("--limit", type=int, default=10)
+    pf.add_argument("--download-first", action="store_true")
+    pf.add_argument("--out")
+    pf.set_defaults(func=cmd_fluent3d)
+
+    pm = sub.add_parser("mixkit", help="Search/download real 1080p cinema B-roll MP4s via Mixkit/Coverr (no API key)")
+    pm.add_argument("query", nargs="?", default="coffee")
+    pm.add_argument("--limit", type=int, default=8)
+    pm.add_argument("--pick", type=int, default=0, help="Index from search results to download")
+    pm.add_argument("--max-sec", type=float, default=6.0)
+    pm.add_argument("--fps", type=int, default=30)
+    pm.add_argument("--download-first", action="store_true")
+    pm.add_argument("--out")
+    pm.set_defaults(func=cmd_mixkit)
+
+    plf = sub.add_parser("lottiefiles", help="Search/download pro multi-layer After Effects animations via LottieFiles (no API key)")
+    plf.add_argument("query", nargs="?", default="coffee")
+    plf.add_argument("--limit", type=int, default=10)
+    plf.add_argument("--pick", type=int, default=0, help="Index from search results to download")
+    plf.add_argument("--download-first", action="store_true")
+    plf.add_argument("--out")
+    plf.set_defaults(func=cmd_lottiefiles)
 
     args = p.parse_args()
     args.func(args)

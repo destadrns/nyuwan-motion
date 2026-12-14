@@ -33,6 +33,11 @@ import {
   KineticWordFlash,
 } from '../components/KineticTypographyWorlds';
 import {
+  StudioBrollKinetic,
+  StudioEditorialCollage,
+  StudioFluidClay,
+} from '../components/StudioRealWorlds';
+import {
   AdaptiveClipCutaway,
   AdaptiveDuelCompare,
   AdaptiveEditorialStage,
@@ -282,6 +287,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'kinetic-word-flash',
   'kinetic-rack-focus',
   'kinetic-editorial-roll',
+  'studio-broll-kinetic',
+  'studio-fluid-clay',
+  'studio-editorial-collage',
   'world-cycling-collapse',
   'world-warm-tea',
   'world-oxygen-drain',
@@ -398,6 +406,9 @@ const OverlayCard: React.FC<{
   if (beat.type === 'kinetic-word-flash') return <KineticWordFlash beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-rack-focus') return <KineticRackFocus beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-editorial-roll') return <KineticEditorialRoll beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'studio-broll-kinetic') return <StudioBrollKinetic beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'studio-fluid-clay') return <StudioFluidClay beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'studio-editorial-collage') return <StudioEditorialCollage beat={beat} local={local} total={total} fps={fps} />;
 
   if (beat.type === 'world-cycling-collapse') return <WorldCyclingCollapse beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'world-warm-tea') return <WorldWarmTea beat={beat} local={local} total={total} fps={fps} />;

@@ -29,6 +29,9 @@ FULL_STAGE = {
     "kinetic-word-flash",
     "kinetic-rack-focus",
     "kinetic-editorial-roll",
+    "studio-broll-kinetic",
+    "studio-fluid-clay",
+    "studio-editorial-collage",
     "adaptive-myth-buster",
     "adaptive-stat-impact",
     "adaptive-story-quote",
@@ -103,6 +106,7 @@ HANGING_END_WORDS = {
 CALM_CAPTION_STYLES = {"auto", "calm-clean", "calm-serif", "calm-underline", "editorial-serif", "kinetic-minimal", "glass-pill"}
 
 BANNED_CARD_OVERLAYS = {"cutaway-card", "bento-compare", "progress-card", "health-bar", "ios-toggle"}
+BANNED_FLOATING_SPOTLIGHT_OVERLAYS = {"prop-float", "keynote-prop-stage"}
 
 
 def words_in_range(words: list[dict], start: float, end: float) -> str:
@@ -111,6 +115,14 @@ def words_in_range(words: list[dict], start: float, end: float) -> str:
 
 
 def world_family(otype: str) -> str:
+    if otype == "studio-broll-kinetic":
+        return "cinema-broll"
+    if otype == "studio-fluid-clay":
+        return "fluid-clay-3d"
+    if otype == "studio-editorial-collage":
+        return "editorial-collage-35mm"
+    if otype == "living-lottie-stage":
+        return "lottie-pro-stage"
     if otype.startswith("living-") and otype != "living-lottie-badge":
         return "living-ui"
     if otype.startswith("narrative-"):
@@ -200,7 +212,9 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
             print(f"    AFTER  : {after or '(end)'}")
 
         if otype in BANNED_CARD_OVERLAYS:
-            warnings.append(f"Overlay #{i+1} uses banned SaaS card-slop '{otype}' — replace with borderless kinetic/editorial/physical motion (verdict-scale, adaptive-duel-compare, narrative-journey-path, editorial-paper-quote)")
+            warnings.append(f"Overlay #{i+1} uses banned SaaS card-slop '{otype}' — replace with borderless kinetic/editorial/physical motion (studio-broll-kinetic, studio-fluid-clay, studio-editorial-collage, verdict-scale, narrative-journey-path)")
+        if otype in BANNED_FLOATING_SPOTLIGHT_OVERLAYS:
+            warnings.append(f"Overlay #{i+1} uses permanently banned floating-3D-spotlight '{otype}' — replace with studio-broll-kinetic, studio-fluid-clay, studio-editorial-collage, or living-lottie-stage")
         if is_full and span > 4.6:
             warnings.append(f"Overlay #{i+1} ({otype}) duration {span:.2f}s exceeds 4.5s max cutaway rule")
         if is_full and not during.strip():

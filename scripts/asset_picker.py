@@ -43,13 +43,18 @@ MOOD_BEDS = [
 ]
 
 VISUAL_WORLDS = [
+    ("cinema-broll", ["studio-broll-kinetic"], "coffee,food,bread,business,cafe,fitness,running,lifestyle,city,travel,money,morning,craft,sport"),
+    ("fluid-clay-3d", ["studio-fluid-clay"], "coffee,drink,food,bread,croissant,sleep,habit,health,brain,energy,routine,snack,morning,digest"),
+    ("editorial-collage-35mm", ["studio-editorial-collage"], "business,margin,investigation,history,truth,fact,economy,strategy,case,documentary,brand,news"),
+    ("lottie-pro-stage", ["living-lottie-stage"], "medical,stomach,health,anatomy,explainer,process,education,science,work,tech,workflow"),
+    ("anatomy-3d-organ", ["anim-stomach-acid", "adaptive-clip-cutaway"], "stomach,acid,gerd,organ,lungs,heart,anatomy,medical,body,health,digest,muscle"),
     ("narrative-path", ["narrative-journey-path", "narrative-morph-shift", "narrative-doc-annotate"], "story,journey,history,evolution,mindset,pivot,documentary"),
     ("kinetic-typography", ["kinetic-word-flash", "kinetic-rack-focus", "kinetic-editorial-roll"], "mindset,quote,punchline,bold,manifesto,philosophy,truth,hook"),
     ("documentary-archive", ["editorial-paper-quote", "editorial-elevation", "adaptive-editorial-stage", "editorial-ticker"], "history,archaeology,news,quote,research,fact"),
-    ("adaptive-infographic", ["adaptive-process-flow", "adaptive-duel-compare", "adaptive-stat-impact", "adaptive-meter-shift"], "science,data,compare,health,business,steps"),
+    ("adaptive-infographic", ["adaptive-process-flow", "adaptive-duel-compare", "adaptive-stat-impact", "adaptive-meter-shift", "verdict-scale"], "science,data,compare,health,business,steps"),
     ("kinetic-debate", ["kinetic-callout", "editorial-pointer", "adaptive-myth-buster"], "debate,controversy,myth,roast,logic,challenge"),
     ("living-interactive-ui", ["living-search-scan", "living-chat-convo", "living-rule-breaker", "living-score-race", "living-mind-map", "living-news-reel"], "search,chat,dialogue,social,factcheck,rules"),
-    ("bespoke-2d3d-pack", ["adaptive-clip-cutaway"], "cosmos,map,3d,breakdown,kurzgesagt,explainer"),
+    ("bespoke-2d3d-pack", ["adaptive-clip-cutaway"], "comedy,stick-figure,cosmos,map,3d,breakdown,kurzgesagt,explainer,storytime"),
 ]
 
 
@@ -147,11 +152,13 @@ def main() -> None:
         "recommendedRealBgm": [{"id": x["id"], "src": x["src"], "moods": x["moods"]} for x in fresh_bgm[:3]],
         "recommendedMoodBeds": [k for k, _ in fresh_beds[:3]],
         "onDemandFetchHints": {
+            "mixkit1080p": f'python scripts/fetch_assets.py mixkit "{tokens[0] if tokens else "coffee"}" --download-first',
+            "lottieFilesPro": f'python scripts/fetch_assets.py lottiefiles "{tokens[0] if tokens else "stomach"}" --download-first',
+            "fluent3dClay": f'python scripts/fetch_assets.py fluent3d "{tokens[0] if tokens else "coffee"}" --download-first',
+            "photo": f'python scripts/fetch_assets.py photo "{args.topic}" --download-first',
             "noto881": f'python scripts/fetch_assets.py noto "{tokens[0] if tokens else "idea"}" --download-first',
             "useAnim302": f'python scripts/fetch_assets.py useanim "{tokens[0] if tokens else "activity"}" --download-first',
             "bgm1111": f'python scripts/fetch_assets.py bgm "{tokens[0] if tokens else "piano"}" --download-first',
-            "photo": f'python scripts/fetch_assets.py photo "{args.topic}" --download-first',
-            "video": f'python scripts/fetch_assets.py video "{args.topic}" --download-first',
         },
     }
     print(json.dumps(out, indent=2, ensure_ascii=False))
