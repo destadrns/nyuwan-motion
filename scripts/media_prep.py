@@ -187,18 +187,26 @@ def _apply_directional_blur(img, vx: float, shutter: float = 0.85):
     return cv2.filter2D(img, -1, kernel)
 
 
-def _smooth_shot_trajectory(vals: list[float], fps: float) -> list[float]:
-    """Zero-phase cinema gimbal smoothing (Savitzky-Golay + Gaussian) with zero lag or step stutter."""
+def _smooth_shot_trajectory(vals: list[float], fps: float, crop_width: int) -> list[float]:
+    """Lock small movements within a shot; ease only sustained reframing."""
     import numpy as np  # type: ignore
     from scipy.ndimage import gaussian_filter1d  # type: ignore
     from scipy.signal import savgol_filter  # type: ignore
 
     n = len(vals)
     arr = np.array(vals, dtype=np.float64)
-    if n < 7:
-        return arr.tolist()
+    if not n:
+        return []
+    radius = crop_width * .065
+    center = float(np.median(arr))
+    if n < 7 or np.max(np.abs(arr - center)) <= radius:
+        return [center] * n
     win = min(n if n % 2 == 1 else n - 1, max(7, int(round(fps * 1.1)) | 1))
     smooth = savgol_filter(arr, window_length=win, polyorder=min(3, win - 2), mode="interp")
+    anchor = float(np.median(smooth[:max(1, round(.24 * fps))]))
+    for i, target in enumerate(smooth):
+        anchor = min(target + radius, max(target - radius, anchor))
+        smooth[i] = anchor
     smooth = gaussian_filter1d(smooth, sigma=max(1.5, fps * 0.28), mode="nearest")
     return smooth.tolist()
 
@@ -372,8 +380,8 @@ def _solve_shot_trajectory(
     locked_since = 0
     challenger: int | None = None
     challenger_count = 0
-    min_hold = max(12, int(round(fps * 0.95)))
-    min_sustain = max(4, int(round(fps * 0.30)))
+    min_hold = max(12, int(round(fps * 1.25)))
+    min_sustain = max(4, int(round(fps * 0.60)))
 
     # Track presence mask so we never stay locked on a track long after that person left the frame
     presence: dict[int, tuple[int, int]] = {
@@ -395,18 +403,21 @@ def _solve_shot_trajectory(
             top = max(active_here, key=lambda t: speak_curves[t][k])
             cur_val = float(speak_curves[locked][k])
             top_val = float(speak_curves[top][k])
-            if top != locked and top_val > max(cur_val * 1.32, 0.14) and (k - locked_since) >= min_hold:
+            if top != locked and top_val > max(cur_val * 1.55, 0.16) and (k - locked_since) >= min_hold:
                 if challenger == top:
                     challenger_count += 1
                 else:
                     challenger = top
                     challenger_count = 1
                 if challenger_count >= min_sustain:
+                    # Offline: center the move on the confirmed handoff, not the end of the vote.
+                    onset = k - challenger_count + 1
+                    out_cx[onset:k] = pos_curves[top][onset:k].tolist()
                     old_x = float(pos_curves[locked][k])
                     new_x = float(pos_curves[top][k])
                     if abs(new_x - old_x) > w * 0.08:
                         speaker_switches.append({
-                            "sec": round((shot_start + k) / fps, 2),
+                            "sec": round((shot_start + onset) / fps, 2),
                             "fromX": round(old_x),
                             "toX": round(new_x),
                             "side": "left" if new_x < w * 0.5 else "right",
@@ -598,11 +609,12 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     # Zero-phase per-shot gimbal smoothing (eliminates robotic stepping & causal lag)
     cut_frames.append(n_total)
     cut_set = set(cut_frames[1:-1])
+    crop_w = min(w, int(round(h * 9 / 16)) // 2 * 2)
     smooth_cx: list[float] = []
     for s_idx in range(len(cut_frames) - 1):
         a, b = cut_frames[s_idx], cut_frames[s_idx + 1]
         if b > a:
-            smooth_cx.extend(_smooth_shot_trajectory(centers_x[a:b], fps))
+            smooth_cx.extend(_smooth_shot_trajectory(centers_x[a:b], fps, crop_w))
 
     if dry_run:
         print(json.dumps({
@@ -619,9 +631,8 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         }, indent=2))
         return
 
-    crop_w = min(w, int(round(h * 9 / 16)) // 2 * 2)
     half_cw = crop_w / 2.0
-    smoothed_x = [max(0, min(w - crop_w, int(round(max(half_cw, min(w - half_cw, cx)) - half_cw)))) for cx in smooth_cx]
+    smoothed_x = [max(0, min(w - crop_w, cx - half_cw)) for cx in smooth_cx]
 
     # Pass 2: PyAV crop + velocity-driven directional motion blur + Lanczos 1080x1920 + NVENC + lossless audio remux
     use_nvenc = not args.cpu and has_nvenc()
@@ -649,9 +660,10 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             x0 = smoothed_x[ci]
             prev_x0 = smoothed_x[max(0, ci - 1)]
             vx = 0.0 if ci in cut_set else float(x0 - prev_x0)
-            if ci in cut_set and abs(x0 - prev_x0) > 40:
-                vx = float(max(-24, min(24, (x0 - prev_x0) * 0.25)))
-            cropped = np.ascontiguousarray(bgr[:, x0 : x0 + crop_w])
+            if x0 == int(x0):
+                cropped = np.ascontiguousarray(bgr[:, int(x0) : int(x0) + crop_w])
+            else:
+                cropped = cv2.getRectSubPix(bgr, (crop_w, h), (x0 + (crop_w-1)/2, (h-1)/2))
             if blur_shutter > 0.0:
                 cropped = _apply_directional_blur(cropped, vx, shutter=blur_shutter)
             if crop_w < 1080:

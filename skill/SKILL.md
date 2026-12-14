@@ -18,6 +18,8 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 ---
 
 ## Aturan Utama
+- **Kamera tenang.** Mulai dari cameraPush false dan cameraBeats kosong. Pertahankan crop jika pembicara masih nyaman di dalam frame. Jangan ikuti anggukan, gerak tangan, tawa pendengar atau jeda pendek. Periksa smart-crop --dry-run dan lihat sebelum, saat dan sesudah tiap perpindahan. Pada shot statis dengan pembicara jelas, kunci framing per shot jika ASD salah. Zoom hanya saat menambah makna, jangan ditumpuk dengan pan. Tinjau video bergerak pada kecepatan normal.
+- **Uji objek dan kata pemicu.** Bila narasi menyebut benda yang berubah, gambarkan benda itu sendiri dalam keadaan awal dan akhir. Jangan substitusi dengan ikon kata kunci. Jika tidak tersedia, buat adegan orisinal. Baca contoh dua fase di [Natural Motion](./references/natural-motion.md).
 - **Animasi natural berbasis aksi.** Saat cerita bergantung pada kejadian fisik, perubahan keadaan, atau lelucon visual, baca [Panduan animasi berbasis aksi](./references/natural-motion.md) sebelum memilih mesin. Gunakan [contoh Carry](./examples/carry.tsx) untuk mempelajari gerak, kontak dan timing. Jika aset yang ada tidak bisa memeragakan aksi, buat adegan baru sesuai cerita. Uji tanpa teks, cek frame kontak dan tonton ulang bersama ucapan. Untuk permintaan sampel mandiri, langsung gunakan alur contoh di panduan tanpa meminta tautan podcast.
 - **Golden Safe Canvas (`1080×1920`):** Semua judul, angka, grafik, dan verdict wajib di dalam `x: 88..920`, `y: 250..1390`; caption di `y: 1215..1375` (aman dari header atas, rail tombol kanan `160px`, dan teks bawah `510px` TikTok/Reels/Shorts).
 - **Tracking Pembicara Aktif & Anti-Poster (Non-Causal Active Speaker Tracking — WAJIB di Podcast/Diskusi):**
@@ -55,7 +57,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
       - ❌ **Static Floating 3D / Product on Dark Spotlight:** `prop-float`, `keynote-prop-stage` (objek diam melayang naik-turun di spotlight gelap + panah statis — DILARANG PERMANEN!).
     - **3 Narrative Story Flow Engines (`@remotion/paths` — GERAK MENGALIR SESUAI ALUR):**
       1. `narrative-journey-path` (kurva S organik digambar live via `evolvePath` + beacon meluncur di atas jalur via `getPointAtLength` membuka 3 tonggak cerita tanpa kotak).
-      2. `narrative-morph-shift` (bentuk vektor di tengah **berubah bentuk secara fisik via `interpolatePaths`** dari konflik tajam ke bentuk terbuka tepat di titik balik kalimat pembicara).
+      2. `narrative-morph-shift` hanya untuk perbandingan konsep abstrak dengan alasan tertulis di contextReason. Jangan gunakan untuk perubahan benda, tempat atau peristiwa fisik.
       3. `narrative-doc-annotate` (foto dokumenter nyata `bgSrc` + lingkaran fokus & panah kurva digambar live via `evolvePath` langsung ke objek penting).
     - **3 Kinetic Typography & Editorial Worlds (`KineticTypographyWorlds.tsx` — ZERO CARDS, dari 5 Open-Source Motion Skills):**
       1. `kinetic-word-flash` (semburan kata ritmis fokus-tarik `blur+rise` + jeda hening *hold* pada kata klimaks, dari `iart-ai/motion-skills` + `remotion-kinetic-kit`).

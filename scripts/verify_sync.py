@@ -224,6 +224,8 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
                 warnings.append(f"Overlay #{i+1} needs cueSec from the spoken trigger")
             elif words and not words_in_range(words, s + cue - .12, s + cue + .12):
                 warnings.append(f"Overlay #{i+1} cue lands in silence at {s+cue:.2f}s")
+        if otype == "narrative-morph-shift" and not (isinstance(ov.get("contextReason"), str) and ov["contextReason"].strip()):
+            warnings.append(f"Overlay #{i+1} needs contextReason for an abstract contrast. For physical changes animate the same object at the spoken cue.")
         if otype in CONTEXT_UI and not (isinstance(ov.get("contextReason"), str) and ov["contextReason"].strip()):
             warnings.append(f"Overlay #{i+1} ({otype}) needs contextReason explaining the actual chat/search in the story")
         is_full = otype in FULL_STAGE

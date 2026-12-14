@@ -134,7 +134,7 @@ Always assign DIFFERENT `captionStyle` values across clips in a multi-clip batch
   "fps": 60,
   "videoSrc": "media/clip.mp4",
   "foregroundWindows": [{ "src": "media/clip-fg.webm", "startSec": 5.2, "endSec": 8.8 }],
-  "cameraPush": true,
+  "cameraPush": false,
   "showSafeZones": false,
   "cameraBeats": [
     { "startSec": 5.2, "endSec": 8.7, "mode": "punch-in", "intensity": 0.75 },

@@ -49,7 +49,7 @@ VISUAL_WORLDS = [
     ("editorial-collage-35mm", ["studio-editorial-collage"], "business,margin,investigation,history,truth,fact,economy,strategy,case,documentary,brand,news"),
     ("lottie-pro-stage", ["living-lottie-stage"], "medical,stomach,health,anatomy,explainer,process,education,science,work,tech,workflow"),
     ("anatomy-3d-organ", ["anim-stomach-acid", "adaptive-clip-cutaway"], "stomach,acid,gerd,organ,lungs,heart,anatomy,medical,body,health,digest,muscle"),
-    ("narrative-path", ["narrative-journey-path", "narrative-morph-shift", "narrative-doc-annotate"], "story,journey,history,evolution,mindset,pivot,documentary"),
+    ("narrative-path", ["narrative-journey-path", "narrative-doc-annotate"], "story,journey,history,evolution,mindset,pivot,documentary"),
     ("kinetic-typography", ["kinetic-word-flash", "kinetic-rack-focus", "kinetic-editorial-roll"], "mindset,quote,punchline,bold,manifesto,philosophy,truth,hook"),
     ("documentary-archive", ["editorial-paper-quote", "editorial-elevation", "adaptive-editorial-stage", "editorial-ticker"], "history,archaeology,news,quote,research,fact"),
     ("adaptive-infographic", ["adaptive-process-flow", "adaptive-duel-compare", "adaptive-stat-impact", "adaptive-meter-shift", "verdict-scale"], "science,data,compare,health,business,steps"),

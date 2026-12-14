@@ -1,6 +1,5 @@
 import {EverydayScene} from '../components/EverydayScenes';
 import React from 'react';
-import { noise2D } from '@remotion/noise';
 import {
   AbsoluteFill,
   Audio,
@@ -151,11 +150,9 @@ function computeCameraTransform(
 ) {
   const nowSec = frame / fps;
   let scale = cameraPush
-    ? interpolate(frame, [0, durationInFrames], [1.02, 1.06], { extrapolateRight: 'clamp' })
+    ? interpolate(frame, [0, durationInFrames], [1, 1.035], { easing: Easing.inOut(Easing.sin), extrapolateRight: 'clamp' })
     : 1.0;
-  let tx = cameraPush ? noise2D('cam-tx', frame / 92, 0) * 11 : 0;
-  let ty = cameraPush ? noise2D('cam-ty', frame / 104, 1) * 7 : 0;
-  let rot = cameraPush ? noise2D('cam-rot', frame / 120, 2) * 0.42 : 0;
+  let tx = 0, ty = 0, rot = 0;
   let blurX = 0;
 
   for (const b of beats) {
@@ -165,8 +162,8 @@ function computeCameraTransform(
     const intensity = b.intensity ?? 1;
 
     if (b.mode === 'punch-in') {
-      const rampIn = Math.min(26, total * 0.3);
-      const rampOut = Math.min(28, total * 0.3);
+      const rampIn = Math.min(fps, total * 0.4);
+      const rampOut = Math.min(fps * 1.1, total * 0.4);
       const inCurve = interpolate(local, [0, rampIn], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
@@ -177,7 +174,7 @@ function computeCameraTransform(
         extrapolateRight: 'clamp',
         easing: Easing.inOut(Easing.cubic),
       });
-      scale += inCurve * outCurve * 0.1 * intensity;
+      scale += inCurve * outCurve * 0.065 * intensity;
     } else if (b.mode === 'impact-shake') {
       const decay = Math.exp(-local * 0.24) * intensity;
       tx += Math.sin(local * 3.8) * 12 * decay;
@@ -185,9 +182,8 @@ function computeCameraTransform(
       rot += Math.sin(local * 3.1) * 1.1 * decay;
       blurX = Math.max(blurX, 7 * decay);
     } else if (b.mode === 'zoom-out') {
-      const p = interpolate(local, [0, total], [0.09, 0], {
-        extrapolateRight: 'clamp',
-        easing: Easing.out(Easing.cubic),
+      const p = interpolate(local, [0, total*.25, total], [b.startSec <= 0 ? .07 : 0, .07, 0], {
+        easing: Easing.inOut(Easing.sin),
       });
       scale += p * intensity;
     } else if (b.mode === 'whip-blur') {
@@ -196,8 +192,9 @@ function computeCameraTransform(
       blurX = Math.max(blurX, 7 * env * intensity);
       tx += (0.5 - local / total) * 14 * env;
     } else if (b.mode === 'slow-drift') {
-      const p = interpolate(local, [0, total], [-1, 1], { easing: Easing.inOut(Easing.sin) });
-      tx += p * 18 * intensity;
+      const p = Math.sin(Math.PI * local / total) ** 2;
+      tx += p * 10 * intensity;
+      scale += p * .021 * Math.abs(intensity);
     }
   }
 
@@ -722,7 +719,7 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
   bgm,
   watermark,
   showSafeZones = false,
-  cameraPush = true,
+  cameraPush = false,
   cameraBeats = [],
   behindHead = [],
   overlays = [],

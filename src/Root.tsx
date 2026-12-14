@@ -13,7 +13,7 @@ const DEFAULT_TALKING: TalkingHeadProps = {
   theme: 'noir-crimson',
   durationSec: 8,
   fps: 30,
-  cameraPush: true,
+  cameraPush: false,
   showSafeZones: false,
   behindHead: [{ startSec: 0, endSec: 4, text: 'USIA MUDA', eyebrow: 'ATURAN #01' }],
   overlays: [{ startSec: 0, endSec: 4, type: 'hud-tag', tag: '[ ATURAN #01 ]' }],
