@@ -23,7 +23,7 @@ THEMES = [
     ("fresh-bounce", "lifestyle,health,habit,fitness,positive"),
 ]
 
-CALM_CAPTIONS = ["calm-clean", "calm-serif", "calm-underline"]
+CALM_CAPTIONS = ["calm-clean"]
 
 MOOD_BEDS = [
     ("bed_editorial_room", "editorial,documentary,news,archive"),

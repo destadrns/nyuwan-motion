@@ -334,7 +334,7 @@ def render(clip, base, work, logo, codec, preview):
     keys = frozenset(
         norm(w) for word in clip.get("highlight", []) for w in word.split()
     )
-    head = caption(title, 999, keys) if title else None
+    head = caption(title, keys, title=True) if title else None
     save(work / "captions.json", subs)
     save(work / "camera.json", poses.round(6).tolist())
     path = work / "render.mp4"
@@ -371,10 +371,7 @@ def render(clip, base, work, logo, codec, preview):
                 idx += 1
             if idx >= 0 and t < subs[idx]["end"]:
                 row = subs[idx]
-                j = max(
-                    0, int(np.searchsorted(row["times"], t + 0.02, side="right")) - 1
-                )
-                put(frame, 36, 1170, caption(row["text"], j, keys))
+                put(frame, 36, 1170, caption(row["text"], keys))
             if head and t < 2.35:
                 put(frame, 36, 228, head)
             if logo:

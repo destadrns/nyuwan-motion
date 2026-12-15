@@ -103,14 +103,9 @@ All Tier-1 scenes use `@remotion/noise` continuous 3-plane camera parallax (zero
 - `whip-blur`: Directional horizontal speed-blur flash across transitions
 - `slow-drift`: Gentle horizontal cinematic pan
 
-### 6 Distinct Caption Styles (`TalkingHeadProps.captionStyle`)
-Always assign DIFFERENT `captionStyle` values across clips in a multi-clip batch:
-- `bold-pop`: Two-tier Swiss display punchline (`swiss-amber`, `cobalt-studio`, `noir-crimson`)
-- `editorial-serif`: Warm archival lower-bar with italic Playfair serif emphasis (`editorial-ivory`)
-- `glass-pill`: Frosted cosmic capsule with luminous active-word glow (`kurzgesagt-cosmos`)
-- `karaoke-box`: High-energy word-by-word accent pill pop (`cartoon-pop`, `fresh-bounce`)
-- `kinetic-minimal`: Ultra-clean surgical underline tracking (`monochrome-ink`)
-- `pixel-arcade`: 8-bit retro hard-shadow blocks (`arcade-pixel`)
+### Subtitle
+
+Keep `captionStyle: "calm-clean"` across the batch, regardless of palette. `auto` also uses bundled DM Sans 550 at 54 px. Only switch styles on explicit request.
 
 ### 48 Stereo 48kHz SFX Cues + 4 Mood Beds (`public/sfx/*.wav`, see [sound-design-pack.md](./sound-design-pack.md))
 - **Core (13):** `whoosh`, `pop`, `click`, `tick`, `thud`, `chime`, `glitch`, `sparkle`, `keystroke`, `heartbeat`, `flatline`, `riser`, `slam`

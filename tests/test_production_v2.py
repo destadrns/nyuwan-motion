@@ -8,11 +8,21 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from production_v2 import camera, events, intervals, run, suspected_text
-from v2_captions import align, layout, watermark
+from v2_captions import align, caption, layout, subtitle_font, watermark
 from v2_motion import crop, effect
 
 
 class ProductionTests(unittest.TestCase):
+    def test_dm_sans_subtitles(self):
+        phrase = "Kenapa gak mau banget disebut influencer sekarang?"
+        size, lines = layout(phrase)
+        self.assertEqual(size, 54)
+        self.assertEqual(subtitle_font(size).getname()[0], "DM Sans")
+        self.assertTrue(lines[1])
+        layer, _ = caption(phrase, frozenset({"banget"}))
+        self.assertTrue(layer.any())
+        self.assertEqual(layout("Judul", title=True)[0], 64)
+
     def test_missing_watermark_is_not_consent(self):
         with TemporaryDirectory() as d:
             p = Path(d) / "plan.json"

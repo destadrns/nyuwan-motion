@@ -154,7 +154,15 @@ def put(img, x, y, obj):
     cv.add(roi, a, roi)
 
 
-def layout(phrase):
+@lru_cache(16)
+def subtitle_font(size):
+    path = Path(__file__).resolve().parents[1] / "public/fonts/dm-sans/DM-Sans.ttf"
+    face = ImageFont.truetype(str(path), size)
+    face.set_variation_by_axes([14, 550])  # optical size, weight
+    return face
+
+
+def layout(phrase, *, title=False):
     tokens = phrase.split()
     if not tokens:
         raise ValueError("Empty text")
@@ -163,8 +171,8 @@ def layout(phrase):
         for i in range(1, len(tokens))
         if not protected(tokens[i - 1], tokens[i])
     ]
-    for size in range(64, 35, -2):
-        f = font(size)
+    for size in range(64 if title else 54, 35, -2):
+        f = font(size) if title else subtitle_font(size)
         valid = [
             q for q in choices if max(f.getlength(" ".join(line)) for line in q) <= 810
         ]
@@ -180,18 +188,18 @@ def layout(phrase):
 
 
 @lru_cache(32)
-def caption(phrase, active, keys):
-    size, lines = layout(phrase)
+def caption(phrase, keys, *, title=False):
+    size, lines = layout(phrase, title=title)
     im = Image.new("RGBA", (948, 224))
     d = ImageDraw.Draw(im)
-    f = font(size)
-    i = 0
+    f = font(size) if title else subtitle_font(size)
+    accent, base = ("#ffdb43", "white") if title else ("#F5D08A", "#FCFAF5")
+    gap = 78 if title else 72
     for row, line in enumerate(lines):
         x = (948 - f.getlength(" ".join(line))) / 2
-        y = 112 if not lines[1] else 72 + row * 78
+        y = 112 if not lines[1] else 112 + (row - 0.5) * gap
         for word in line:
-            key = norm(word) in keys
-            color = ("#ffdb43" if key else "white") if i <= active else "#cecdd2"
+            color = accent if norm(word) in keys else base
             d.text(
                 (x, y),
                 word,
@@ -199,19 +207,14 @@ def caption(phrase, active, keys):
                 font=f,
                 fill=color,
                 stroke_fill="#101019",
-                stroke_width=1,
+                stroke_width=1 if title else 0,
             )
-            if key and i == active:
-                d.rounded_rectangle(
-                    (x, y + 39, x + f.getlength(word), y + 43), 2, fill=color
-                )
             x += f.getlength(word + " ")
-            i += 1
     shade = Image.new("RGBA", im.size, (9, 8, 17, 0))
     a = (
         im.getchannel("A")
-        .filter(ImageFilter.MaxFilter(7))
-        .filter(ImageFilter.GaussianBlur(4))
+        .filter(ImageFilter.MaxFilter(7 if title else 5))
+        .filter(ImageFilter.GaussianBlur(4 if title else 6))
     )
     shade.putalpha(a.point(lambda x: min(248, x * 1.55)))
     return overlay(Image.alpha_composite(shade, im))

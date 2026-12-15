@@ -23,11 +23,8 @@ function buildWordTimings(active: CaptionPhrase, text: string, start: number, en
   }));
 }
 
-function resolveCaptionStyle(theme: TalkingHeadTheme, explicit?: CaptionStyle): Exclude<CaptionStyle, 'auto'> | 'clean-underline' {
+function resolveCaptionStyle(explicit?: CaptionStyle): Exclude<CaptionStyle, 'auto'> | 'clean-underline' {
   if (explicit && explicit !== 'auto') return explicit;
-  if (theme.id === 'editorial-ivory' || theme.id === 'swiss-amber') return 'calm-serif';
-  if (theme.id === 'clean-citrus' || theme.id === 'cobalt-studio' || theme.id === 'monochrome-ink') return 'calm-underline';
-  if (theme.id === 'arcade-pixel') return 'pixel-arcade';
   return 'calm-clean';
 }
 
@@ -63,14 +60,13 @@ export const Captions: React.FC<{
   });
   const opacity = Math.min(enterOpacity, exitOpacity) * visibility;
   const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
-  const styleMode = resolveCaptionStyle(theme, captionStyle);
+  const styleMode = resolveCaptionStyle(captionStyle);
 
-  // 0A. CALM CLEAN (Default: DM Sans 600, effortless mobile readability, soft cinema shadow, zero harsh outline/card)
+  // Keep the full phrase still across word boundaries.
   if (styleMode === 'calm-clean') {
     const words =
       active.words ??
-      buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);
-    const softAccent = active.mood === 'danger' ? '#FDA4AF' : active.mood === 'victory' ? '#86EFAC' : '#F5D08A';
+      buildWordTimings(active, [active.setup, active.highlight].filter(Boolean).join(' '), active.startSec, active.endSec);
     return (
       <div
         style={{
@@ -80,7 +76,6 @@ export const Captions: React.FC<{
           top: theme.captionY + 12,
           textAlign: 'center',
           opacity,
-          transform: `translateY(${(1 - enter) * 10 + hideShift}px)`,
           zIndex: 32,
         }}
       >
@@ -90,27 +85,21 @@ export const Captions: React.FC<{
             flexWrap: 'wrap',
             justifyContent: 'center',
             alignItems: 'baseline',
-            gap: '6px 12px',
-            maxWidth: 860,
+            gap: '0 13px',
+            maxWidth: 810,
           }}
         >
           {words.map((token, idx) => {
-            const isNow = nowSec >= token.startSec && nowSec < token.endSec;
-            const spoken = nowSec >= token.startSec;
             return (
               <span
                 key={`${token.word}-${idx}`}
                 style={{
                   fontFamily: FONTS.calm,
-                  fontSize: 44,
-                  fontWeight: isNow ? 700 : 600,
-                  lineHeight: 1.28,
-                  letterSpacing: '-0.005em',
-                  color: isNow ? softAccent : spoken ? '#F8F7F4' : 'rgba(248, 247, 244, 0.72)',
-                  transform: `translateY(${isNow ? -2 : 0}px) scale(${isNow ? 1.04 : 1})`,
-                  display: 'inline-block',
-                  WebkitTextStroke: '0.6px rgba(10, 12, 16, 0.35)',
-                  paintOrder: 'stroke fill',
+                  fontSize: 54,
+                  fontWeight: 550,
+                  fontVariationSettings: '"opsz" 14',
+                  lineHeight: '72px',
+                  color: token.emphasis ? '#F5D08A' : '#FCFAF5',
                   textShadow: '0 2px 10px rgba(0,0,0,0.78), 0 1px 3px rgba(0,0,0,0.90), 0 6px 22px rgba(0,0,0,0.52)',
                 }}
               >

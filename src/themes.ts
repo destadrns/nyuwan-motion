@@ -1,7 +1,7 @@
 import { loadFont as loadDisplay } from '@remotion/google-fonts/BricolageGrotesque';
 import { loadFont as loadCaptionBold } from '@remotion/google-fonts/Montserrat';
 import { loadFont as loadSans } from '@remotion/google-fonts/PlusJakartaSans';
-import { loadFont as loadCalm } from '@remotion/google-fonts/DMSans';
+import { cancelRender, continueRender, delayRender, staticFile } from 'remotion';
 import { loadFont as loadCalmSerif } from '@remotion/google-fonts/Lora';
 import { loadFont as loadJetBrains } from '@remotion/google-fonts/JetBrainsMono';
 import { loadFont as loadSerif } from '@remotion/google-fonts/Fraunces';
@@ -14,11 +14,19 @@ import type {
   TalkingHeadThemeId,
 } from './types';
 
+const calmFamily = 'DM Sans';
+if (typeof document !== 'undefined') {
+  const handle = delayRender('Loading DM Sans');
+  const face = new FontFace(calmFamily, 'url("' + staticFile('fonts/dm-sans/DM-Sans.ttf') + '")', { weight: '100 1000' });
+  document.fonts.add(face);
+  face.load().then(() => continueRender(handle)).catch(cancelRender);
+}
+
 export const FONTS = {
   display: loadDisplay('normal', { weights: ['700', '800'], subsets: ['latin'] }).fontFamily,
   captionBold: loadCaptionBold('normal', { weights: ['800', '900'], subsets: ['latin'] }).fontFamily,
   sans: loadSans('normal', { weights: ['500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
-  calm: loadCalm('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
+  calm: calmFamily,
   calmSerif: loadCalmSerif('normal', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
   calmSerifItalic: loadCalmSerif('italic', { weights: ['500', '600', '700'], subsets: ['latin'] }).fontFamily,
   mono: loadJetBrains('normal', { weights: ['500', '700', '800'], subsets: ['latin'] }).fontFamily,

@@ -194,7 +194,7 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
     cap_style = str(proj.get("captionStyle", "auto"))
     theme = str(proj.get("theme", ""))
     if cap_style == "pixel-arcade" and theme != "arcade-pixel":
-        warnings.append(f"Harsh captionStyle 'pixel-arcade' on non-gaming theme '{theme}' — use calm-clean / calm-serif / calm-underline")
+        warnings.append(f"Harsh captionStyle 'pixel-arcade' on non-gaming theme '{theme}' — use calm-clean (DM Sans 550)")
 
     # 3. Per-overlay word-lock & duration audit
     primary_worlds: list[str] = []
