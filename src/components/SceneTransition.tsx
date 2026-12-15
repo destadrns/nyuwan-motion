@@ -66,7 +66,7 @@ export const SceneTransition: React.FC<{
 
   let clipPath: string | undefined;
   let transform = `scale(${stageScale.toFixed(4)})`;
-  let opacity = Math.min(enterOpacity, exitOpacity);
+  let opacity = 1;
   let overlaySheen: React.ReactNode = null;
 
   if (styleType === 'iris-portal' || styleType === 'iris-pop') {
@@ -130,20 +130,33 @@ export const SceneTransition: React.FC<{
         </>
       );
     }
+  } else if (styleType === 'wipe-up') {
+    const topClip = contentIn < 1 ? ((1 - contentIn) * 100).toFixed(2) : '0';
+    const bottomClip = contentOut > 0 ? (contentOut * 100).toFixed(2) : '0';
+    clipPath = `inset(${topClip}% 0% ${bottomClip}% 0%)`;
+  } else if (styleType === 'wipe-right') {
+    const rightClip = contentIn < 1 ? ((1 - contentIn) * 100).toFixed(2) : '0';
+    const leftClip = contentOut > 0 ? (contentOut * 100).toFixed(2) : '0';
+    clipPath = `inset(0% ${rightClip}% 0% ${leftClip}%)`;
   } else if (styleType === 'whip-slide' || styleType === 'paper-slide') {
-    const tx = (1 - contentIn) * 140 - contentOut * 140;
+    const tx = (1 - contentIn) * 1080 - contentOut * 1080;
     transform = `translateX(${tx.toFixed(1)}px) scale(${stageScale.toFixed(4)})`;
   } else if (styleType === 'fade') {
+    opacity = Math.min(enterOpacity, exitOpacity);
     const ty = (1 - contentIn) * 24 - contentOut * 18;
     transform = `translateY(${ty.toFixed(1)}px) scale(${stageScale.toFixed(4)})`;
   } else {
-    // Default: 'color-sweep' — silky diagonal wipe with soft translucent light sheen
+    // Default: 'color-sweep' — crisp diagonal wipe with zero right-edge gap and zero ghosting
     const edgeEnter = contentIn * 116;
     const edgeExit = contentOut * 116;
-    const clipLeft = contentOut > 0 ? edgeExit : 0;
-    const clipRight = contentIn < 1 ? Math.max(0, 100 - edgeEnter) : 0;
-    if (clipRight > 0.2 || clipLeft > 0.2) {
-      clipPath = `polygon(${clipLeft}% 0%, ${100 - clipRight}% 0%, ${100 - clipRight - 10}% 100%, ${clipLeft - 10}% 100%)`;
+    if (contentIn < 1) {
+      const rTop = Math.min(100, edgeEnter);
+      const rBot = Math.max(0, Math.min(100, edgeEnter - 10));
+      clipPath = `polygon(0% 0%, ${rTop}% 0%, ${rBot}% 100%, 0% 100%)`;
+    } else if (contentOut > 0) {
+      const lTop = Math.min(100, edgeExit);
+      const lBot = Math.max(0, Math.min(100, edgeExit - 10));
+      clipPath = `polygon(${lTop}% 0%, 100% 0%, 100% 100%, ${lBot}% 100%)`;
     }
     const enterSheenOp = Math.sin(contentIn * Math.PI) * 0.45;
     const exitSheenOp = Math.sin(contentOut * Math.PI) * 0.4;
@@ -189,7 +202,7 @@ export const SceneTransition: React.FC<{
         zIndex,
         overflow: 'hidden',
         opacity,
-        filter: blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
+        filter: styleType === 'fade' && blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
       }}
     >
       <AbsoluteFill

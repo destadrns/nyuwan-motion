@@ -552,6 +552,12 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                 if faces is None or len(faces) == 0:
                     _, faces = detector_fallback.detect(small)
                 if faces is not None and len(faces) > 0:
+                    # Reject low-confidence / tiny false-positive faces (e.g. knees/hands/tattoos) when a real face is present
+                    if len(faces) >= 2:
+                        max_area = max(float(f[2] * f[3]) for f in faces)
+                        valid_f = [f for f in faces if float(f[14]) >= 0.72 and float(f[2] * f[3]) >= max_area * 0.35]
+                        if valid_f:
+                            faces = np.array(valid_f, dtype=faces.dtype)
                     sx = w / det_w
                     sy = h / det_h
                     if len(faces) >= 2:

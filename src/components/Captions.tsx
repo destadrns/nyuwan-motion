@@ -411,11 +411,29 @@ export const Captions: React.FC<{
 
   // 4. BOLD POP (Swiss Broadcast / Documentary two-tier Display punchline)
   if (styleMode === 'bold-pop') {
-    const setupEnd = active.highlight
+    const derivedSetup =
+      active.setup ??
+      (active.words && active.words.length > 2
+        ? active.words.slice(0, -1).map((w) => w.word).join(' ')
+        : undefined);
+    const derivedHighlight =
+      active.highlight ??
+      (active.words && active.words.length > 0
+        ? (active.words.length > 2 ? active.words.slice(-1) : active.words).map((w) => w.word).join(' ')
+        : undefined);
+    const setupEnd = derivedHighlight
       ? active.startSec + (active.endSec - active.startSec) * 0.56
       : active.endSec;
-    const setupWords = active.setup ? buildWordTimings(active, active.setup, active.startSec, setupEnd) : [];
-    const hiStart = active.setup ? setupEnd - 0.08 : active.startSec;
+    const setupWords = derivedSetup
+      ? active.words && !active.setup && active.words.length > 2
+        ? active.words.slice(0, -1)
+        : buildWordTimings(active, derivedSetup, active.startSec, setupEnd)
+      : [];
+    const hiStart = derivedSetup
+      ? active.words && !active.setup && active.words.length > 2
+        ? active.words[active.words.length - 1].startSec - 0.04
+        : setupEnd - 0.08
+      : active.startSec;
     const hiLocal = Math.max(0, Math.round((nowSec - hiStart) * fps));
     const hiPop = spring({ frame: hiLocal, fps, config: { damping: 13, stiffness: 230, mass: 0.65 } });
     const accentColor = active.mood ? mood.accent : theme.accent;
@@ -466,7 +484,7 @@ export const Captions: React.FC<{
             })}
           </div>
         )}
-        {active.highlight && nowSec >= hiStart - 0.04 && (
+        {derivedHighlight && nowSec >= hiStart - 0.04 && (
           <div
             style={{
               display: 'inline-flex',
@@ -494,7 +512,7 @@ export const Captions: React.FC<{
                     : '0 6px 22px rgba(0,0,0,0.92)',
               }}
             >
-              {active.highlight}
+              {derivedHighlight}
             </span>
             {theme.id === 'noir-crimson' && <SparkleStar color={theme.secondary} size={26} delayFrames={2} />}
           </div>
