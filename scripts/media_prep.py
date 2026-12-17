@@ -470,6 +470,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     cut_frames: list[int] = [0]
     speaker_switches: list[dict] = []
     multi_face_frames = 0
+    face_samples = {}
     total_purged_static = 0
 
     with av.open(src) as inp:
@@ -566,6 +567,11 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                             faces = np.array(valid_f, dtype=faces.dtype)
                     sx = w / det_w
                     sy = h / det_h
+                    if track_path:
+                        face_samples[idx] = [
+                            [round(float(v) * scale, 2) for v, scale in zip(f[:4], (sx, sy, sx, sy))]
+                            for f in faces if f[14] >= .70 and f[2] >= det_w * .04
+                        ]
                     if len(faces) >= 2:
                         multi_face_frames += 1
                     gray_full = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
@@ -645,6 +651,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             "cuts": sorted(cut_set), "speakerCuts": sorted(speaker_cuts), "activeSpeakerEnabled": use_asd,
             "speakerSwitches": speaker_switches,
             "centerX": [round(float(x), 3) for x in smooth_cx],
+            "faceSamples": face_samples,
         }), encoding="utf-8")
     if dry_run:
         print(json.dumps({

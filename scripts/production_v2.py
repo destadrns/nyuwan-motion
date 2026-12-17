@@ -10,6 +10,8 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+from adaptive import SPORTS, choose_scene, compose, readable, stack
+from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
 from v2_captions import align, caption, layout, norm, put, put_subtitle, watermark
 from v2_motion import EFFECTS, crop, effect
@@ -34,6 +36,43 @@ def ffmpeg(*args):
 def prepare(clip, base, edit):
     src = base / clip["source"]
     cuts = clip.get("cuts")
+    # Do not let apad hide a truncated download at the end of a source.
+    if cuts:
+        audio = json.loads(
+            sp.check_output(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "a:0",
+                    "-show_entries",
+                    "stream=start_time,duration",
+                    "-of",
+                    "json",
+                    src,
+                ]
+            )
+        )["streams"]
+        if not audio:
+            raise ValueError("Source has no audio")
+        if "duration" in audio[0]:
+            start = float(audio[0].get("start_time", 0))
+            end = start + float(audio[0]["duration"])
+            if any(a < start - 0.1 or b > end + 0.1 for a, b in cuts):
+                raise ValueError("Incomplete source audio for selected cuts")
+        source_words = clip.get("sourceWords", [])
+        if isinstance(source_words, str):
+            source_words = read(base / source_words)["words"]
+        for a, b in cuts:
+            for word in source_words:
+                if any(
+                    word["startSec"] + 0.03 < edge < word["endSec"] - 0.03
+                    for edge in (a, b)
+                ):
+                    raise ValueError(
+                        f"Cut {a}-{b} splits a source word: {word['word']}"
+                    )
     if not cuts:
         ffmpeg(
             "-i",
@@ -205,7 +244,7 @@ def events(clip, n, base):
     for a, b, e in intervals(clip.get("scenes", []), n):
         e = e.copy()
         kind = e["effect"]
-        if kind not in EFFECTS or not e.get("reason"):
+        if (kind not in EFFECTS and kind not in SPORTS) or not e.get("reason"):
             raise ValueError("Unknown effect or missing reason")
         if kind in ("video", "photo") and not e.get("src"):
             raise ValueError("Insert needs src")
@@ -297,7 +336,7 @@ def encoder(edit, path, clip, base, codec, preview):
     )
 
 
-def render(clip, base, work, logo, codec, preview):
+def render(clip, base, work, logo, codec, preview, used=()):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
     prepare(clip, base, edit)
@@ -321,74 +360,167 @@ def render(clip, base, work, logo, codec, preview):
     ):
         raise ValueError("Truncated input cut")
     poses, locked, jumps = camera(track, clip.get("camera", []))
-    table = events(clip, n, base)
+    manual = np.zeros(n, dtype=bool)
+    for a, b, _ in intervals(clip.get("camera", []), n):
+        manual[a:b] = True
+    panels = compose(track, poses, manual, clip.get("autoSplit", True))
+    locked = [k for k in locked if k not in panels]
+    save(work / "panels.json", panels)
     words = clip.get("words", [])
     if isinstance(words, str):
         words = read(base / words)["words"]
     subs = align(words, clip.get("phrases"))
     if words and words[-1]["endSec"] > n / FPS + 0.12:
         raise ValueError("Use word times relative to the edit")
+    if clip.get("autoCaptions", True):
+        subs = readable(subs, words, n / FPS)
+    if "scenes" not in clip:
+        clip = dict(clip, scenes=choose_scene(words, n / FPS, used))
+    save(work / "scenes.json", clip["scenes"])
+    table = events(clip, n, base)
     title = clip.get("title", "")
     for s in subs:
-        layout(s["text"])
+        layout(s["text"], max_size=60)
     keys = frozenset(
         norm(w) for word in clip.get("highlight", []) for w in word.split()
     )
     head = caption(title, keys, title=True) if title else None
     save(work / "captions.json", subs)
     save(work / "camera.json", poses.round(6).tolist())
+
+    def encode(path, retry):
+        v = cv.VideoCapture(str(edit))
+        extra = None
+        idx = -1
+        flags = []
+        proc = encoder(edit, path, clip, base, codec, preview)
+        try:
+            for i, (x, y, z) in enumerate(poses):
+                ok, im = v.read()
+                if not ok:
+                    raise ValueError(f"Missing frame {i}")
+                if i % 15 == 0 and suspected_text(im):
+                    flags.append(i)
+                split = i in panels
+                frame = stack(im, panels[i]) if split else crop(im, x, y, z)
+                if retry and wider[i]:
+                    frame = inset_crop(im, x)
+                    split = False
+                if i in table:
+                    a, b, e = table[i]
+                    asset = None
+                    if e["effect"] == "video":
+                        if i == a:
+                            extra = cv.VideoCapture(str(e["src"]))
+                            if abs(extra.get(cv.CAP_PROP_FPS) - FPS) > 0.01:
+                                raise ValueError("Convert B-roll to 30fps")
+                        ok, asset = extra.read()
+                        if not ok:
+                            raise ValueError("B-roll too short")
+                        if i == b - 1:
+                            extra.release()
+                            extra = None
+                    if e["effect"] in SPORTS:
+                        index = SPORTS.index(e["effect"])
+                        d = DURATIONS[index]
+                        paint(index + 1, d * (i - a) / max(1, b - a - 1), d, frame)
+                        if index != 3:
+                            split = False
+                    else:
+                        frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
+                t = i / FPS
+                while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
+                    idx += 1
+                if idx >= 0 and t < subs[idx]["end"]:
+                    put_subtitle(
+                        frame,
+                        subs,
+                        idx,
+                        t,
+                        keys,
+                        x=66,
+                        y=845 if split else 1190,
+                        max_size=60,
+                    )
+                if head and not split and t < 2.35:
+                    put(frame, 36, 228, head)
+                if logo:
+                    put(frame, *logo)
+                proc.stdin.write(frame.data)
+        finally:
+            v.release()
+            if extra is not None:
+                extra.release()
+            proc.stdin.close()
+            code = proc.wait()
+        if code:
+            raise RuntimeError(f"Encoder failed: {code}")
+        return audit(path, track, clip, locked, jumps, flags, subs, preview)
+
     path = work / "render.mp4"
-    v = cv.VideoCapture(str(edit))
-    extra = None
-    idx = -1
-    flags = []
-    proc = encoder(edit, path, clip, base, codec, preview)
-    try:
-        for i, (x, y, z) in enumerate(poses):
-            ok, im = v.read()
-            if not ok:
-                raise ValueError(f"Missing frame {i}")
-            if i % 15 == 0 and suspected_text(im):
-                flags.append(i)
-            frame = crop(im, x, y, z)
-            if i in table:
-                a, b, e = table[i]
-                asset = None
-                if e["effect"] == "video":
-                    if i == a:
-                        extra = cv.VideoCapture(str(e["src"]))
-                        if abs(extra.get(cv.CAP_PROP_FPS) - FPS) > 0.01:
-                            raise ValueError("Convert B-roll to 30fps")
-                    ok, asset = extra.read()
-                    if not ok:
-                        raise ValueError("B-roll too short")
-                    if i == b - 1:
-                        extra.release()
-                        extra = None
-                frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
-            t = i / FPS
-            while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
-                idx += 1
-            if idx >= 0 and t < subs[idx]["end"]:
-                put_subtitle(frame, subs, idx, t, keys)
-            if head and t < 2.35:
-                put(frame, 36, 228, head)
-            if logo:
-                put(frame, *logo)
-            proc.stdin.write(frame.data)
-    finally:
-        v.release()
-        if extra is not None:
-            extra.release()
-        proc.stdin.close()
-        code = proc.wait()
-    if code:
-        raise RuntimeError(f"Encoder failed: {code}")
-    return audit(path, track, clip, locked, jumps, flags, subs, preview)
+    report, sig = encode(path, False)
+    report["splitFrames"] = len(panels)
+    report["boundaryReview"] = {
+        "first": subs[0]["text"] if subs else None,
+        "last": subs[-1]["text"] if subs else None,
+        "tightEnd": bool(words and n / FPS - words[-1]["endSec"] < 0.12),
+        "cuts": clip.get("cuts", []),
+    }
+    edges = report["inspectFaceEdges"] or []
+    if edges:
+        wider = np.zeros(n, dtype=bool)
+        cuts = sorted({0, n, *track["cuts"], *track.get("speakerCuts", [])})
+        for a, b in itertools.pairwise(cuts):
+            if (
+                not manual[a:b].any()
+                and a not in panels
+                and any(a <= k < b and k not in table for k in edges)
+            ):
+                wider[a:b] = True
+        if wider.any():
+            backup = work / "first-review.jpg"
+            (work / "review.jpg").replace(backup)
+            candidate = work / "retry.mp4"
+            new, new_sig = encode(candidate, True)
+            if new["inspectFaceEdges"] is not None and set(
+                new["inspectFaceEdges"]
+            ) < set(edges):
+                candidate.replace(path)
+                backup.unlink()
+                new.update(
+                    splitFrames=len(panels), boundaryReview=report["boundaryReview"]
+                )
+                report, sig = new, new_sig
+                report["widerFrames"] = int(wider.sum())
+            else:
+                backup.replace(work / "review.jpg")
+                candidate.unlink()
+            report["initialFaceEdges"] = edges
+    return report, sig
+
+
+def inset_crop(frame, x):
+    """Recover horizontal space without stretching the subject."""
+    h, w = frame.shape[:2]
+    width = min(w, round(h * 0.72))
+    left = int(np.clip(x * w - width / 2, 0, w - width))
+    tile = cv.resize(frame[:, left : left + width], (1080, round(1080 * h / width)))
+    if len(tile) >= 1920:
+        return crop(frame, x, 0.5, 1)
+    canvas = cv.resize(
+        cv.GaussianBlur(cv.resize(tile, (27, 48)), (11, 11), 0), (1080, 1920)
+    )
+    canvas //= 2
+    offset = (1920 - len(tile)) // 2
+    canvas[offset : offset + len(tile)] = tile
+    return canvas
 
 
 def face_edge_detector():
-    model = Path(__file__).resolve().parents[1] / "bin/models/face_detection_yunet_2023mar.onnx"
+    model = (
+        Path(__file__).resolve().parents[1]
+        / "bin/models/face_detection_yunet_2023mar.onnx"
+    )
     if not model.exists() or not hasattr(cv, "FaceDetectorYN"):
         return None
     return cv.FaceDetectorYN.create(str(model), "", (288, 512), 0.65, 0.3, 10)
@@ -445,7 +577,11 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
             if last is not None and cv.absdiff(last, small).mean() > 48:
                 flashes.append(i)
             last = small
-            if detector is not None and (i in sample or i % 10 == 0) and near_edge(detector, im):
+            if (
+                detector is not None
+                and (i in sample or i % 10 == 0)
+                and near_edge(detector, im)
+            ):
                 if not edges or i - edges[-1] >= FPS:
                     edges.append(i)
                     sample.add(i)
@@ -488,7 +624,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         "inspectTransitions": flashes,
         "inspectFaceEdges": edges if detector is not None else None,
         "inspectFastCaptions": [
-            s["text"] for s in subs
+            s["text"]
+            for s in subs
             if s["end"] - s["times"][0] < max(0.65, len(s["text"]) / 25)
         ],
         "effects": [e["effect"] for e in clip.get("scenes", [])],
@@ -513,10 +650,12 @@ def run(plan, output, codec="libx264", preview=False):
     output.mkdir(parents=True, exist_ok=False)
     report = {"preview": preview, "clips": [], "reviewPairs": []}
     fingerprints = []
+    used = set()
     for clip in clips:
         name = clip["name"]
         work = output / name
-        item, sig = render(clip, base, work, logo, codec, preview)
+        item, sig = render(clip, base, work, logo, codec, preview, used)
+        used.update(item["effects"])
         for prev, other in zip(report["clips"], fingerprints):
             length = min(len(other), len(sig))
             same_pattern = bool(item["effects"]) and item["effects"] == prev["effects"]
