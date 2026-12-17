@@ -27,6 +27,8 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ## Nyuwanlex V3 — produksi adaptif
 
+[Visual lintas topik](skill/references/story-visuals.md) memilih insert dari transkrip, library lokal dan animasi prosedural. Openverse dapat menerima kata kunci objek publik untuk pencarian gambar. Gunakan `"online": false` untuk menonaktifkannya. Agen dapat menggambar subjek baru dengan keyframe dan bentuk vektor. Tinjau gambar dan credits.json sebelum publikasi.
+
 [Panduan renderer, format rencana dan pemeriksaan hasil](skill/references/production-v2.md). Render 1–5 klip dari media lokal, dengan tracking pembicara, koreksi kamera per shot, subtitle bertiming kata, insert khusus dan audit batch. Setiap pemilik kanal menentukan watermark sendiri saat intake.
 
 Uji cepat di virtual environment Python 3.10+ dengan FFmpeg dan ffprobe di PATH. Contoh ini menggunakan video sintetis dan tanpa watermark.

@@ -1,4 +1,4 @@
-"""Nyuwanlex V2. Render approved edits, preserving the smart-crop timeline."""
+"""Nyuwanlex V3. Render approved edits, preserving the smart-crop timeline."""
 
 import argparse
 import itertools
@@ -10,7 +10,9 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
-from adaptive import SPORTS, choose_scene, compose, readable, stack
+from adaptive import SPORTS, compose, readable, stack
+from story_plan import plan_visuals
+from story_motion import ACTIONS, scene, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
 from v2_captions import align, caption, layout, norm, put, put_subtitle, watermark
@@ -244,8 +246,12 @@ def events(clip, n, base):
     for a, b, e in intervals(clip.get("scenes", []), n):
         e = e.copy()
         kind = e["effect"]
-        if (kind not in EFFECTS and kind not in SPORTS) or not e.get("reason"):
+        if (
+            kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS
+        ) or not e.get("reason"):
             raise ValueError("Unknown effect or missing reason")
+        if kind == "custom":
+            validate_layers(e.get("layers"))
         if kind in ("video", "photo") and not e.get("src"):
             raise ValueError("Insert needs src")
         if "region" in e:
@@ -385,7 +391,7 @@ def render(clip, base, work, logo, codec, preview, used=()):
     if clip.get("autoCaptions", True):
         subs = readable(subs, words, n / FPS)
     if "scenes" not in clip:
-        clip = dict(clip, scenes=choose_scene(words, n / FPS, used))
+        clip = dict(clip, scenes=plan_visuals(clip, words, n / FPS, used, base, work))
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
     title = clip.get("title", "")
@@ -430,7 +436,11 @@ def render(clip, base, work, logo, codec, preview, used=()):
                         if i == b - 1:
                             extra.release()
                             extra = None
-                    if e["effect"] in SPORTS:
+                    if e["effect"] in ACTIONS:
+                        frame = scene(e, (i - a) / max(1, b - a - 1), frame)
+                        if e["effect"] != "custom":
+                            split = False
+                    elif e["effect"] in SPORTS:
                         index = SPORTS.index(e["effect"])
                         d = DURATIONS[index]
                         paint(index + 1, d * (i - a) / max(1, b - a - 1), d, frame)
@@ -469,6 +479,10 @@ def render(clip, base, work, logo, codec, preview, used=()):
 
     path = work / "render.mp4"
     report, sig = encode(path, False)
+    report["visuals"] = [
+        {key: e[key] for key in ("effect", "subject", "reason", "credit") if key in e}
+        for e in clip["scenes"]
+    ]
     report["splitFrames"] = len(panels)
     report["captionMaxSize"] = 60
     report["boundaryReview"] = {
@@ -499,6 +513,7 @@ def render(clip, base, work, logo, codec, preview, used=()):
                 candidate.replace(path)
                 backup.unlink()
                 new.update(
+                    visuals=report["visuals"],
                     splitFrames=len(panels),
                     captionMaxSize=60,
                     boundaryReview=report["boundaryReview"],
@@ -675,7 +690,25 @@ def run(plan, output, codec="libx264", preview=False):
     for clip in clips:
         name = clip["name"]
         work = output / name
+        clip = dict(clip)
+        for key in ("online", "library"):
+            if key in config:
+                clip.setdefault(key, config[key])
+        if not isinstance(clip.get("online", True), bool):
+            raise ValueError("online must be boolean")
         item, sig = render(clip, base, work, logo, codec, preview, used)
+        if not item["effects"] and "scenes" not in clip:
+            item["visualReview"] = (
+                "No safe automatic match. Review the dialogue and author visual layers or a custom insert, or confirm face-only with scenes: []."
+            )
+            print(name, item["visualReview"], flush=True)
+        for visual in item["visuals"]:
+            if visual.get("subject"):
+                used.add(visual["subject"])
+            credit = visual.get("credit", {})
+            for key in ("src", "sha256", "url"):
+                if credit.get(key):
+                    used.add(credit[key])
         used.update(item["effects"])
         for prev, other in zip(report["clips"], fingerprints):
             length = min(len(other), len(sig))
@@ -699,6 +732,14 @@ def run(plan, output, codec="libx264", preview=False):
                 encoding="utf8",
             )
         save(output / "review.json", report)
+        credits = [
+            dict(clip=c["name"], **v["credit"])
+            for c in report["clips"]
+            for v in c["visuals"]
+            if "credit" in v
+        ]
+        if credits:
+            save(output / "credits.json", credits)
         print("Verified", name, flush=True)
     return report
 
