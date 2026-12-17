@@ -185,3 +185,24 @@ class Topics(unittest.TestCase):
             self.plan(
                 "x", visuals=[dict(at=1, action="tide"), dict(at=2, action="save")]
             )
+
+    def test_incidental_titles_never_download(self):
+        results = [
+            dict(
+                title=t,
+                license="cc0",
+                mature=False,
+                url="https://live.staticflickr.com/incidental.jpg",
+            )
+            for t in (
+                "A Cup of Coffee, a Sandwich and You (Explore)",
+                "Coffee and tea and film",
+                "Postcard: Junction Coffee Counter",
+                "Coffee Shop",
+            )
+        ]
+        with patch(
+            "public_images.fetch", return_value=json.dumps(dict(results=results))
+        ) as req:
+            self.assertIsNone(find_public("coffee", self.base, set()))
+            self.assertEqual(req.call_count, 1)

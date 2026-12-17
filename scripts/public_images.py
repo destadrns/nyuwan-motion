@@ -57,7 +57,7 @@ def find_public(query, work, used):
     endpoint = (
         "https://api.openverse.org/v1/images/?q="
         + url.quote(query)
-        + "&license=cc0,pdm&page_size=5"
+        + "&license=cc0,pdm&page_size=15"
     )
     try:
         hits = json.loads(fetch(endpoint, 600000))["results"]
@@ -66,15 +66,45 @@ def find_public(query, work, used):
     except (OSError, ValueError, KeyError, TypeError):
         return None
     tries = 0
-    for hit in hits[:5]:
+
+    # Prefer a literal subject, not an incidental mention in a caption or location.
+    def rank(hit):
+        if not isinstance(hit, dict):
+            return 1000
+        title = str(hit.get("title", "")).casefold().split(" / ")[0]
+        tokens = re.findall(r"[a-z0-9]+", title)
+        target = query.split()
+        if tokens[: len(target)] != target:
+            return 1000
+        extra = tokens[len(target) :]
+        if len(extra) > 2 or any(
+            t
+            not in {
+                "cup",
+                "mug",
+                "beans",
+                "texture",
+                "close",
+                "up",
+                "macro",
+                "detail",
+                "portrait",
+                "landscape",
+            }
+            and not t.isdigit()
+            for t in extra
+        ):
+            return 1000
+        return len(extra)
+
+    for hit in sorted(hits[:15], key=rank):
         if (
             not isinstance(hit, dict)
             or hit.get("license") not in ("cc0", "pdm")
             or hit.get("mature") is not False
         ):
             continue
-        title = str(hit.get("title", "")).lower()
-        if not set(query.split()) <= set(re.findall("[a-z0-9]+", title)):
+        if rank(hit) == 1000:
             continue
         uri = hit.get("url")
         if not isinstance(uri, str) or uri in used:
