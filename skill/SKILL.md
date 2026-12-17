@@ -245,6 +245,18 @@ Tampilkan identitas channel sekali, lalu per klip rangkum pembuka, keputusan waj
 ## Tahap 4: Visual Gate, Render & Delivery
 Jalankan dari sini sampai semua clip selesai tanpa berhenti (kecuali ada temuan cacat di Visual Gate yang perlu diperbaiki dulu).
 
+### Pemeriksaan per klip, termasuk render kustom
+
+Referensi lokal untuk podcast olahraga ada di `examples/sports_podcast/`. Jalankan `python examples/sports_podcast/check.py` dari root setelah memasang requirements-v2.txt. Di `scenes.py`, panggil `paint(i, t, DURATIONS[i-1], frame)` secara berurutan pada frame BGR 1080×1920 sebelum subtitle dan watermark. Waktu t dihitung dalam detik sejak awal adegan. Nomor 1–5 memberi contoh tendangan, dukungan ayah, latihan samsak, mikrofon dan bendera. Sesuaikan gerak dan waktu dengan cerita masing-masing.
+
+Untuk sumber 1920×1080 30 fps dengan satu wajah utama per shot, `framing.camera(faces, cuts, poses, n)` menerima dict nomor frame integer ke daftar kotak [x,y,w,h] dalam piksel, daftar awal shot termasuk 0, pusat X cadangan per shot dan jumlah frame. Bagi hasil X dengan 1920 untuk `crop`. Isi pose None untuk dua pembicara agar hasil NaN menandai pemakaian `stacked(frame, close=False)`. Periksa posisi kedua kepala dan sesuaikan area potong dengan studio. Gunakan pelacakan pembicara V2 saat wajah terbesar belum tentu pembicara aktif.
+
+- Dengarkan sumber minimal 3 detik sebelum dan sesudah kedua titik potong jika tersedia. Periksa kembali audio MP4 final. Pertahankan premis yang diperlukan, jawaban lengkap, dan reaksi yang menutupnya. Jika pembicaraan masih berlanjut, perluas rentang atau pilih subtopik lengkap. Catat kalimat terakhir serta topik berikutnya. Durasi stream yang cocok saja tidak membuktikan topik selesai.
+- Kunci framing selama wajah nyaman di tengah. Haluskan perpindahan dalam shot ketika kepala mendekati tepi, tanpa menghaluskan lintas cut. Periksa awal, puncak, dan akhir gerakan seperti tertawa. Untuk dua pembicara, periksa tiap panel termasuk batas dalam split dan pindahkan subtitle ke ruang aman. Jangan memperbesar potongan dahi bawaan sumber. Pilih reaksi lain pada waktu yang sama jika tersedia.
+- Periksa `inspectFaceEdges` dari audit V2 (nomor frame). Nilai null berarti detektor tidak tersedia. Sampel YuNet bisa melewatkan wajah, terutama di garis pemisah. Periksa visual peralihan secara manual. Lihat `inspectFastCaptions` untuk frasa di bawah 0,65 detik atau di atas 25 karakter/detik. Gabungkan atau ringkas sesuai makna, pertahankan negasi, nama, angka dan punchline. Untuk video 1080×1920 uji `put_subtitle(..., max_size=60)` jika teks terlalu kecil. Cek keterbacaan dengan ukuran layar ponsel.
+- Tentukan fungsi animasi per momen. Pertahankan wajah saat ucapan emosional dan reaksi lucu. Variasikan bahasa visual antar-klip. Hindari kartu, ikon mengambang, dan pola cutaway berulang. Gerak fisik punya tumpuan, persiapan, kontak, respons dan pemulihan. Periksa beberapa frame di sekitar kontak, lalu putar dalam tempo asli. Hapus elemen yang mengganggu dialog.
+- Render ulang bagian bermasalah dan periksa MP4 hasil revisi. Bedakan pemeriksaan otomatis, inspeksi sampel, dan peninjauan penuh saat melaporkan hasil.
+
 ### 4.0 Cek Stack, SFX & Starter Asset Packs (sekali per mesin)
 ```bash
 python scripts/verify_stack.py

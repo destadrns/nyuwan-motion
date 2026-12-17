@@ -387,6 +387,24 @@ def render(clip, base, work, logo, codec, preview):
     return audit(path, track, clip, locked, jumps, flags, subs, preview)
 
 
+def face_edge_detector():
+    model = Path(__file__).resolve().parents[1] / "bin/models/face_detection_yunet_2023mar.onnx"
+    if not model.exists() or not hasattr(cv, "FaceDetectorYN"):
+        return None
+    return cv.FaceDetectorYN.create(str(model), "", (288, 512), 0.65, 0.3, 10)
+
+
+def near_edge(detector, frame):
+    """Flag tight portrait crops for visual review, including stacked shots."""
+    _, faces = detector.detect(cv.resize(frame, (288, 512)))
+    if faces is None:
+        return False
+    return any(
+        w >= 38 and min(x, 288 - x - w, y, 512 - y - h) < 0.08 * w
+        for x, y, w, h in faces[:, :4]
+    )
+
+
 def audit(path, track, clip, locked, jumps, flags, subs, preview):
     streams = json.loads(
         sp.check_output(
@@ -404,6 +422,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         float(video["duration"]) - float(audio["duration"])
     ) > 0.1:
         raise ValueError(f"Invalid video/audio streams in {path}")
+    detector = face_edge_detector()
+    edges = []
     v = cv.VideoCapture(str(path))
     n = track["frames"]
     last = None
@@ -411,7 +431,7 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     flashes = []
     i = 0
     sample = set(np.linspace(0, n - 1, 6, dtype=int))
-    for i_cut in track.get("speakerCuts", []):
+    for i_cut in set(track.get("speakerCuts", [])) | set(track.get("cuts", [])):
         sample.update([i_cut - 1, i_cut, i_cut + 1])
     for a, b, e in intervals(clip.get("scenes", []), n):
         sample.update([a, (a + b) // 2, b - 1])
@@ -425,6 +445,10 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
             if last is not None and cv.absdiff(last, small).mean() > 48:
                 flashes.append(i)
             last = small
+            if detector is not None and (i in sample or i % 10 == 0) and near_edge(detector, im):
+                if not edges or i - edges[-1] >= FPS:
+                    edges.append(i)
+                    sample.add(i)
             if i in sample:
                 cell = cv.resize(im, (180, 320), interpolation=cv.INTER_AREA)
                 cv.putText(
@@ -462,8 +486,10 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         "inspectCamera": jumps,
         "inspectSourceText": flags,
         "inspectTransitions": flashes,
+        "inspectFaceEdges": edges if detector is not None else None,
         "inspectFastCaptions": [
-            s["text"] for s in subs if s["end"] - s["times"][0] < 0.45
+            s["text"] for s in subs
+            if s["end"] - s["times"][0] < max(0.65, len(s["text"]) / 25)
         ],
         "effects": [e["effect"] for e in clip.get("scenes", [])],
     }, np.array(signature)

@@ -179,7 +179,7 @@ def subtitle_font(size):
     return face
 
 
-def layout(phrase, *, title=False):
+def layout(phrase, *, title=False, max_size=54):
     tokens = phrase.split()
     if not tokens:
         raise ValueError("Empty text")
@@ -188,7 +188,7 @@ def layout(phrase, *, title=False):
         for i in range(1, len(tokens))
         if not protected(tokens[i - 1], tokens[i])
     ]
-    for size in range(64 if title else 54, 35, -2):
+    for size in range(64 if title else max_size, 35, -2):
         f = font(size) if title else subtitle_font(size)
         valid = [
             q for q in choices if max(f.getlength(" ".join(line)) for line in q) <= 810
@@ -205,8 +205,8 @@ def layout(phrase, *, title=False):
 
 
 @lru_cache(32)
-def caption(phrase, keys, *, title=False, emphasis=None):
-    size, lines = layout(phrase, title=title)
+def caption(phrase, keys, *, title=False, emphasis=None, max_size=54):
+    size, lines = layout(phrase, title=title, max_size=max_size)
     im = Image.new("RGBA", (948, 224))
     d = ImageDraw.Draw(im)
     f = font(size) if title else subtitle_font(size)
@@ -250,7 +250,7 @@ def phrase_motion(duration, count, pause):
     return min(duration * 0.2, 0.1 + pace * 0.1), round((6 if pause else 3) + 4 * pace)
 
 
-def put_subtitle(frame, rows, index, t, keys, x=36, y=1170):
+def put_subtitle(frame, rows, index, t, keys, x=36, y=1170, *, max_size=54):
     row = rows[index]
     times = row["times"]
     start, end = times[0], row["end"]
@@ -268,7 +268,7 @@ def put_subtitle(frame, rows, index, t, keys, x=36, y=1170):
         round(7 * min(1.0, max(0.0, (t - onset) / 0.13))) if norm(word) in keys else 0
         for word, onset in zip(row["text"].split(), times, strict=True)
     )
-    layer = caption(row["text"], keys, emphasis=levels)
+    layer = caption(row["text"], keys, emphasis=levels, max_size=max_size)
     if opacity < 1.0:
         rgb, inv = layer
         layer = (cv.convertScaleAbs(rgb, alpha=opacity),
