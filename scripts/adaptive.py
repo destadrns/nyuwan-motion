@@ -66,7 +66,8 @@ def readable(rows, words, seconds):
             if (
                 row["times"][0] - prev["end"] <= 0.22
                 and len(joined) <= 46
-                and not prev["text"].endswith(("?", "!", "."))
+                and not prev["text"].endswith(("?", "!"))
+                and (not prev["text"].endswith(".") or len(prev["times"]) == 1)
                 and any(
                     r["end"] - r["times"][0] < max(0.65, len(r["text"]) / 25)
                     for r in (prev, row)

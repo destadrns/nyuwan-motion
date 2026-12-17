@@ -61,7 +61,10 @@ def protected(a, b):
     return (
         norm(a) in JOIN
         or (any(i.isdigit() for i in a) and norm(b) in UNITS)
-        or (norm(a), norm(b)) in {("apa", "aja"), ("apa", "saja")}
+        or (norm(a), norm(b)) in {
+            ("apa", "aja"), ("apa", "saja"), ("spinning", "kick"),
+            ("back", "kick"), ("merah", "putih"), ("front", "row"),
+        }
         or (a.istitle() and b.istitle() and a[-1] not in ".?!")
     )
 

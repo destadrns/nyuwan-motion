@@ -7,9 +7,21 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from adaptive import SPORTS, choose_scene, compose, readable, stack
 from production_v2 import inset_crop, events
+from v2_captions import align
 
 
 class AdaptiveTest(unittest.TestCase):
+    def test_short_reply_and_kick(self):
+        words = [
+            dict(word=w, startSec=i * 0.32, endSec=(i + 1) * 0.32)
+            for i, w in enumerate(
+                "Sekali. Wow. Dia menang KO spinning kick ke sini.".split()
+            )
+        ]
+        rows = readable(align(words, None), words, 4)
+        self.assertEqual(rows[0]["text"], "Sekali. Wow.")
+        self.assertTrue(any("spinning kick" in row["text"] for row in rows))
+
     def test_short_context(self):
         for text, name in [
             ("Ayah aku di corner", "ringside"),
