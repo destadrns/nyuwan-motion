@@ -1,6 +1,16 @@
-# Production V2 untuk agent
+# Produksi adaptif Nyuwanlex V3
 
 Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui. Tahap pemilihan topik, persetujuan momen, rencana gerak, penawaran watermark dan paket upload tetap mengikuti SKILL.md. Jangan menyimpan logo, handle atau media pribadi di Git. Jangan memakai file proyek pengguna lain sebagai dependensi.
+
+## Default adaptif
+
+Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json output/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
+
+- Saat scenes tidak ada, pola kata olahraga memilih maksimal satu insert relevan yang belum digunakan dalam batch. Pilihannya spinning-kick, ringside, punch-bag, hand-mic dan flag-walk. Periksa alasan dan rentang pada scenes.json. Plan dengan scenes eksplisit selalu didahulukan. Untuk tema lain, agen menyusun insert orisinal atau memakai aset berizin sesuai dialog. Tanpa kecocokan, pertahankan footage.
+- YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split dan override, renderer mencoba sekali dengan crop lebih lebar dan mempertahankan revisi hanya jika daftar frame bermasalah berkurang tanpa temuan baru. Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
+- Subtitle DM Sans hingga 60 px pada kanvas 1080×1920 mengikuti posisi panel. Frasa cepat dapat digabung tanpa membuang kata atau melewati pergantian speaker yang ditandai. Gunakan autoCaptions false untuk mempertahankan pembagian frasa eksplisit.
+- cuts mengacu pada waktu sumber. sourceWords opsional berupa array token sumber atau path JSON dengan key words untuk mendeteksi potongan di tengah kata. words tetap relatif terhadap edit. Durasi audio sumber yang tersedia diperiksa sebelum padding. Audit boundaryReview mencatat frasa awal, akhir dan risiko ujung terlalu rapat. Dengarkan kedua sisi potongan untuk memastikan makna tuntas.
+- Agen menulis `"upload":{"title":"Judul","description":"Deskripsi dan hashtag"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri.
 
 ## Persiapan
 
@@ -47,7 +57,7 @@ Tanpa OpenGL 3.3 hilangkan --gpu pada pembuat demo. Demo mengganti shader dengan
 
 ## Memilih atau membuat visual
 
-Baca creative-direction.md dan natural-motion.md. Gunakan asset_picker.py untuk kandidat yang sesuai konteks, catat asal serta lisensi. Jika tindakan tidak tersedia, buat insert orisinal dengan agent dan renderer yang cocok, lalu ekspor B-roll MP4 30 fps. Gunakan video tanpa caption dan tanpa watermark ganda. Jangan memaksa efek bawaan ke cerita lain. Klip yang kuat dengan wajah saja boleh tanpa scenes.
+Baca creative-direction.md dan natural-motion.md. Gunakan asset_picker.py untuk kandidat yang sesuai konteks, catat asal serta lisensi. Jika tindakan tidak tersedia, buat insert orisinal dengan agent dan renderer yang cocok, lalu ekspor B-roll MP4 30 fps. Gunakan video tanpa caption dan tanpa watermark ganda. Jangan memaksa efek bawaan ke cerita lain. Klip yang kuat dengan wajah saja gunakan `"scenes":[]` untuk menonaktifkan insert.
 
 Setiap scene memiliki start, end, reason dan effect. Urutkan per klip tanpa overlap. Animasi berjalan dari 0 ke 1 sepanjang interval. Untuk foto atau video gunakan from dan to berupa [x,y,zoom] pada aset. Masukkan aset siap pakai, jangan URL. Efek tidak menambahkan label teknis.
 
@@ -79,6 +89,6 @@ Baca review.json dan periksa review.jpg tiap klip. Nomor frame dibagi 30 menghas
 - speakerCuts mencatat perpindahan langsung antar pembicara dari tracker. Periksa frame sebelum dan sesudahnya di review.jpg serta segmen compare_v2.py. Periksa juga dengan audio pada kecepatan normal.
 - inspectCamera menunjukkan perubahan posisi atau zoom besar di luar cut. Bandingkan dengan cuts dan speakerSwitches di track.json dan hasil aktual di camera.json. lockedFrames berisi awal interval yang dikunci otomatis. Perbaiki salah sasaran dengan camera, jangan mematikan tracking.
 - inspectSourceText adalah kandidat tulisan dari kontras dan susunan bentuk, bukan OCR. Periksa sumber termasuk teks saat animasi masuk atau keluar. Ubah crop atau ganti insert.
-- inspectTransitions menandai perubahan gambar tajam termasuk cut yang disengaja. inspectFastCaptions menandai frasa di bawah 450 ms. Perhatikan patahan tepat satu frame.
+- inspectTransitions menandai perubahan gambar tajam termasuk cut yang disengaja. inspectFastCaptions menandai frasa di bawah 650 ms atau di atas 25 karakter per detik. Perhatikan patahan tepat satu frame.
 - reviewPairs menandai dua klip dengan urutan efek sama atau komposisi piksel mirip. Bandingkan cerita dan tempo, revisi jika adegan bisa saling ditukar. Deteksi otomatis tidak memastikan kualitas editorial.
 - Render ulang setelah koreksi lalu ulangi audit MP4 akhir. Jangan unggah folder kerja, track, transkrip atau input bersama output publik.

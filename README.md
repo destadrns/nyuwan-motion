@@ -25,7 +25,7 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ---
 
-## Nyuwanlex V2
+## Nyuwanlex V3 — produksi adaptif
 
 [Panduan renderer, format rencana dan pemeriksaan hasil](skill/references/production-v2.md). Render 1–5 klip dari media lokal, dengan tracking pembicara, koreksi kamera per shot, subtitle bertiming kata, insert khusus dan audit batch. Setiap pemilik kanal menentukan watermark sendiri saat intake.
 
@@ -34,8 +34,8 @@ Uji cepat di virtual environment Python 3.10+ dengan FFmpeg dan ffprobe di PATH.
 ```bash
 python -m pip install -r requirements-v2.txt
 python scripts/setup_bins.py --yunet-only
-python scripts/demo_v2.py projects/demo-v2
-python scripts/production_v2.py projects/demo-v2/plan.json output/demo-v2
+python scripts/demo_adaptive.py projects/demo-auto
+python scripts/production_v2.py projects/demo-auto/adaptive.json output/demo-auto
 python -m unittest discover -s tests
 ```
 

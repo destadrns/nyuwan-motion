@@ -20,20 +20,19 @@ def choose_scene(words, seconds, used):
     tokens = [re.sub(r"[^\w]+", " ", w["word"].lower()).strip() for w in words]
     text = " ".join(tokens)
     if not re.search(
-        r"\b(ufc|mma|boxing|tinju|tanding|bertanding|fighter|octagon|petarung|byon|spinning kick|samsak|kickboxing)\b",
+        r"\b(ufc|mma|boxing|tinju|tanding|bertanding|fighter|octagon|petarung|byon|spinning kick|samsak|kickboxing|combat sports?|taekwondo|di corner|in my corner)\b",
         text,
     ):
         return []
+    offsets = np.cumsum([len(token) + 1 for token in tokens])
     candidates = []
     for idx, pattern in enumerate(CUES):
         match = re.search(pattern, text)
+        if idx == 0:
+            match = re.search(r"\bspinning kick\b", text) or match
         if not match or SPORTS[idx] in used:
             continue
-        anchor = next(
-            j
-            for j in range(len(tokens))
-            if len(" ".join(tokens[: j + 1])) > match.start()
-        )
+        anchor = int(np.searchsorted(offsets, match.start(), side="right"))
         duration = min(DURATIONS[idx], seconds - 0.4)
         if duration < 1.6:
             continue
@@ -66,8 +65,8 @@ def readable(rows, words, seconds):
             joined = prev["text"] + " " + row["text"]
             if (
                 row["times"][0] - prev["end"] <= 0.22
-                and len(joined) <= 42
-                and not prev["text"].endswith(("?", "!"))
+                and len(joined) <= 46
+                and not prev["text"].endswith(("?", "!", "."))
                 and any(
                     r["end"] - r["times"][0] < max(0.65, len(r["text"]) / 25)
                     for r in (prev, row)

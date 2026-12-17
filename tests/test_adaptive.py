@@ -10,6 +10,33 @@ from production_v2 import inset_crop, events
 
 
 class AdaptiveTest(unittest.TestCase):
+    def test_short_context(self):
+        for text, name in [
+            ("Ayah aku di corner", "ringside"),
+            ("Combat sports in Asia bawa bendera Indonesia", "flag-walk"),
+            ("Back kick lalu dia menang KO spinning kick", "spinning-kick"),
+        ]:
+            words = [
+                dict(word=w, startSec=i * 0.45) for i, w in enumerate(text.split())
+            ]
+            chosen = choose_scene(words, 10, set())[0]
+            self.assertEqual(chosen["effect"], name)
+            if name == "spinning-kick":
+                self.assertGreater(chosen["start"], 2)
+
+    def test_fast_opening(self):
+        rows = [
+            dict(text="the heart and hub", times=[0.16, 0.32, 0.52, 0.68], end=0.75),
+            dict(
+                text="of combat sports in Asia.",
+                times=[0.75, 1.0, 1.3, 1.5, 1.7],
+                end=1.91,
+            ),
+        ]
+        combined = readable(rows, [], 3)
+        self.assertEqual(len(combined), 1)
+        self.assertEqual(combined[0]["times"], rows[0]["times"] + rows[1]["times"])
+
     def test_selection_and_batch(self):
         cues = [
             "spinning kick",

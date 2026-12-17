@@ -359,12 +359,22 @@ def render(clip, base, work, logo, codec, preview, used=()):
         and abs(n - sum(round((b - a) * FPS) for a, b in clip["cuts"])) > 1
     ):
         raise ValueError("Truncated input cut")
-    poses, locked, jumps = camera(track, clip.get("camera", []))
+    poses, _, _ = camera(track, clip.get("camera", []))
     manual = np.zeros(n, dtype=bool)
     for a, b, _ in intervals(clip.get("camera", []), n):
         manual[a:b] = True
     panels = compose(track, poses, manual, clip.get("autoSplit", True))
-    locked = [k for k in locked if k not in panels]
+    boundaries = sorted({0, n, *track["cuts"], *track.get("speakerCuts", [])})
+    locked = [
+        a
+        for a, b in itertools.pairwise(boundaries)
+        if a not in panels and np.max(np.ptp(poses[a:b], axis=0)) < 1e-6
+    ]
+    jumps = [
+        int(k + 1)
+        for k in np.flatnonzero(np.max(np.abs(np.diff(poses, axis=0)), axis=1) > 0.055)
+        if k + 1 not in boundaries and k + 1 not in panels
+    ]
     save(work / "panels.json", panels)
     words = clip.get("words", [])
     if isinstance(words, str):
@@ -460,6 +470,7 @@ def render(clip, base, work, logo, codec, preview, used=()):
     path = work / "render.mp4"
     report, sig = encode(path, False)
     report["splitFrames"] = len(panels)
+    report["captionMaxSize"] = 60
     report["boundaryReview"] = {
         "first": subs[0]["text"] if subs else None,
         "last": subs[-1]["text"] if subs else None,
@@ -488,7 +499,9 @@ def render(clip, base, work, logo, codec, preview, used=()):
                 candidate.replace(path)
                 backup.unlink()
                 new.update(
-                    splitFrames=len(panels), boundaryReview=report["boundaryReview"]
+                    splitFrames=len(panels),
+                    captionMaxSize=60,
+                    boundaryReview=report["boundaryReview"],
                 )
                 report, sig = new, new_sig
                 report["widerFrames"] = int(wider.sum())
@@ -642,6 +655,14 @@ def run(plan, output, codec="libx264", preview=False):
     clips = config["clips"]
     if not 1 <= len(clips) <= 5:
         raise ValueError("Expected 1 to 5 clips")
+    for clip in clips:
+        if "upload" in clip:
+            upload = clip["upload"]
+            if not all(
+                isinstance(upload.get(k), str) and upload[k].strip()
+                for k in ("title", "description")
+            ):
+                raise ValueError("Upload requires title and description")
     names = [c["name"].lower() for c in clips]
     if len(set(names)) != len(names) or not all(
         re.fullmatch("[a-z0-9][a-z0-9_-]{0,79}", s) for s in names
@@ -671,6 +692,12 @@ def run(plan, output, codec="libx264", preview=False):
         fingerprints.append(sig)
         report["clips"].append(item)
         (work / "render.mp4").replace(output / (name + ".mp4"))
+        if "upload" in clip and not preview:
+            upload = clip["upload"]
+            (output / (name + ".txt")).write_text(
+                upload["title"].strip() + "\n\n" + upload["description"].strip() + "\n",
+                encoding="utf8",
+            )
         save(output / "review.json", report)
         print("Verified", name, flush=True)
     return report
