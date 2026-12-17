@@ -1,5 +1,5 @@
 import React from 'react';
-import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, interpolateColors, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FONTS, resolveMoodColors, type TalkingHeadTheme } from '../themes';
 import type { CaptionPhrase, CaptionStyle, WordToken } from '../types';
 import { CurvedUnderline, SparkleStar } from './MotionPrimitives';
@@ -62,11 +62,20 @@ export const Captions: React.FC<{
   const hideShift = (1 - visibility) * 16 - (1 - exitOpacity) * 6;
   const styleMode = resolveCaptionStyle(captionStyle);
 
-  // Keep the full phrase still across word boundaries.
+  // One entrance per phrase. Only the accent changes at word boundaries.
   if (styleMode === 'calm-clean') {
     const words =
       active.words ??
       buildWordTimings(active, [active.setup, active.highlight].filter(Boolean).join(' '), active.startSec, active.endSec);
+    const i = phrases.indexOf(active);
+    const pause = !i || active.startSec - phrases[i - 1].endSec >= 0.18;
+    const rest = !phrases[i + 1] || phrases[i + 1].startSec - active.endSec >= 0.18;
+    const span = active.endSec - active.startSec;
+    const pace = Math.max(0, Math.min(1, (span / Math.max(1, words.length) - 0.16) / 0.29));
+    const rise = span < 0.45 ? 0 : Math.min(span * 0.2, 0.1 + pace * 0.1);
+    const remaining = rise ? Math.max(0, 1 - (nowSec - active.startSec) / rise) ** 3 : 0;
+    const alpha = 1 - (pause ? 0.75 : 0.25) * remaining;
+    const tail = rest && rise ? (active.endSec - nowSec) / Math.min(rise, 0.1) : 1;
     return (
       <div
         style={{
@@ -75,7 +84,8 @@ export const Captions: React.FC<{
           right: 88,
           top: theme.captionY + 12,
           textAlign: 'center',
-          opacity,
+          opacity: Math.min(alpha, tail) * visibility,
+          transform: 'translateY(' + ((pause ? 6 : 3) + 4 * pace) * remaining + 'px)',
           zIndex: 32,
         }}
       >
@@ -99,7 +109,10 @@ export const Captions: React.FC<{
                   fontWeight: 550,
                   fontVariationSettings: '"opsz" 14',
                   lineHeight: '72px',
-                  color: token.emphasis ? '#F5D08A' : '#FCFAF5',
+                  color: token.emphasis
+                    ? interpolateColors(Math.min(1, Math.max(0, (nowSec - token.startSec) / 0.13)),
+                        [0, 1], ['#FCFAF5', '#F5D08A'])
+                    : '#FCFAF5',
                   textShadow: '0 2px 10px rgba(0,0,0,0.78), 0 1px 3px rgba(0,0,0,0.90), 0 6px 22px rgba(0,0,0,0.52)',
                 }}
               >

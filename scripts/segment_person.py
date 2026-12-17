@@ -46,6 +46,8 @@ def main() -> None:
     parser.add_argument("--stride", type=int, default=1, help="Segment every Nth frame (default: 1 = full smooth FPS)")
     parser.add_argument("--no-despill", action="store_true")
     args = parser.parse_args()
+    if args.start < 0 or (args.duration is not None and args.duration <= 0):
+        parser.error("Start must be nonnegative and duration positive")
 
     try:
         import av  # type: ignore
@@ -82,9 +84,9 @@ def main() -> None:
 
         for frame in inp.decode(in_v):
             t = float(frame.time or 0.0)
-            if t < args.start - (0.45 / fps):
+            if t < args.start - 1e-8:
                 continue
-            if t > end_sec + (0.45 / fps):
+            if t >= end_sec - 1e-8:
                 break
             if actual_start is None:
                 actual_start = t
@@ -104,6 +106,8 @@ def main() -> None:
             if out_idx % 20 == 0:
                 print(f"Segmented {out_idx} frames (t={t:.3f}s)")
 
+        if not out_idx:
+            raise ValueError("No video frames in requested interval")
         out.mux(out_v.encode(None))
 
     meta = {

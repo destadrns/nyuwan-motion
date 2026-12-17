@@ -112,11 +112,11 @@ HANGING_END_WORDS = {
     "saat",
 }
 
-CALM_CAPTION_STYLES = {"auto", "calm-clean", "calm-serif", "calm-underline", "editorial-serif", "kinetic-minimal", "glass-pill"}
+
 
 BANNED_CARD_OVERLAYS = {
     "cutaway-card", "bento-compare", "progress-card", "health-bar", "ios-toggle",
-    "notif-stack", "toast", "floating-stamp", "timeline-journey", "living-mind-map",
+    "notif-stack", "toast", "floating-stamp", "living-mind-map",
     "living-rule-breaker", "living-score-race", "ecg-collapse", "xray-vs-spiro", "broken-habit",
 }
 CONTEXT_UI = {"living-chat-convo", "living-search-scan"}
@@ -193,8 +193,8 @@ def audit_single(project_path: Path, words_path: str | None = None, verbose: boo
     # 2. Calm caption guard
     cap_style = str(proj.get("captionStyle", "auto"))
     theme = str(proj.get("theme", ""))
-    if cap_style == "pixel-arcade" and theme != "arcade-pixel":
-        warnings.append(f"Harsh captionStyle 'pixel-arcade' on non-gaming theme '{theme}' — use calm-clean (DM Sans 550)")
+    if cap_style not in {"auto", "calm-clean"}:
+        warnings.append(f"Check explicit approval for captionStyle '{cap_style}' — default is calm-clean (DM Sans 550)")
 
     # 3. Per-overlay word-lock & duration audit
     primary_worlds: list[str] = []

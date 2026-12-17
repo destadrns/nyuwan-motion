@@ -94,7 +94,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
     cmd = [
         sys.executable, "-m", "yt_dlp",
         *(["--js-runtimes", "node"] if shutil.which("node") else []),
-        "--skip-download",
+        "--skip-download", "--no-simulate",
         "--write-sub", "--write-auto-sub",
         "--sub-langs", args.sub_langs,
         "--sub-format", "vtt",
@@ -417,6 +417,7 @@ def _solve_shot_trajectory(
                     new_x = float(pos_curves[top][k])
                     if abs(new_x - old_x) > w * 0.08:
                         speaker_switches.append({
+                            "frame": shot_start + onset,
                             "sec": round((shot_start + onset) / fps, 2),
                             "fromX": round(old_x),
                             "toX": round(new_x),
@@ -433,6 +434,11 @@ def _solve_shot_trajectory(
         out_cx.append(float(pos_curves[locked][k]))
 
     return out_cx, purged_static
+
+
+def _speaker_cuts(switches, crop_width):
+    """Separate confirmed handoffs when the two faces cannot share a safe crop."""
+    return {s["frame"] for s in switches if abs(s["toX"] - s["fromX"]) >= 0.85 * crop_width}
 
 
 def cmd_smart_crop(args: argparse.Namespace) -> None:
@@ -622,6 +628,8 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     cut_frames.append(n_total)
     cut_set = set(cut_frames[1:-1])
     crop_w = min(w, int(round(h * 9 / 16)) // 2 * 2)
+    speaker_cuts = _speaker_cuts(speaker_switches, crop_w) - cut_set
+    cut_frames = sorted(set(cut_frames) | speaker_cuts)
     smooth_cx: list[float] = []
     for s_idx in range(len(cut_frames) - 1):
         a, b = cut_frames[s_idx], cut_frames[s_idx + 1]
@@ -634,7 +642,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
         track_path.write_text(json.dumps({
             "frames": n_total, "input": str(src),
             "fps": fps, "width": w, "height": h, "cropWidth": crop_w,
-            "cuts": sorted(cut_set), "activeSpeakerEnabled": use_asd,
+            "cuts": sorted(cut_set), "speakerCuts": sorted(speaker_cuts), "activeSpeakerEnabled": use_asd,
             "speakerSwitches": speaker_switches,
             "centerX": [round(float(x), 3) for x in smooth_cx],
         }), encoding="utf-8")
@@ -681,7 +689,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             ci = min(v_idx, len(smoothed_x) - 1)
             x0 = smoothed_x[ci]
             prev_x0 = smoothed_x[max(0, ci - 1)]
-            vx = 0.0 if ci in cut_set else float(x0 - prev_x0)
+            vx = 0.0 if ci in cut_set or ci in speaker_cuts else float(x0 - prev_x0)
             if x0 == int(x0):
                 cropped = np.ascontiguousarray(bgr[:, int(x0) : int(x0) + crop_w])
             else:
@@ -858,16 +866,25 @@ def cmd_slowmo(args: argparse.Namespace) -> None:
         out_d.mkdir()
         run(["ffmpeg", "-y", "-i", str(src), "-qscale:v", "2", str(in_d / "%08d.jpg")])
         n_in = len(list(in_d.glob("*.jpg")))
-        if args.realtime:
-            dur = float(
-                run([
-                    "ffprobe", "-v", "error", "-show_entries", "format=duration",
-                    "-of", "default=noprint_wrappers=1:nokey=1", str(src),
-                ], capture=True).strip() or "1"
-            )
-            n_out = max(2, int(round(dur * args.fps)))
-        else:
-            n_out = max(2, n_in * args.factor)
+        if args.fps < 1 or args.factor < 1 or n_in < 2:
+            raise ValueError("RIFE needs positive fps and factor and at least two frames")
+        probe = json.loads(run([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=duration:format=duration", "-of", "json", str(src),
+        ], capture=True))
+        dur = float(probe["streams"][0].get("duration") or probe["format"]["duration"])
+        factor = 1 if args.realtime else args.factor
+        n_out = max(2, round(dur * args.fps * factor))
+        audio = ["-c:a", "copy"]
+        if factor > 1:
+            # Each atempo stage must stay at or above 0.5.
+            stages = []
+            remaining = float(factor)
+            while remaining > 2:
+                stages.append("atempo=0.5")
+                remaining /= 2
+            stages.extend([f"atempo={1 / remaining}", "apad"])
+            audio = ["-af", ",".join(stages), "-c:a", "aac"]
         model_dir = exe.parent / "rife-v4.6"
         cmd = [str(exe), "-i", str(in_d), "-o", str(out_d), "-n", str(n_out), "-f", "%08d.jpg", "-j", "4:4:4"]
         if model_dir.exists():
@@ -876,8 +893,14 @@ def cmd_slowmo(args: argparse.Namespace) -> None:
         run([
             "ffmpeg", "-y", "-framerate", str(args.fps), "-i", str(out_d / "%08d.jpg"), "-i", str(src),
             "-map", "0:v:0", "-map", "1:a:0?",
-            *video_enc_args(cpu=args.cpu), "-c:a", "copy", "-shortest", str(dst),
+            *video_enc_args(cpu=args.cpu), *audio, "-t", str(n_out / args.fps), str(dst),
         ])
+        frames = int(run([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=nb_read_packets", "-count_packets", "-of", "csv=p=0", str(dst),
+        ], capture=True).strip())
+        if frames != n_out:
+            raise ValueError(f"Expected {n_out} RIFE frames, got {frames}")
         mode_str = f"realtime -> {args.fps}fps" if args.realtime else f"{args.factor}x -> {args.fps}fps"
         print(f"Interpolated clip ({mode_str}, {n_in} -> {n_out} frames) saved: {dst}")
     finally:
@@ -933,7 +956,7 @@ def main() -> None:
     p_clip.add_argument("output")
     p_clip.add_argument("--start", default=None)
     p_clip.add_argument("--duration", type=float, default=None)
-    p_clip.add_argument("--fps", type=int, default=60)
+    p_clip.add_argument("--fps", type=int, default=30)
     p_clip.add_argument("--cpu", action="store_true")
     p_clip.set_defaults(func=cmd_clip)
 
@@ -976,7 +999,7 @@ def main() -> None:
     p_ass.add_argument("video")
     p_ass.add_argument("ass")
     p_ass.add_argument("output")
-    p_ass.add_argument("--fonts-dir", default=None)
+    p_ass.add_argument("--fonts-dir", default=str(ROOT / "public/fonts/dm-sans"))
     p_ass.add_argument("--cpu", action="store_true")
     p_ass.set_defaults(func=cmd_burn_ass)
 

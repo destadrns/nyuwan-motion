@@ -6,6 +6,9 @@ Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir d
 
 ## Kamera
 
+- Bedakan cut sumber (cuts) dari perpindahan framing (speakerCuts). Saat dua pusat wajah berjarak minimal 85% lebar crop dan pembicara baru terkonfirmasi, tracker memotong langsung pada awal giliran. Hindari pan melewati meja. Gunakan frame yang tepat dari speakerSwitches, periksa 0,5 detik sebelum dan sesudah dengan suara. Kalau tawa atau interupsi memicu perpindahan keliru, tetapkan interval camera beralasan di plan, lalu render ulang. Periksa juga sasaran akhir pada camera.json karena override dapat mengubah hasil tracker.
+- Pakai hasil analisis dari edit dan pengaturan stride yang sama. Untuk mencocokkan V2, gunakan --stride 3. Perubahan waktu edit, audio, atau langkah deteksi dapat menggeser hasil.
+
 1. Susun timeline final dengan audio sinkron sebelum tracking. Jalankan smart-crop pada potongan ini. Pakai MP4 hasilnya sebagai footage. Untuk komposisi yang membutuhkan piksel sumber, ekspor lintasan mesin utama dengan perintah berikut.
 
    ```bash
@@ -17,6 +20,23 @@ Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir d
 4. Pertahankan ukuran kepala dan eye line antarkamera. Jika wide membuat pembicara kecil di bawah atau wajah terpotong, atur juga posisi vertikal atau gunakan cutaway relevan. Jangan tiba-tiba beralih ke inset dengan bidang blur. Jika ada zoom, lihat awal, tengah dan akhir untuk memastikan perubahan skala betul terjadi, sasaran tetap nyaman dan gerak berhenti halus.
 
 ## Dialog dan subtitle
+
+- Tinjau animasi masuk pada frasa sesudah jeda, sambungan cepat dan jawaban pendek. Pertahankan keterbacaan ketika frasa bersambung. Waktu kata mengendalikan aksen, tempo frasa mengendalikan jarak dan durasi masuk. Amati apakah ada kilatan, teks bergeser setelah masuk, atau aksen mendahului ucapan.
+
+- Pada jalur ASS, gunakan scripts/transcribe.py --ass lalu scripts/media_prep.py burn-ass. File statis DM-Sans-550.ttf di public/fonts/dm-sans menjaga bobot 550 pada libass. Periksa fontselect DMSans550-Regular di log. Saat memberikan --fonts-dir sendiri, sertakan file tersebut.
+- Cek frasa di bawah 450 ms. Gabungkan potongan pendek yang masih satu giliran jika jeda maksimal 250 ms, lalu pastikan tidak lebih dari dua baris dan kata tidak muncul terlalu dini. Koreksi dari audio asli. Jangan memaksa gabungan melewati pergantian pembicara.
+- Untuk --diarize, cek akses model pyannote dan sesi hf auth login atau HF_TOKEN tanpa mencetak token. Jika akses tidak ada, laporkan batas ini. Tracking wajah tidak membuktikan identitas suara.
+
+## Pemeriksaan teknis
+
+- Untuk audit lintas tema, ambil daftar terbaru dari OverlayBeat.type di src/types.ts dan TALKING_HEAD_THEMES di src/themes.ts. Cocokkan dengan tipe unik di data uji. Isi parameter yang dibutuhkan setiap adegan, termasuk sumber media dan cueSec. Uji awal, aksi, dan akhir. Bandingkan kontras pada latar terang dan gelap. Gambar statis hanya membuktikan frame yang diambil. Katalog lama bisa melewatkan tipe baru.
+- Untuk kronologi nyata, timeline-journey memakai garis dan titik tanpa kotak. Periksa label serta detail pada fresh-bounce dan cartoon-pop. Jangan jadikan linimasa pola wajib tiap klip.
+
+- Sebelum bundle Remotion, jalankan python scripts/generate_sfx.py. Periksa audio di MP4 karena gambar diam bisa lolos saat WAV belum tersedia.
+- Periksa jumlah frame terdekode, durasi audio dan video. Untuk RIFE, --realtime mempertahankan durasi, --factor 2 menggandakannya. Uji input satu detik pada 60 fps harus menghasilkan 60 atau 120 frame sesuai mode. Matte menggunakan batas akhir eksklusif.
+- Bedakan sampel frame, video yang selesai di-encode, hasil yang didekode, dan peninjauan manusia dengan suara. Laporkan hanya yang diuji.
+
+## Pemenggalan dialog
 
 - Dengarkan sumber. Bentuk frasa bermakna sebelum mengatur panjang. Pertahankan nama, angka dan satuan, negasi, serta keterangan seperti “katanya”. Contoh kelompok yang harus utuh adalah “Qin Shi Huang”, “56 km²” dan “Sadako Sasaki”. Koreksi salah dengar tanpa mengganti maksud atau menambah kepastian.
 - Simpan waktu kata setelah trim. Sesuaikan ulang kata yang diedit dan periksa saat dua orang berbicara bergantian. Gunakan aksen pada kata bermakna sesuai waktu pengucapan. Hindari mewarnai seluruh baris terakhir, melompatkan teks tiap kata atau memecah satuan menjadi layar terpisah.

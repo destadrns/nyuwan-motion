@@ -8,11 +8,44 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from production_v2 import camera, events, intervals, run, suspected_text
-from v2_captions import align, caption, layout, subtitle_font, watermark
+from v2_captions import align, caption, layout, phrase_motion, put_subtitle, subtitle_font, watermark
 from v2_motion import crop, effect
 
 
 class ProductionTests(unittest.TestCase):
+    def test_subtitle_follows_cadence_and_holds_for_emphasis(self):
+        self.assertEqual(phrase_motion(0.35, 1, True), (0, 0))
+        self.assertLess(phrase_motion(1, 6, False)[0], phrase_motion(1, 2, False)[0])
+        self.assertLess(phrase_motion(1, 2, False)[1], phrase_motion(1, 2, True)[1])
+        rows = [dict(text="Ikut dong", times=[0, 0.6], end=1.3)]
+        def sample(t):
+            frame = np.zeros((1480, 1080, 3), np.uint8)
+            put_subtitle(frame, rows, 0, t, frozenset({"dong"}))
+            return frame[1170:1410]
+        plain, accent = sample(0.5), sample(0.8)
+        self.assertTrue(np.array_equal(plain[:, :485], accent[:, :485]))
+        self.assertFalse(np.array_equal(plain, accent))
+        self.assertTrue(np.array_equal(accent, sample(1.0)))
+        self.assertLess(sample(0).max(), plain.max())
+        self.assertLess(sample(1.28).max(), accent.max())
+
+    def test_speaker_cut_survives_camera_lock(self):
+        track = dict(width=1920, frames=60, fps=30, cropWidth=608, cuts=[],
+                     activeSpeakerEnabled=True, speakerCuts=[30],
+                     centerX=[650]*30 + [1320]*30)
+        poses, locked, jumps = camera(track, [])
+        self.assertEqual(locked, [0, 30])
+        self.assertFalse(jumps)
+        self.assertGreater(poses[30, 0] - poses[29, 0], 0.3)
+
+    def test_short_continuations_respect_edits_and_speakers(self):
+        words = [{"word": w, "startSec": i/4, "endSec": (i+1)/4}
+                 for i, w in enumerate("Boleh. Lagi.".split())]
+        self.assertEqual(len(align(words, None)), 1)
+        self.assertEqual(len(align(words, ["Boleh.", "Lagi."])), 2)
+        words[-1]["speaker"] = "B"
+        self.assertEqual(len(align(words, None)), 2)
+
     def test_dm_sans_subtitles(self):
         phrase = "Kenapa gak mau banget disebut influencer sekarang?"
         size, lines = layout(phrase)

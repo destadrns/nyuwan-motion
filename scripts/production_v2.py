@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 from media_prep import cmd_smart_crop
-from v2_captions import align, caption, layout, norm, put, watermark
+from v2_captions import align, caption, layout, norm, put, put_subtitle, watermark
 from v2_motion import EFFECTS, crop, effect
 
 FPS = 30
@@ -124,7 +124,7 @@ def camera(track, overrides):
         raise ValueError("Invalid center")
     half = track["cropWidth"] / w / 2
     x = np.clip(x, half, 1 - half)
-    cuts = [0, *track["cuts"], n]
+    cuts = sorted({0, *track["cuts"], *track.get("speakerCuts", []), n})
     locked = []
     # A rapid transition or crowd can be misread as dozens of cuts.
     # Hold the previous shot across clusters of sub-200ms detections.
@@ -370,8 +370,7 @@ def render(clip, base, work, logo, codec, preview):
             while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
                 idx += 1
             if idx >= 0 and t < subs[idx]["end"]:
-                row = subs[idx]
-                put(frame, 36, 1170, caption(row["text"], keys))
+                put_subtitle(frame, subs, idx, t, keys)
             if head and t < 2.35:
                 put(frame, 36, 228, head)
             if logo:
@@ -412,6 +411,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     flashes = []
     i = 0
     sample = set(np.linspace(0, n - 1, 6, dtype=int))
+    for i_cut in track.get("speakerCuts", []):
+        sample.update([i_cut - 1, i_cut, i_cut + 1])
     for a, b, e in intervals(clip.get("scenes", []), n):
         sample.update([a, (a + b) // 2, b - 1])
     signature = []
@@ -450,11 +451,14 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         "compareFrames": sorted(
             {
                 n // 2,
+                *track.get("speakerCuts", []),
+                *jumps,
                 *[(a + b) // 2 for a, b, _ in intervals(clip.get("scenes", []), n)],
             }
         ),
         "audioSeconds": float(audio["duration"]),
         "lockedFrames": locked,
+        "speakerCuts": track.get("speakerCuts", []),
         "inspectCamera": jumps,
         "inspectSourceText": flags,
         "inspectTransitions": flashes,

@@ -507,7 +507,7 @@ export const TimelineJourneyScene: React.FC<{
           </div>
           <div style={{ fontFamily: FONTS.display, fontSize: 78, lineHeight: 0.96, color: mood.ink }}>{beat.title}</div>
           <div style={{ position: 'relative', paddingLeft: 44, display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 4, background: 'rgba(255,255,255,0.12)' }}>
+            <div style={{ position: 'absolute', left: 14, top: 14, bottom: 14, width: 4, background: theme.isLight ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.16)' }}>
               <div style={{ width: '100%', height: `${lineFill}%`, background: mood.accent }} />
             </div>
             {items.map((item, i) => {
@@ -517,9 +517,6 @@ export const TimelineJourneyScene: React.FC<{
                   key={i}
                   style={{
                     position: 'relative',
-                    background: mood.cardBg,
-                    border: `1.5px solid ${item.status === 'good' ? '#10B981' : item.status === 'bad' ? '#EF4444' : mood.accent}`,
-                    borderRadius: 20,
                     padding: '20px 24px',
                     opacity: pop,
                     transform: `translateX(${(1 - pop) * 50}px)`,
@@ -528,7 +525,7 @@ export const TimelineJourneyScene: React.FC<{
                   <div
                     style={{
                       position: 'absolute',
-                      left: -38,
+                      left: -37,
                       top: 26,
                       width: 18,
                       height: 18,
@@ -537,9 +534,9 @@ export const TimelineJourneyScene: React.FC<{
                       border: '3px solid #0B0D12',
                     }}
                   />
-                  {item.time && <div style={{ fontFamily: FONTS.mono, fontSize: 16, fontWeight: 700, color: mood.secondary }}>{item.time}</div>}
-                  <div style={{ fontFamily: FONTS.sans, fontSize: 28, fontWeight: 800, color: mood.ink }}>{item.label}</div>
-                  {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 21, color: theme.muted, marginTop: 4 }}>{item.detail}</div>}
+                  {item.time && <div style={{ fontFamily: FONTS.mono, fontSize: 25, fontWeight: 700, color: mood.ink, opacity: 0.8 }}>{item.time}</div>}
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 40, fontWeight: 700, color: mood.ink }}>{item.label}</div>
+                  {item.detail && <div style={{ fontFamily: FONTS.sans, fontSize: 30, color: mood.ink, opacity: 0.82, marginTop: 4 }}>{item.detail}</div>}
                 </div>
               );
             })}

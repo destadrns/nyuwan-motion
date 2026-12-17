@@ -2,13 +2,13 @@
 name: nyuwanlex
 description: >-
   Buat animasi ilustratif orisinal berbasis aksi, cutaway podcast natural, dan adegan SVG/Remotion seperti mobil Carry.
-  Nyuwanlex: AI video clipper & motion-graphics studio lokal 9:16 (1080x1920, 60fps, -14 LUFS)
+  Nyuwanlex: AI video clipper & motion-graphics studio lokal 9:16 (1080x1920, 30 fps, -14 LUFS)
   untuk YouTube Shorts, TikTok, dan Reels. Dipandu bertahap Tahap 1-4: tanya bahan/link & jumlah clip,
-  tawarkan daftar momen viral bernomor, susun rencana motion graphics & caption, lalu render MP4 60fps
+  tawarkan daftar momen viral bernomor, susun rencana motion graphics & caption, lalu render MP4 30 fps
   siap upload. Gunakan untuk potong podcast/YouTube, Faceless Explainer, atau Code Lyric.
 ---
 
-# Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 60fps
+# Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 30 fps
 
 Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal **Active Speaker Face-Tracking mulus** (`YuNet` 5-landmark lip-motion ASD + audio RMS gating + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **3 Narrative Story Flow Engines berbasis `@remotion/paths` (`NarrativeStoryFlow.tsx`: `evolvePath`, `getPointAtLength`, `interpolatePaths`)**, **8 Living Kinetic Engines organik (`LivingKineticEngines.tsx`)**, **7 dunia animasi universal adaptif (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D (`animations/styles/`)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **subtitle kalem tanpa bingkai (DM Sans 550)**, **1,183+ vektor Lottie hidup (`36` bundled offline + Google Noto & auto-tinted MIT `useAnimations`)**, serta **48 stereo SFX (6 profil) + 12 mood bed + 1,111+ real CC0-1.0 BGM (`8` bundled offline + `fetch_assets.py bgm`)** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
 
@@ -21,11 +21,11 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 - **Nyuwanlex V2.** Untuk podcast atau batch potongan video, gunakan [Production V2](./references/production-v2.md) setelah intake dan persetujuan momen. Baca sebelum menyusun rencana adegan. Gunakan mesin bawaan untuk crop, caption, preview dan audit. Untuk adegan yang membutuhkan teknik lain, buat insert khusus di Remotion, Blender atau mesin yang cocok dan masukkan sebagai video. Jangan mengganti tracking dengan renderer satu kali. Pertahankan tahap persetujuan pengguna.
 - **Biarkan animasi menjelaskan adegan.** Jangan otomatis menempelkan tulisan “ILUSTRASI”, “SIMULASI”, “REKONSTRUKSI” atau judul teknis serupa pada cutaway. Pertahankan ucapan asli di subtitle, watermark, dan keterangan yang menambah informasi. Jika visual berisiko disangka rekaman asli, pilih gaya yang jelas berbeda atau kembali ke pembicara.
 - **Semua jalur render wajib melewati [pemeriksaan per klip dan batch](./references/clip-review.md).** Baca sebelum menyusun edit. Simpan bukti sumber tracking yang dipakai compositor, waktu kata, keputusan per adegan dan hasil pemeriksaan MP4. Berlaku juga untuk renderer khusus, ASS, dan revisi. Jangan menganggap dry-run, screenshot atau ffprobe sebagai bukti kualitas gerakan.
-- **WAJIB Hybrid Adaptif per Topik (Animasi Grafis Custom + Gambar/B-Roll Online Asli Terverifikasi):**
-  - Setiap clip WAJIB menyesuaikan visual 100% dengan topik yang sedang dibicarakan (misal: mekanisme UVB–kulit untuk Vitamin D, grafik hipnogram untuk *deep sleep*, dial sirkadian + regenerasi sel untuk tidur jam 12 malam) — **DILARANG** mendaur ulang template yang sama terus-menerus antar video, **DILARANG** memakai `studio-fluid-clay` (gelas kopi) di topik non-minuman, dan **DILARANG** menempel foto/B-roll online tanpa dicek dulu relevansinya via `read_file` sebelum render.
-  - **Wajib Padukan Aset Online Asli:** Di setiap clip, padukan animasi grafis custom khusus topik dengan minimal 1 **gambar foto online asli** (`fetch_assets.py photo` terverifikasi) atau **video B-roll 1080p asli** (`fetch_assets.py mixkit` terverifikasi) agar visual tetap kaya tekstur dan tidak terasa polosan.
+- **Pilih visual berdasarkan isi percakapan.** Pertahankan wajah untuk reaksi atau jeda penting. Gunakan foto, B-roll atau animasi hanya jika menambah informasi. Tidak ada kuota aset daring atau jumlah sisipan.
+  - Cari di katalog lokal dahulu. Untuk bukti faktual, cek konteks, asal, izin dan isi aset sebelum memakainya. Jika objek perlu melakukan aksi khusus, buat sendiri sesuai [Natural Motion](./references/natural-motion.md). Kembali ke pembicara jika sumber tidak memadai.
   - **Tata Letak Bersih & Anti-Bocor:** Jangan menaruh `kinetic-callout`/`hud-tag` menutupi wajah/kepala pembicara, selalu set `"behindHead": []` agar default `Root.tsx` tidak bocor, dan gunakan transisi keluar solid tanpa *ghosting* ([SceneTransition.tsx](../src/components/SceneTransition.tsx)).
-  - **Preferensi Output Tetap:** Folder per video `output/<video-slug>/`, `captionStyle: "calm-clean"` (`DM Sans 550`), `1080×1920 30fps CRF 16 bt709` + AMD FidelityFX CAS (`cas=strength=0.55`), dan format penyampaian akhir **Judul + Hashtags saja** (tanpa caption panjang & tanpa emoji).
+  - **Preferensi Output Tetap:** Folder per video `output/<video-slug>/`, `captionStyle: "calm-clean"` (`DM Sans 550`), `1080×1920 30fps CRF 16 bt709` + AMD FidelityFX CAS (`cas=strength=0.55`), dan sertakan judul serta caption natural per klip sesuai tahap 4.3 kecuali pengguna meminta format lain.
+- **Sebelum menyetujui hasil**, baca [pemeriksaan per klip](./references/clip-review.md). Bandingkan video dengan audio sebelum dan sesudah pergantian pembicara, termasuk saat laporan otomatis kosong. Periksa subtitle pada gambar bergerak.
 - **Kamera tenang.** Mulai dari cameraPush false dan cameraBeats kosong. Pertahankan crop jika pembicara masih nyaman di dalam frame. Jangan ikuti anggukan, gerak tangan, tawa pendengar atau jeda pendek. Periksa smart-crop --dry-run dan lihat sebelum, saat dan sesudah tiap perpindahan. Pada shot statis dengan pembicara jelas, kunci framing per shot jika ASD salah. Zoom hanya saat menambah makna, jangan ditumpuk dengan pan. Tinjau video bergerak pada kecepatan normal.
 - **Uji objek dan kata pemicu.** Bila narasi menyebut benda yang berubah, gambarkan benda itu sendiri dalam keadaan awal dan akhir. Jangan substitusi dengan ikon kata kunci. Jika tidak tersedia, buat adegan orisinal. Baca contoh dua fase di [Natural Motion](./references/natural-motion.md).
 - **Animasi natural berbasis aksi.** Saat cerita bergantung pada kejadian fisik, perubahan keadaan, atau lelucon visual, baca [Panduan animasi berbasis aksi](./references/natural-motion.md) sebelum memilih mesin. Gunakan [contoh Carry](./examples/carry.tsx) untuk mempelajari gerak, kontak dan timing. Jika aset yang ada tidak bisa memeragakan aksi, buat adegan baru sesuai cerita. Uji tanpa teks, cek frame kontak dan tonton ulang bersama ucapan. Untuk permintaan sampel mandiri, langsung gunakan alur contoh di panduan tanpa meminta tautan podcast.
@@ -116,7 +116,9 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
 - **Subtitle bawaan semua klip memakai DM Sans 550** (Remotion dan Python V2).
   - Tetapkan `captionStyle: "calm-clean"` untuk seluruh batch. `auto` juga memakai DM Sans di semua tema. Ganti gaya hanya atas permintaan pengguna.
   - Pakai font lokal `public/fonts/dm-sans/DM-Sans.ttf`, `opsz 14`, 54 px pada 1080×1920. Tulis dengan kapitalisasi alami, pertahankan nama dan singkatan. Maksimal dua baris per frasa, periksa pemenggalan di layar HP.
-  - Tampilkan satu frasa sekaligus dalam putih hangat `#FCFAF5` dengan bayangan lembut. Aksen opsional `#F5D08A` hanya untuk kata kunci yang dipilih. Pertahankan posisi, ukuran, bobot dan warna sepanjang frasa. Hindari karaoke, pantulan, garis bawah, kotak dan outline tebal.
+  - Tampilkan satu frasa sekaligus dalam putih hangat #FCFAF5. Sesuaikan gerak masuk dengan tempo kata dan jeda. Naik 3–10 px sambil muncul lembut selama 100–200 ms, lebih singkat untuk ucapan cepat. Setelah masuk, posisi dan ukuran diam. Frasa di bawah 450 ms langsung tampil. Redupkan di akhir hanya bila ada jeda atau dialog selesai.
+  - Pilih kata yang benar-benar ditekankan setelah mendengar dialog. Pada V2 dan Remotion, ubah warna dari putih ke #F5D08A selama 130 ms sejak kata diucapkan lalu tahan sampai frasa berganti. Untuk ASS gunakan gerak masuk dan redup per frasa. Hindari pantulan, karaoke, kotak dan outline tebal. Periksa contoh ucapan cepat, jeda dan respons singkat dalam video.
+  - Untuk renderer Python khusus, gunakan put_subtitle dari scripts/v2_captions.py bersama waktu kata hasil edit. Jangan tempel caption statis untuk dialog. Pertahankan waktu kata asli bila tersedia dan koreksi waktu interpolasi saat tidak cocok dengan audio.
   - Judul dan tipografi cutaway tetap mengikuti arahan visual masing-masing.
 - **Pilih sumber visual sesuai fungsi dan kunci animasi ke ucapan.**
   - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / `useanim`), animasi jalur/morphing `@remotion/paths` (`NarrativeStoryFlow.tsx`), mekanisme UI bergerak nyata, animasi vektor/kode fluid (`PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`), animasi 2D/3D (`animations/styles/` dengan `template.html` dikustomisasi), atau video B-roll bergerak (`fetch_assets.py video`).
@@ -203,7 +205,7 @@ ffmpeg -y -i "public/media/<slug>.mp4" -vf "cas=strength=0.55,eq=contrast=1.03:s
 # 4. Transkripsi presisi per kata + ekspor ASS safe-zone
 python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words.json" --lang id --model small --max-words 4 --max-chars 22 --ass "projects/<slug>/subs.ass"
 ```
-*(Opsional: jika sumber 24/25/30fps, jalankan `python scripts/media_prep.py slowmo "public/media/<slug>.mp4" "public/media/<slug>-60fps.mp4" --fps 60 --realtime`.)*
+*(RIFE hanya untuk kebutuhan gerak khusus. Gunakan --factor 2 untuk menggandakan durasi beserta suara. Untuk mempertahankan durasi sumber 24/25/30fps, jalankan `python scripts/media_prep.py slowmo "public/media/<slug>.mp4" "public/media/<slug>-60fps.mp4" --fps 60 --realtime`.)*
 
 ### 3.2 Ukur Face Bounds & Susun `projects/<slug>/project.json`
 - Ukur posisi wajah `x..y` di beberapa timestamp pakai YuNet agar callout selalu masuk ruang negatif terbuka.
@@ -287,11 +289,12 @@ Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero c
   ```
   - **Otomatis setelah batch selesai:** jalankan `cleanup --raw` (hapus `build-*`, `*.m4a`, `*_raw.mp4`, `*.pcm` — aman karena transkrip `*_transcript.txt` & video full `raw/<id>.mp4` tetap ada kalau user mau lanjut clip lain).
 
-### 4.3 Paket Upload Siap Publish (WAJIB Setiap Selesai Generate — FORMAT SEKALI COPY!)
-Setiap kali selesai render 1 atau beberapa clip, **WAJIB** langsung sertakan paket copy-paste untuk **SETIAP** clip bersama link `output/<video-slug>/<slug>.mp4`, dengan **format code block `text` terpisah agar user cukup 1x klik Copy** (DILARANG menulis pakai bullet `- **Judul:** ...` yang susah di-copy!):
+### 4.3 Judul dan deskripsi siap salin di chat
 
-1. **Block 1 — Judul (1x klik Copy):** hanya teks judul polos di dalam blok `` ```text `` (`<= 60 karakter`, tanpa label `"Judul:"`, tanpa tanda kutip, siap langsung tempel ke kolom Title).
-2. **Block 2 — Deskripsi + Hashtag (1x klik Copy):** 1–2 kalimat hook + pertanyaan pemicu komentar + 1 baris kosong + `5–7` hashtag nyata di dalam satu blok `` ```text `` polos (siap langsung tempel ke kolom Deskripsi/Caption).
+Setelah setiap render atau revisi final, kirim hasil per klip langsung dalam balasan. Tampilkan tautan video bernomor di luar blok. Segera di bawahnya buat dua blok kode berbahasa `text` yang terpisah supaya masing-masing kolom YouTube bisa disalin dengan sekali klik. Ulangi untuk setiap klip. Tabel, tautan folder atau lampiran teks hanya pelengkap. Jangan meminta pengguna membuka berkas untuk menyalin judul dan deskripsi.
+
+1. Blok pertama hanya berisi judul maksimal 60 karakter, satu baris. Hindari label, nomor klip, durasi dan tanda kutip pembungkus.
+2. Blok kedua berisi deskripsi santai yang spesifik ke adegan, pertanyaan yang relevan, satu baris kosong lalu 5–7 hashtag huruf kecil. Jangan masukkan label, penjelasan teknis atau instruksi salin ke dalam blok. Baca ulang per klip agar tidak terdengar seperti templat yang sama.
 3. **ATURAN HASHTAG NYATA (DILARANG NGARANG HASHTAG SENDIRI!):**
    - **DILARANG KERAS** membuat hashtag karangan/gabungan sendiri yang tidak punya volume pencarian (contoh terlarang: `#MindsetDewasa`, `#BisnisKreatif`, `#TipsSuksesHarian`).
    - **WAJIB** pakai hashtag **nyata, aktif, & bervolume tinggi** di YouTube Shorts, TikTok, dan Facebook Reels (huruf kecil semua, ambil dari nama tokoh/acara asli video + cek tag video sumber/`search_web` bila niche spesifik):

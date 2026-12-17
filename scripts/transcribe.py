@@ -1,4 +1,4 @@
-"""Stabilized word-level transcription, forced script alignment, optional speaker diarization, and ASS karaoke export.
+"""Stabilized word-level transcription, forced script alignment, optional speaker diarization, and ASS phrase export.
 
 Stack: stable-ts + faster-whisper (CUDA float16 on RTX 4060) + optional pyannote.audio + pysubs2.
 """
@@ -97,24 +97,13 @@ def load_audio_16k(media_path: str):
 
 def run_diarization(media_path: str, hf_token: str, min_speakers: int | None, max_speakers: int | None) -> list[dict]:
     """Run pyannote.audio using in-memory PyAV waveform (bypasses Windows torchcodec DLL failures)."""
-    import av  # type: ignore
-    import numpy as np  # type: ignore
     import torch  # type: ignore
     from pyannote.audio import Pipeline  # type: ignore
     from pyannote.core import Annotation  # type: ignore
 
     os.environ["PYANNOTE_METRICS_ENABLED"] = "0"
 
-    chunks = []
-    resampler = av.AudioResampler(format="fltp", layout="mono", rate=16000)
-    with av.open(Path(media_path)) as inp:
-        for frame in inp.decode(audio=0):
-            for out_f in resampler.resample(frame):
-                chunks.append(out_f.to_ndarray())
-        for out_f in resampler.resample(None):
-            chunks.append(out_f.to_ndarray())
-    wav_np = np.concatenate(chunks, axis=1)
-    waveform = torch.from_numpy(wav_np).float()
+    waveform = torch.from_numpy(load_audio_16k(media_path)).unsqueeze(0)
 
     model_id = os.environ.get("PYANNOTE_MODEL", "pyannote/speaker-diarization-community-1")
     pipeline = Pipeline.from_pretrained(model_id, token=hf_token)
@@ -148,7 +137,28 @@ def assign_speakers(words: list[dict], turns: list[dict], max_gap: float = 0.5) 
             nearest = min(turns, key=lambda t: 0.0 if t["start"] <= mid <= t["end"] else min(abs(mid - t["start"]), abs(mid - t["end"])))
             if min(abs(mid - nearest["start"]), abs(mid - nearest["end"])) <= max_gap:
                 best_spk = nearest["speaker"]
-        w["speaker"] = best_spk or "SPEAKER_00"
+        w["speaker"] = best_spk or "UNKNOWN"
+
+
+def _ass_groups(phrases):
+    """Join brief adjacent captions without crossing a pause or speaker turn."""
+    groups = []
+    for phrase in phrases:
+        words = phrase.get("words")
+        if not words:
+            continue
+        if groups:
+            prev = groups[-1]
+            gap = words[0]["startSec"] - prev[-1]["endSec"]
+            brief = any(g[-1]["endSec"] - g[0]["startSec"] < 0.45 for g in (prev, words))
+            if (brief and 0 <= gap <= 0.25
+                    and prev[-1].get("speaker") == words[0].get("speaker")
+                    and not prev[-1]["word"].endswith(("?", "!"))
+                    and len(" ".join(w["word"] for w in prev + words)) <= 38):
+                groups[-1] = prev + words
+                continue
+        groups.append(words)
+    return groups
 
 
 def export_ass(phrases: list[dict], out_ass: Path) -> None:
@@ -158,40 +168,40 @@ def export_ass(phrases: list[dict], out_ass: Path) -> None:
     subs.info["PlayResX"] = "1080"
     subs.info["PlayResY"] = "1920"
     subs.info["ScaledBorderAndShadow"] = "yes"
-    subs.info["WrapStyle"] = "2"
-
-    subs.styles["Viral"] = pysubs2.SSAStyle(
-        fontname="Arial Black",
-        fontsize=82.0,
-        primarycolor=pysubs2.Color(255, 230, 0, 0),
-        secondarycolor=pysubs2.Color(255, 255, 255, 0),
-        outlinecolor=pysubs2.Color(0, 0, 0, 0),
-        backcolor=pysubs2.Color(0, 0, 0, 110),
-        bold=True,
-        borderstyle=1,
-        outline=7.0,
-        shadow=4.0,
-        alignment=pysubs2.Alignment.BOTTOM_CENTER,
-        marginl=90,
-        marginr=150,
-        marginv=380,
+    subs.info["WrapStyle"] = "0"
+    subs.styles["Calm"] = pysubs2.SSAStyle(
+        fontname="DM Sans 550",
+        fontsize=68.0,  # libass scales by ascender + descender, not the em square
+        primarycolor=pysubs2.Color(252, 250, 245),
+        backcolor=pysubs2.Color(0, 0, 0, 65),
+        outline=0.0,
+        shadow=3.0,
+        alignment=pysubs2.Alignment.MIDDLE_CENTER,
+        marginl=135,
+        marginr=135,
     )
+    if __package__:
+        from .v2_captions import phrase_motion
+    else:
+        from v2_captions import phrase_motion
 
-    for ph in phrases:
-        words = ph.get("words") or []
-        if not words:
-            continue
-        for active_i, active_w in enumerate(words):
-            start_ms = int(round(active_w["startSec"] * 1000))
-            end_ms = max(start_ms + 40, int(round(active_w["endSec"] * 1000)))
-            parts = []
-            for j, w in enumerate(words):
-                txt = w["word"].upper()
-                if j == active_i:
-                    parts.append(r"{\c&H00E6FF&\fscx112\fscy112\t(0,80,\fscx100\fscy100)}" + txt + r"{\r}")
-                else:
-                    parts.append(r"{\c&HFFFFFF&}" + txt)
-            subs.append(pysubs2.SSAEvent(start=start_ms, end=end_ms, style="Viral", text=" ".join(parts)))
+    groups = _ass_groups(phrases)
+    for i, words in enumerate(groups):
+        start = round(words[0]["startSec"] * 1000)
+        end = max(start + 40, round(words[-1]["endSec"] * 1000))
+        text = " ".join(w["word"] for w in words)
+        text = text.replace("\\", "＼").replace("{", "｛").replace("}", "｝")
+        pause = i == 0 or start - groups[i - 1][-1]["endSec"] * 1000 >= 180
+        rest = i + 1 == len(groups) or groups[i + 1][0]["startSec"] * 1000 - end >= 180
+        rise, lift = phrase_motion((end - start) / 1000, len(words), pause)
+        ms = round(1000 * rise)
+        motion = r"\pos(540,1282)"
+        if ms:
+            motion = rf"\move(540,{1282 + lift},540,1282,0,{ms})"
+            motion += rf"\fade({191 if pause else 64},0,255,0,{ms},{end-start-min(ms,100) if rest else end-start},{end-start})"
+        subs.append(pysubs2.SSAEvent(
+            start=start, end=end, style="Calm", text="{" + motion + r"\blur1}" + text,
+        ))
 
     out_ass.parent.mkdir(parents=True, exist_ok=True)
     subs.save(str(out_ass), encoding="utf-8")
@@ -209,11 +219,18 @@ def main() -> None:
     parser.add_argument("--max-words", type=int, default=4)
     parser.add_argument("--max-chars", type=int, default=24)
     parser.add_argument("--cpu", action="store_true")
-    parser.add_argument("--diarize", action="store_true", help="Attach speaker labels via pyannote.audio (needs HF_TOKEN)")
+    parser.add_argument("--diarize", action="store_true", help="Attach speaker labels via pyannote.audio (needs hf auth login or HF_TOKEN)")
     parser.add_argument("--min-speakers", type=int, default=None)
     parser.add_argument("--max-speakers", type=int, default=None)
-    parser.add_argument("--ass", default=None, help="Also export 9:16 safe-zone karaoke ASS file")
+    parser.add_argument("--ass", default=None, help="Also export 9:16 safe-zone phrase ASS file")
     args = parser.parse_args()
+    if args.diarize:
+        if not args.media:
+            parser.error("--diarize requires audio or video input")
+        from huggingface_hub import get_token
+        hf_token = get_token()
+        if not hf_token:
+            parser.error("Log in with hf auth login or set HF_TOKEN for pyannote speaker diarization.")
 
     duration = args.duration or (probe_duration(args.media) if args.media else None)
     tokens: list[dict] = []
@@ -290,16 +307,12 @@ def main() -> None:
             tokens = align_script_proportional(args.script, duration)
             phrases = group_phrases(tokens, max_words=args.max_words)
 
-    if args.diarize and args.media:
-        hf_token = os.environ.get("HF_TOKEN")
-        if not hf_token:
-            sys.stderr.write("Set HF_TOKEN env var to run pyannote speaker diarization.\n")
-            sys.exit(2)
+    if args.diarize:
         turns = run_diarization(args.media, hf_token, args.min_speakers, args.max_speakers)
         assign_speakers(tokens, turns)
         for ph in phrases:
             if ph["words"]:
-                ph["speaker"] = ph["words"][0].get("speaker", "SPEAKER_00")
+                ph["speaker"] = ph["words"][0].get("speaker", "UNKNOWN")
 
     payload = {
         "durationSec": round(duration or (tokens[-1]["endSec"] if tokens else 0), 3),

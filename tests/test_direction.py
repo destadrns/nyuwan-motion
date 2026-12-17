@@ -31,6 +31,17 @@ class Direction(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             return audit.audit_batch(paths, **options)
 
+    def test_borderless_timeline(self):
+        source = Path("src/components/AssetLibrary.tsx").read_text(encoding="utf8")
+        timeline = source.split("export const TimelineJourneyScene", 1)[1].split("</SceneTransition>", 1)[0]
+        self.assertNotIn("background: mood.cardBg", timeline)
+        self.assertNotIn("timeline-journey", audit.BANNED_CARD_OVERLAYS)
+
+    def test_check_caption_override(self):
+        path = self.project("legacy", captionStyle="bold-pop")
+        warnings, _ = audit.audit_single(path, verbose=False)
+        self.assertTrue(any("DM Sans 550" in warning for warning in warnings))
+
     def test_scene_coverage(self):
         src = Path("src/compositions/TalkingHead.tsx").read_text(encoding="utf8")
         stages = src.split("const FULL_STAGE_OVERLAYS =")[1].split("([", 1)[1].split("]);")[0]

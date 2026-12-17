@@ -61,6 +61,7 @@ def protected(a, b):
     return (
         norm(a) in JOIN
         or (any(i.isdigit() for i in a) and norm(b) in UNITS)
+        or (norm(a), norm(b)) in {("apa", "aja"), ("apa", "saja")}
         or (a.istitle() and b.istitle() and a[-1] not in ".?!")
     )
 
@@ -82,12 +83,17 @@ def align(words, phrases):
     raw = [w["word"].strip() for w in words]
     if any(not w for w in raw):
         raise ValueError("Empty transcript token")
-    if phrases is None:
+    automatic = phrases is None
+    if automatic:
         phrases = []
         block = []
         for i, w in enumerate(raw):
             if block:
-                stop = starts[i] - ends[i - 1] > 0.45 or raw[i - 1][-1] in ".?!"
+                stop = (
+                    starts[i] - ends[i - 1] > 0.45
+                    or raw[i - 1][-1] in ".?!"
+                    or words[i - 1].get("speaker") != words[i].get("speaker")
+                )
                 if stop or (
                     (len(block) >= 4 or len(" ".join(block + [w])) > 27)
                     and not protected(raw[i - 1], w)
@@ -131,7 +137,18 @@ def align(words, phrases):
                 times[i + n - 1] + 0.36,
             ),
         )
-        out.append({"text": phrase, "times": times[i : i + n], "end": end})
+        row = {"text": phrase, "times": times[i : i + n], "end": end}
+        # Avoid flashing a short continuation. Preserve explicit edits and pauses.
+        if automatic and out and end - times[i] < 0.45:
+            prev = out[-1]
+            combined = prev["text"] + " " + phrase
+            if (starts[i] - ends[i - 1] <= 0.25 and len(combined) <= 38
+                    and prev["text"][-1] not in "?!"
+                    and words[i - 1].get("speaker") == words[i].get("speaker")):
+                row["text"] = combined
+                row["times"] = prev["times"] + row["times"]
+                out.pop()
+        out.append(row)
         i += n
     return out
 
@@ -188,18 +205,23 @@ def layout(phrase, *, title=False):
 
 
 @lru_cache(32)
-def caption(phrase, keys, *, title=False):
+def caption(phrase, keys, *, title=False, emphasis=None):
     size, lines = layout(phrase, title=title)
     im = Image.new("RGBA", (948, 224))
     d = ImageDraw.Draw(im)
     f = font(size) if title else subtitle_font(size)
     accent, base = ("#ffdb43", "white") if title else ("#F5D08A", "#FCFAF5")
     gap = 78 if title else 72
+    index = 0
     for row, line in enumerate(lines):
         x = (948 - f.getlength(" ".join(line))) / 2
         y = 112 if not lines[1] else 112 + (row - 0.5) * gap
         for word in line:
             color = accent if norm(word) in keys else base
+            if emphasis is not None:
+                level = emphasis[index]
+                color = (252 - level, 250 - 6 * level, 245 - 15 * level)
+            index += 1
             d.text(
                 (x, y),
                 word,
@@ -218,6 +240,40 @@ def caption(phrase, keys, *, title=False):
     )
     shade.putalpha(a.point(lambda x: min(248, x * 1.55)))
     return overlay(Image.alpha_composite(shade, im))
+
+
+def phrase_motion(duration, count, pause):
+    """Seconds and pixels at 1080x1920. Keep short replies readable."""
+    if duration < 0.45:
+        return 0.0, 0
+    pace = min(1.0, max(0.0, (duration / max(1, count) - 0.16) / 0.29))
+    return min(duration * 0.2, 0.1 + pace * 0.1), round((6 if pause else 3) + 4 * pace)
+
+
+def put_subtitle(frame, rows, index, t, keys, x=36, y=1170):
+    row = rows[index]
+    times = row["times"]
+    start, end = times[0], row["end"]
+    if t >= end:
+        return
+    pause = index == 0 or start - rows[index - 1]["end"] >= 0.18
+    rest = index + 1 == len(rows) or rows[index + 1]["times"][0] - end >= 0.18
+    duration, lift = phrase_motion(end - start, len(times), pause)
+    u = min(1.0, max(0.0, (t - start) / duration)) if duration else 1.0
+    remaining = (1.0 - u) ** 3
+    opacity = 1.0 - (0.75 if pause else 0.25) * remaining
+    if rest and duration:
+        opacity = min(opacity, (end - t) / min(duration, 0.1))
+    levels = tuple(
+        round(7 * min(1.0, max(0.0, (t - onset) / 0.13))) if norm(word) in keys else 0
+        for word, onset in zip(row["text"].split(), times, strict=True)
+    )
+    layer = caption(row["text"], keys, emphasis=levels)
+    if opacity < 1.0:
+        rgb, inv = layer
+        layer = (cv.convertScaleAbs(rgb, alpha=opacity),
+                 cv.convertScaleAbs(inv, alpha=opacity, beta=255 * (1 - opacity)))
+    put(frame, x, y + round(lift * remaining), layer)
 
 
 def watermark(spec, base):
