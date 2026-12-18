@@ -1,4 +1,4 @@
-"""Nyuwanlex V3. Render approved edits, preserving the smart-crop timeline."""
+"""Nyuwanlex V4. Render approved edits, preserving the smart-crop timeline."""
 
 import argparse
 import itertools
@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 from adaptive import SPORTS, compose, readable, stack
-from story_plan import plan_visuals
+from motion_director import MotionRequired, direct
 from story_motion import ACTIONS, scene, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
@@ -342,7 +342,7 @@ def encoder(edit, path, clip, base, codec, preview):
     )
 
 
-def render(clip, base, work, logo, codec, preview, used=()):
+def render(clip, base, work, logo, codec, preview, used, library):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
     prepare(clip, base, edit)
@@ -391,7 +391,9 @@ def render(clip, base, work, logo, codec, preview, used=()):
     if clip.get("autoCaptions", True):
         subs = readable(subs, words, n / FPS)
     if "scenes" not in clip:
-        clip = dict(clip, scenes=plan_visuals(clip, words, n / FPS, used, base, work))
+        clip = dict(
+            clip, scenes=direct(clip, words, n / FPS, used, base, work, library)
+        )
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
     title = clip.get("title", "")
@@ -480,7 +482,19 @@ def render(clip, base, work, logo, codec, preview, used=()):
     path = work / "render.mp4"
     report, sig = encode(path, False)
     report["visuals"] = [
-        {key: e[key] for key in ("effect", "subject", "reason", "credit") if key in e}
+        {
+            key: e[key]
+            for key in (
+                "effect",
+                "subject",
+                "reason",
+                "credit",
+                "origin",
+                "artwork",
+                "fingerprint",
+            )
+            if key in e
+        }
         for e in clip["scenes"]
     ]
     report["splitFrames"] = len(panels)
@@ -687,6 +701,8 @@ def run(plan, output, codec="libx264", preview=False):
     report = {"preview": preview, "clips": [], "reviewPairs": []}
     fingerprints = []
     used = set()
+    library = plan.with_suffix(".motion")
+    pending = []
     for clip in clips:
         name = clip["name"]
         work = output / name
@@ -696,13 +712,19 @@ def run(plan, output, codec="libx264", preview=False):
                 clip.setdefault(key, config[key])
         if not isinstance(clip.get("online", True), bool):
             raise ValueError("online must be boolean")
-        item, sig = render(clip, base, work, logo, codec, preview, used)
+        try:
+            item, sig = render(clip, base, work, logo, codec, preview, used, library)
+        except MotionRequired as exc:
+            pending.append(str(exc))
+            save(output / "pending.json", pending)
+            continue
         if not item["effects"] and "scenes" not in clip:
             item["visualReview"] = (
-                "No safe automatic match. Review the dialogue and author visual layers or a custom insert, or confirm face-only with scenes: []."
+                "Review sensitive, short or uncaptioned footage before delivery."
             )
-            print(name, item["visualReview"], flush=True)
         for visual in item["visuals"]:
+            if visual.get("fingerprint"):
+                used.add(visual["fingerprint"])
             if visual.get("subject"):
                 used.add(visual["subject"])
             credit = visual.get("credit", {})
@@ -741,6 +763,8 @@ def run(plan, output, codec="libx264", preview=False):
         if credits:
             save(output / "credits.json", credits)
         print("Verified", name, flush=True)
+    if pending:
+        raise MotionRequired("\n".join(pending))
     return report
 
 

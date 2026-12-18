@@ -81,7 +81,10 @@ def draw_layers(g, layers, u):
             _, x, y, z, a = keys[0 if idx == 0 else -1]
         else:
             lo, hi = keys[idx - 1 : idx + 1]
-            _, x, y, z, a = lo + (hi - lo) * ease((u - lo[0]) / (hi[0] - lo[0]))
+            fraction = (u - lo[0]) / (hi[0] - lo[0])
+            _, x, y, z, a = lo + (hi - lo) * (
+                fraction if obj.get("linear") else ease(fraction)
+            )
         if z <= 0:
             continue
         a = math.radians(a)

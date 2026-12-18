@@ -25,7 +25,9 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ---
 
-## Nyuwanlex V3 — produksi adaptif
+## Nyuwanlex V4 — produksi adaptif
+
+[Animasi di luar katalog](skill/references/motion-v4.md) aktif di renderer biasa. Agen yang mengikuti skill menggambar objek dan gerak sendiri bila tak ada kecocokan. Untuk benda sederhana, model lokal opsional bisa menyusun animasi dari dialog. Tanpa model atau jika hasilnya gagal, CLI menulis permintaan internal yang harus diselesaikan agen sebelum pengiriman. Ikuti panduan V4 untuk menjalankan `scripts/demo_v4.py` dan menguji kedua jalur.
 
 [Visual lintas topik](skill/references/story-visuals.md) memilih insert dari transkrip, library lokal dan animasi prosedural. Openverse dapat menerima kata kunci objek publik untuk pencarian gambar. Gunakan `"online": false` untuk menonaktifkannya. Agen dapat menggambar subjek baru dengan keyframe dan bentuk vektor. Tinjau gambar dan credits.json sebelum publikasi.
 

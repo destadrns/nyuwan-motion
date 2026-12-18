@@ -41,3 +41,7 @@ projects/*
 Thumbs.db
 *.log
 .env
+
+# Project-private motion drawings and agent requests
+*.motion/
+motion-request.json

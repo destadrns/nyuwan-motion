@@ -1,6 +1,6 @@
 # Visual lintas topik
 
-Gunakan bersama [alur produksi](production-v2.md). Pakai keputusan pengguna yang sudah ada. Jangan meminta pengguna memilih library atau mesin gambar.
+Ikuti [prosedur V4](motion-v4.md) untuk setiap topik di luar katalog. Gunakan bersama [alur produksi](production-v2.md). Pakai keputusan pengguna yang sudah ada. Jangan meminta pengguna memilih library atau mesin gambar.
 
 ## Keputusan per momen
 
@@ -15,7 +15,7 @@ Gunakan bersama [alur produksi](production-v2.md). Pakai keputusan pengguna yang
 - Urutan prioritas ialah scenes eksplisit, visuals arahan agen, lalu pencocokan words. Pakai satu jalur. Tambahkan library di tingkat plan atau clip untuk gambar JPEG, PNG atau WebP milik pengguna atau yang berizin. Contoh `"library":[{"src":"assets/bambu.jpg","tags":["angklung","bamboo instrument"]}]`. Tag bebas dicocokkan lokal. Library bukan tempat memasukkan URL.
 - Jika ada animasi lokal yang cocok, otomatisasi dapat menggambarnya langsung. Jika tidak, pencarian Openverse aktif secara default untuk objek dalam kamus publik atau query eksplisit. Hanya kata kunci objek yang dikirim. Jangan isi query dengan kutipan, identitas orang, lokasi pribadi atau kata kunci rahasia. Set `"online":false` pada plan atau klip untuk proyek offline. Jangan aktifkan kembali jika pengguna meminta offline.
 - Hasil pencarian dibatasi ke gambar berlabel CC0 atau PDM, judul mengutamakan subjek yang dicari dan hanya menerima keterangan tambahan terbatas, penanda mature bernilai false, HTTPS pada host yang diizinkan, ukuran dan kontras memadai. Maksimal tiga pencarian per klip. Pemeriksaan metadata tidak menjamin gambar relevan atau status hak. Periksa foto dan halaman asal. Foto memakai gerak kamera. credits.json menyimpan referensi, pembuat, lisensi dan hash aset eksternal. Gambar unduhan berada di folder kerja klip.
-- Untuk penggunaan daring pertama, periksa hasil preview. Jika jaringan gagal, tidak ada kecocokan, atau hasil perlu diganti, gunakan aksi lokal atau gambar orisinal. Tanpa fallback, permintaan visuals eksplisit berhenti dengan pesan agar agen membuat insert. Permintaan otomatis tanpa kecocokan mempertahankan footage dan menandai visualReview.
+- Untuk penggunaan daring pertama, periksa hasil preview. Jika jaringan gagal, tidak ada kecocokan, atau hasil perlu diganti, gunakan aksi lokal atau gambar orisinal. Tanpa fallback, permintaan visuals eksplisit berhenti dengan pesan agar agen membuat insert. Tanpa kecocokan, V4 membuat adegan atau meminta agen menggambar sendiri. Periksa visualReview pada footage yang sensitif, terlalu pendek atau tanpa kata.
 
 ## Arahan agen untuk tema apa pun
 
