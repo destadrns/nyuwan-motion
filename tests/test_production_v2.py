@@ -7,12 +7,29 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from production_v2 import camera, events, intervals, run, suspected_text
-from v2_captions import align, caption, layout, phrase_motion, put_subtitle, subtitle_font, watermark
+from production_v2 import camera, events, intervals, planned_panels, run, suspected_text
+from v2_captions import align, caption, layout, phrase_motion, put_subtitle, subtitle_font, timed_captions, watermark
 from v2_motion import crop, effect
 
 
 class ProductionTests(unittest.TestCase):
+    def test_reviewed_panels_use_existing_split_geometry(self):
+        track = dict(width=1920, height=1080, frames=60)
+        interval = dict(start=0.5, end=1, tiles=[[0, 0, 0.6], [1, 1, 0.6]], reason="reaction")
+        frames = planned_panels(track, [interval])
+        self.assertEqual(list(frames), list(range(15, 30)))
+        self.assertEqual(frames[15], [(0, 0, 729, 648), (1191, 432, 729, 648)])
+        with self.assertRaises(ValueError):
+            planned_panels(track, [dict(interval, tiles=[[0.2, 0.2, 0], interval["tiles"][1]])])
+
+    def test_reviewed_captions_keep_corrected_words_and_timing(self):
+        rows = [{"text": "Umur 40 tahun", "times": [0, 0.2, 0.4], "end": 0.8}]
+        self.assertEqual(timed_captions(rows, 1), rows)
+        with self.assertRaises(ValueError):
+            timed_captions(rows + [{"text": "Iya", "times": [0.75], "end": 1}], 1)
+        with self.assertRaises(ValueError):
+            timed_captions([dict(rows[0], times=[0.2, 0.4])], 1)
+
     def test_subtitle_follows_cadence_and_holds_for_emphasis(self):
         self.assertEqual(phrase_motion(0.35, 1, True), (0, 0))
         self.assertLess(phrase_motion(1, 6, False)[0], phrase_motion(1, 2, False)[0])

@@ -15,7 +15,16 @@ from motion_director import MotionRequired, direct
 from story_motion import ACTIONS, scene, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
-from v2_captions import align, caption, layout, norm, put, put_subtitle, watermark
+from v2_captions import (
+    align,
+    caption,
+    layout,
+    norm,
+    put,
+    put_subtitle,
+    timed_captions,
+    watermark,
+)
 from v2_motion import EFFECTS, crop, effect
 
 FPS = 30
@@ -149,6 +158,34 @@ def intervals(items, n):
             raise ValueError(f"Out-of-order, overlapping or out-of-range interval: {e}")
         previous = b
         yield a, b, e
+
+
+def planned_panels(track, overrides):
+    """Fit a deliberately chosen speaker and reaction into the existing split layout."""
+    w, h = track["width"], track["height"]
+    panels = {}
+    for a, b, entry in intervals(overrides, track["frames"]):
+        tiles = entry.get("tiles")
+        if not entry.get("reason") or not isinstance(tiles, list) or len(tiles) != 2:
+            raise ValueError("Panel interval needs a reason and two tiles")
+        boxes = []
+        for tile in tiles:
+            if (
+                not isinstance(tile, list)
+                or len(tile) != 3
+                or any(type(v) not in (float, int) or not 0 <= v <= 1 for v in tile)
+            ):
+                raise ValueError("Panel tile needs normalized [centerX, centerY, height]")
+            x, y, size = tile
+            height = round(size * h)
+            width = round(height * 1080 / 960)
+            if not (2 <= height <= h and 2 <= width <= w):
+                raise ValueError("Panel crop does not fit the source")
+            left = min(w - width, max(0, round(x * w - width / 2)))
+            top = min(h - height, max(0, round(y * h - height / 2)))
+            boxes.append((left, top, width, height))
+        panels.update(dict.fromkeys(range(a, b), boxes))
+    return panels
 
 
 def camera(track, overrides):
@@ -369,7 +406,11 @@ def render(clip, base, work, logo, codec, preview, used, library):
     manual = np.zeros(n, dtype=bool)
     for a, b, _ in intervals(clip.get("camera", []), n):
         manual[a:b] = True
+    panel_ranges = clip.get("panels", [])
+    for a, b, _ in intervals(panel_ranges, n):
+        manual[a:b] = True
     panels = compose(track, poses, manual, clip.get("autoSplit", True))
+    panels.update(planned_panels(track, panel_ranges))
     boundaries = sorted({0, n, *track["cuts"], *track.get("speakerCuts", [])})
     locked = [
         a
@@ -385,11 +426,19 @@ def render(clip, base, work, logo, codec, preview, used, library):
     words = clip.get("words", [])
     if isinstance(words, str):
         words = read(base / words)["words"]
-    subs = align(words, clip.get("phrases"))
     if words and words[-1]["endSec"] > n / FPS + 0.12:
         raise ValueError("Use word times relative to the edit")
-    if clip.get("autoCaptions", True):
-        subs = readable(subs, words, n / FPS)
+    if "captions" in clip:
+        if "phrases" in clip:
+            raise ValueError("Choose captions or phrases")
+        rows = clip["captions"]
+        subs = timed_captions(
+            read(base / rows) if isinstance(rows, str) else rows, n / FPS
+        )
+    else:
+        subs = align(words, clip.get("phrases"))
+        if clip.get("autoCaptions", True):
+            subs = readable(subs, words, n / FPS)
     if "scenes" not in clip:
         clip = dict(
             clip, scenes=direct(clip, words, n / FPS, used, base, work, library)
@@ -450,6 +499,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             split = False
                     else:
                         frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
+                        if e["effect"] in ("photo", "video"):
+                            split = False
                 t = i / FPS
                 while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
                     idx += 1

@@ -10,7 +10,7 @@ Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. 
 - YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split dan override, renderer mencoba sekali dengan crop lebih lebar dan mempertahankan revisi hanya jika daftar frame bermasalah berkurang tanpa temuan baru. Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
 - Subtitle DM Sans hingga 60 px pada kanvas 1080×1920 mengikuti posisi panel. Frasa cepat dapat digabung tanpa membuang kata atau melewati pergantian speaker yang ditandai. Gunakan autoCaptions false untuk mempertahankan pembagian frasa eksplisit.
 - cuts mengacu pada waktu sumber. sourceWords opsional berupa array token sumber atau path JSON dengan key words untuk mendeteksi potongan di tengah kata. words tetap relatif terhadap edit. Durasi audio sumber yang tersedia diperiksa sebelum padding. Audit boundaryReview mencatat frasa awal, akhir dan risiko ujung terlalu rapat. Dengarkan kedua sisi potongan untuk memastikan makna tuntas.
-- Agen menulis `"upload":{"title":"Judul","description":"Deskripsi dan hashtag"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri.
+- Agen menulis `"upload":{"title":"Judul","description":"Deskripsi dan hashtag"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri. Setelah render atau revisi, ikuti [tahap 4.3](../SKILL.md#43-judul-dan-deskripsi-siap-salin-di-chat). Tampilkan upload.title dan upload.description langsung di chat dalam dua blok salin terpisah per klip, meski TXT sudah dibuat.
 
 ## Persiapan
 
@@ -53,6 +53,8 @@ Tanpa OpenGL 3.3 hilangkan --gpu pada pembuat demo. Demo mengganti shader dengan
 
 - words menerima file JSON dari transcribe.py atau daftar objek word, startSec, endSec. Gunakan phrases berupa daftar frasa lengkap yang sudah dikoreksi untuk menggantikan pemenggalan otomatis. Urutkan sesuai ucapan. Mesin mencocokkan kata yang sama dan menginterpolasi bagian yang disunting. Periksa hasilnya pada captions.json terutama nama dan angka. Pakai DM Sans 550 lokal (54 px, opsz 14) untuk semua subtitle. Gunakan kapitalisasi alami dan maksimal dua baris. Biarkan highlight kosong untuk putih hangat polos atau pilih kata kunci untuk aksen kuning lembut yang mulai muncul saat kata diucapkan dan bertahan sampai akhir frasa. Jangan membiarkan dialog tanpa transkrip. Title opsional, tampil selama maksimal 2,35 detik.
 - camera adalah koreksi, bukan daftar posisi wajib. Mulai dengan daftar kosong. Tracker membaca sumber per shot, menahan jitter dan menyimpan lintasan asli serta hasil koreksi. Gunakan start inklusif, end eksklusif, urut tanpa tumpang tindih. x dan y adalah pusat crop relatif sumber 0–1. zoom 1–4. Pada zoom 1 footage horizontal biasanya sudah mengisi seluruh tinggi. Tambahkan zoom secukupnya untuk menggeser y. Gunakan xEnd, yEnd, zoomEnd untuk perubahan halus. snap menyelaraskan batas ke cut terdekat dalam dua frame. Jangan mengikuti gerakan kecil atau membuat pan melewati cut.
+- panels opsional untuk menyandingkan pembicara dan reaksi dalam rentang yang sudah ditinjau. Tulis misalnya `{"start":3,"end":5,"tiles":[[0.30,0.48,0.60],[0.72,0.49,0.60]],"reason":"Kedua ekspresi penting"}` di array panels per klip. Tiap tile berisi [pusat X, pusat Y, tinggi] relatif sumber. Tile pertama tampil di atas, tile kedua di bawah. Renderer memakai rasio 9:8 per tile dan menjaga crop di dalam sumber. Di luar interval, kamera dan autoSplit bekerja seperti biasa. Periksa wajah, gestur dan subtitle di sekitar sambungan. Jangan jadikan panel pilihan wajib untuk setiap dialog.
+- captions opsional untuk memakai ulang baris subtitle yang sudah dikoreksi waktunya. Isi array atau path ke array JSON seperti yang disimpan sebagai captions.json. Setiap baris memuat text, satu onset di times per kata dan end eksklusif, relatif terhadap edit. Contoh `{"text":"Umur 40 tahun.","times":[1.2,1.5,1.8],"end":2.2}`. Pakai field ini tanpa phrases. Renderer menjaga isi dan waktu yang dimasukkan. Sertakan words asli secara terpisah jika diperlukan untuk memilih visual.
 - mix opsional berupa daftar `{"src":"kertas.wav","at":3.2,"gain":0.1}` di dalam clip. Gunakan musik berizin dan SFX saat kontak. Audio narasi dipertahankan, mix dinormalisasi dengan target −14 LUFS. Cek bunyi dan kejelasan dialog sendiri.
 
 ## Memilih atau membuat visual
@@ -73,6 +75,13 @@ Setiap scene memiliki start, end, reason dan effect. Urutkan per klip tanpa over
 | rain | Hujan dan penggelapan permukaan | src foto atau frame berjalan |
 
 Untuk efek baru yang perlu dipakai berulang kali, tambahkan fungsi di scripts/v2_motion.py, daftarkan pada EFFECTS dan effect(), validasi parameter di events() dan uji awal, aksi dan akhir. Output BGR uint8 1080×1920. Jangan menyimpan nama file proyek, koordinat khusus narasumber atau merek di mesin umum.
+
+Contoh `scripts/demo_reviewed_edit.py` membuat dua insert orisinal 30 fps dari nol. Contoh pertama memisahkan persiapan, kontak dan ayunan samsak. Contoh kedua memperlihatkan dua lembar uang dengan total yang terbaca dan memberi jarak dari subtitle. Pakai default renderer untuk menguji kedua insert bersama panel dan subtitle bertiming tetap.
+
+```bash
+python scripts/demo_reviewed_edit.py projects/demo-revisi
+python scripts/production_v2.py projects/demo-revisi/plan.json output/demo-revisi
+```
 
 ## Preview, perbaikan dan delivery
 

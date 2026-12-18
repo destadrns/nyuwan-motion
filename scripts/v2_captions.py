@@ -57,6 +57,33 @@ def norm(s):
     return re.sub(r"[^\w%]", "", s.casefold())
 
 
+def timed_captions(rows, duration):
+    """Load reviewed caption rows without regrouping or changing word onsets."""
+    if not isinstance(rows, list):
+        raise ValueError("Captions must be an array of timed rows")
+    previous_end = 0
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Captions must be objects")
+        text, times, end = row.get("text"), row.get("times"), row.get("end")
+        if (
+            not isinstance(text, str)
+            or not text.split()
+            or not isinstance(times, list)
+            or len(times) != len(text.split())
+            or type(end) not in (float, int)
+            or not previous_end <= end <= duration
+            or any(
+                type(t) not in (float, int) or not previous_end <= t < end
+                for t in times
+            )
+            or times != sorted(times)
+        ):
+            raise ValueError("Invalid or overlapping caption timing")
+        previous_end = end
+    return rows
+
+
 def protected(a, b):
     return (
         norm(a) in JOIN
