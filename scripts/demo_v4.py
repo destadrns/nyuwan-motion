@@ -9,7 +9,14 @@ from story_plan import cues
 
 
 def sample(folder, lines):
-    generate(folder, False)
+    if not 1 <= len(lines) <= 5 or any(not line.strip() for line in lines):
+        raise ValueError("Supply 1-5 non-empty lines")
+    generate(
+        folder,
+        False,
+        background="color=c=0x354F65:size=960x540:rate=30:duration=5",
+        audio="anullsrc=r=48000:cl=stereo:d=5",
+    )
     clips = []
     for i, line in enumerate(lines, 1):
         tokens = line.split()

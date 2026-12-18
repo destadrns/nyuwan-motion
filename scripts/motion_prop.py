@@ -96,8 +96,6 @@ def build(prop):
         paint("#edb45d", 0, -offset, 9, 9)
         paint(INK, 0, -h, 15, 12)
     if joint == "string-below":
-        paint(INK, -11, h + 13, 0, h - 4, 11, h + 13)
-        paint(color, -7, h + 10, 0, h - 2, 7, h + 10)
         # Keep the root welded to the moving knot, let the free end lag.
         tail = []
         for t, x, y, s, a in keys:
@@ -163,7 +161,7 @@ def build(prop):
                 paint(c, 0, -h - d, -w - d, 17, w + d, 17)
                 paint(c, 0, 17, w + d, h - 17 + d)
             else:
-                paint(c, 0, d, w + d, h + d)
+                paint(c, 0, min(0, d), w + d, h + d)
         paint(high, -w // 3, -h // 5, w // 5, h // 5)
         paint(LIGHT, -w // 3 - 3, -h // 5 - 3, w // 10, h // 10)
         if material in ("metallic", "glossy"):
@@ -177,5 +175,8 @@ def build(prop):
                 )
             ]
             paint(high, *arc, stroke=4)
+    if joint == "string-below":
+        paint(INK, -14, h + 17, 0, h - 7, 14, h + 17)
+        paint(color, -8, h + 13, 0, h, 8, h + 13)
     groups.append(dict(keys=keys, shapes=parts, linear=True))
     return groups

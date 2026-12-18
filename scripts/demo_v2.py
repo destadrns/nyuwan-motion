@@ -6,7 +6,13 @@ import subprocess
 from pathlib import Path
 
 
-def generate(folder, gpu):
+def generate(
+    folder,
+    gpu,
+    *,
+    background="testsrc2=size=960x540:rate=30:duration=5",
+    audio="sine=frequency=260:sample_rate=48000:duration=5",
+):
     folder.mkdir(parents=True, exist_ok=False)
     subprocess.run(
         [
@@ -16,11 +22,11 @@ def generate(folder, gpu):
             "-f",
             "lavfi",
             "-i",
-            "testsrc2=size=960x540:rate=30:duration=5",
+            background,
             "-f",
             "lavfi",
             "-i",
-            "sine=frequency=260:sample_rate=48000:duration=5",
+            audio,
             "-af",
             "volume=0.25",
             "-c:v",
