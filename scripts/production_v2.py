@@ -12,6 +12,8 @@ import cv2 as cv
 import numpy as np
 from adaptive import SPORTS, compose, readable, stack
 from motion_director import MotionRequired, direct
+from motion_review import opportunities
+from editorial_motion import editorial, validate_editorial
 from story_motion import ACTIONS, scene, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
@@ -283,9 +285,11 @@ def events(clip, n, base):
     for a, b, e in intervals(clip.get("scenes", []), n):
         e = e.copy()
         kind = e["effect"]
-        if (
-            kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS
-        ) or not e.get("reason"):
+        if kind == "editorial":
+            validate_editorial(e)
+        elif kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS:
+            raise ValueError("Unknown effect")
+        if not e.get("reason"):
             raise ValueError("Unknown effect or missing reason")
         if kind == "custom":
             validate_layers(e.get("layers"))
@@ -445,6 +449,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
         )
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
+    review = opportunities(words, subs, clip["scenes"], used)
+    save(work / "motion-review.json", review)
     title = clip.get("title", "")
     for s in subs:
         layout(s["text"], max_size=60)
@@ -487,7 +493,10 @@ def render(clip, base, work, logo, codec, preview, used, library):
                         if i == b - 1:
                             extra.release()
                             extra = None
-                    if e["effect"] in ACTIONS:
+                    if e["effect"] == "editorial":
+                        frame = editorial(e, i / FPS)
+                        split = False
+                    elif e["effect"] in ACTIONS:
                         frame = scene(e, (i - a) / max(1, b - a - 1), frame)
                         if e["effect"] != "custom":
                             split = False
@@ -537,6 +546,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
             key: e[key]
             for key in (
                 "effect",
+                "style",
+                "palette",
                 "subject",
                 "reason",
                 "credit",
@@ -589,6 +600,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 backup.replace(work / "review.jpg")
                 candidate.unlink()
             report["initialFaceEdges"] = edges
+    report["motionCandidates"] = len(review["candidates"])
+    report["motionStyles"] = [v.get("style") or v["effect"] for v in report["visuals"]]
     return report, sig
 
 
@@ -769,11 +782,15 @@ def run(plan, output, codec="libx264", preview=False):
             pending.append(str(exc))
             save(output / "pending.json", pending)
             continue
-        if not item["effects"] and "scenes" not in clip:
+        if not item["effects"] and item["motionCandidates"]:
+            item["visualReview"] = "Check motion-review.json for missed relationships or document the face-only choice."
+        elif not item["effects"] and "scenes" not in clip:
             item["visualReview"] = (
                 "Review sensitive, short or uncaptioned footage before delivery."
             )
         for visual in item["visuals"]:
+            if visual.get("style"):
+                used.add(visual["style"])
             if visual.get("fingerprint"):
                 used.add(visual["fingerprint"])
             if visual.get("subject"):
@@ -785,7 +802,7 @@ def run(plan, output, codec="libx264", preview=False):
         used.update(item["effects"])
         for prev, other in zip(report["clips"], fingerprints):
             length = min(len(other), len(sig))
-            same_pattern = bool(item["effects"]) and item["effects"] == prev["effects"]
+            same_pattern = bool(item["effects"]) and item["motionStyles"] == prev["motionStyles"]
             similar = float(np.mean(abs(sig[:length] - other[:length]))) < 12
             if same_pattern or similar:
                 report["reviewPairs"].append(

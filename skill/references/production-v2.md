@@ -4,6 +4,8 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 ## Default adaptif
 
+Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python scripts/motion_review.py dengan path plan sebelum render. Perintah lokal ini hanya membaca data. Kandidat membutuhkan penilaian agen. Renderer juga mencatat motion-review.json setelah pemilihan adegan, termasuk ketika scenes kosong. Effect editorial mendukung ink-trail, wipe, relay dan fork secara native. Nama teknik lain di daftar kandidat adalah arahan kreatif. Gunakan integrasi video atau custom yang sesuai.
+
 Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json output/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
 
 - Baca [visual lintas topik](story-visuals.md). Tanpa scenes atau visuals, renderer memilih dari transkrip, aset lokal, aksi prosedural dan gambar Openverse. Untuk topik baru, ikuti [prosedur V4](motion-v4.md). Selesaikan semua motion-request.json tanpa meminta arahan pengguna. scenes eksplisit didahulukan. Opsi online false menonaktifkan pencarian. Lima efek khusus olahraga tetap tersedia melalui spinning-kick, ringside, punch-bag, hand-mic dan flag-walk.

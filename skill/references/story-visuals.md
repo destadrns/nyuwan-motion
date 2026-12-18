@@ -4,6 +4,8 @@ Ikuti [prosedur V4](motion-v4.md) untuk setiap topik di luar katalog. Gunakan be
 
 ## Keputusan per momen
 
+Baca [desain adaptif](adaptive-design.md) dahulu. Susun perubahan yang ingin diperlihatkan sebelum mencari benda. Langkah berikut berlaku pada momen yang memang membutuhkan aset.
+
 1. Dengarkan premis, perubahan dan akhir cerita. Tentukan objek, tindakan, lokasi, emosi dan satu alasan visual perlu muncul. Pertahankan ekspresi pada reaksi, pengakuan pribadi atau punchline.
 2. Untuk percobaan otomatis, sertakan words dan hilangkan scenes serta visuals. Periksa scenes.json per klip. Pencocokan memakai kosakata Indonesia dan Inggris, bukan pemahaman bebas atas seluruh bahasa. Konteks olahraga memakai jalur khusus. Jalur umum memilih hingga tiga insert menurut durasi dengan jarak minimal 10 detik. Istilah sensitif tertentu menghentikan pemilihan otomatis agar agen memeriksa konteks. Jangan menciptakan bukti peristiwa nyata.
 3. Jika review.json memuat visualReview atau hasil kurang cocok, agen harus menyelesaikan keputusan sebelum menyerahkan hasil. Untuk topik baru, pilih kata kunci objek generik yang aman dibagikan, arahkan pencarian dengan visuals dan buat fallbackLayers khusus cerita. Jika visual tidak membantu, isi scenes dengan [] secara sadar. Jika aset salah, jangan pakai ulang hasil hanya karena judul cocok. Buang pilihan itu dari plan, pakai layers langsung atau buat video orisinal.
