@@ -14,7 +14,7 @@ from adaptive import SPORTS, compose, readable, stack
 from motion_director import MotionRequired, direct
 from motion_review import opportunities
 from editorial_motion import editorial, validate_editorial
-from story_motion import ACTIONS, scene, validate_layers
+from story_motion import ACTIONS, scene, translation_only, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop
 from v2_captions import (
@@ -28,6 +28,7 @@ from v2_captions import (
     watermark,
 )
 from v2_motion import EFFECTS, crop, effect
+from illustrated_motion import ILLUSTRATIONS, illustrate
 
 FPS = 30
 
@@ -280,14 +281,26 @@ def validate_pose(values):
         raise ValueError("Invalid insert focus or zoom")
 
 
+def insert_index(event, offset, length, count):
+    """Preserve live footage cadence. Fit designed animation endpoints to the cut."""
+    mode = event.get("playback", "complete" if event.get("style") else "trim")
+    if mode == "trim":
+        return offset
+    if count < 1:
+        raise ValueError("Missing animation frame count")
+    return round(offset * (count - 1) / max(1, length - 1))
+
+
 def events(clip, n, base):
     table = {}
     for a, b, e in intervals(clip.get("scenes", []), n):
         e = e.copy()
         kind = e["effect"]
+        if "playback" in e and (kind != "video" or e["playback"] not in ("complete", "trim")):
+            raise ValueError("Use complete or trim on a video insert")
         if kind == "editorial":
             validate_editorial(e)
-        elif kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS:
+        elif kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS and kind not in ILLUSTRATIONS:
             raise ValueError("Unknown effect")
         if not e.get("reason"):
             raise ValueError("Unknown effect or missing reason")
@@ -444,8 +457,13 @@ def render(clip, base, work, logo, codec, preview, used, library):
         if clip.get("autoCaptions", True):
             subs = readable(subs, words, n / FPS)
     if "scenes" not in clip:
+        dialogue = words or [
+            dict(word=word, startSec=t, endSec=end)
+            for row in subs
+            for word, t, end in zip(row["text"].split(), row["times"], row["times"][1:] + [row["end"]])
+        ]
         clip = dict(
-            clip, scenes=direct(clip, words, n / FPS, used, base, work, library)
+            clip, scenes=direct(clip, dialogue, n / FPS, used, base, work, library)
         )
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
@@ -487,13 +505,22 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             extra = cv.VideoCapture(str(e["src"]))
                             if abs(extra.get(cv.CAP_PROP_FPS) - FPS) > 0.01:
                                 raise ValueError("Convert B-roll to 30fps")
-                        ok, asset = extra.read()
-                        if not ok:
-                            raise ValueError("B-roll too short")
+                            count = int(extra.get(cv.CAP_PROP_FRAME_COUNT))
+                            pos = -1
+                        target = insert_index(e, i-a, b-a, count)
+                        while pos < target:
+                            ok, held = extra.read()
+                            if not ok:
+                                raise ValueError("B-roll too short")
+                            pos += 1
+                        asset = held.copy()
                         if i == b - 1:
                             extra.release()
                             extra = None
-                    if e["effect"] == "editorial":
+                    if e["effect"] in ILLUSTRATIONS:
+                        frame = illustrate(e["effect"], (i-a)/max(1,b-a-1))
+                        split = False
+                    elif e["effect"] == "editorial":
                         frame = editorial(e, i / FPS)
                         split = False
                     elif e["effect"] in ACTIONS:
@@ -587,6 +614,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 new["inspectFaceEdges"]
             ) < set(edges):
                 candidate.replace(path)
+                if (work / "retry-motion.jpg").exists():
+                    (work / "retry-motion.jpg").replace(work / "motion-review.jpg")
                 backup.unlink()
                 new.update(
                     visuals=report["visuals"],
@@ -599,8 +628,13 @@ def render(clip, base, work, logo, codec, preview, used, library):
             else:
                 backup.replace(work / "review.jpg")
                 candidate.unlink()
+                (work / "retry-motion.jpg").unlink(missing_ok=True)
             report["initialFaceEdges"] = edges
     report["motionCandidates"] = len(review["candidates"])
+    report["inspectTranslation"] = [
+        e["start"] for e in clip["scenes"]
+        if e["effect"] == "custom" and translation_only(e["layers"])
+    ]
     report["motionStyles"] = [v.get("style") or v["effect"] for v in report["visuals"]]
     return report, sig
 
@@ -643,6 +677,18 @@ def near_edge(detector, frame):
     )
 
 
+def motion_check(row, motion):
+    """Advisory only. Deliberate holds and dialogue cuts require editorial judgement."""
+    crops = [motion[j][48:194, 8:172] for j in row]
+    changes = [
+        round(float(np.mean(cv.absdiff(a, b).max(axis=2) > 20)), 4)
+        for a, b in itertools.pairwise(crops)
+    ]
+    return dict(startFrame=row[0], endFrame=row[-1], changedArea=changes,
+                inspectHold=sum(x < .01 for x in changes) >= 4,
+                inspectEnding=changes[-1] > .25)
+
+
 def audit(path, track, clip, locked, jumps, flags, subs, preview):
     streams = json.loads(
         sp.check_output(
@@ -671,8 +717,11 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     sample = set(np.linspace(0, n - 1, 6, dtype=int))
     for i_cut in set(track.get("speakerCuts", [])) | set(track.get("cuts", [])):
         sample.update([i_cut - 1, i_cut, i_cut + 1])
+    shots = []
     for a, b, e in intervals(clip.get("scenes", []), n):
+        shots.append(np.linspace(a, b-1, 7, dtype=int).tolist())
         sample.update([a, (a + b) // 2, b - 1])
+    motion = dict.fromkeys(i for row in shots for i in row)
     signature = []
     try:
         while True:
@@ -691,6 +740,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
                 if not edges or i - edges[-1] >= FPS:
                     edges.append(i)
                     sample.add(i)
+            if i in motion:
+                motion[i] = cv.resize(im, (180,320), interpolation=cv.INTER_AREA)
             if i in sample:
                 cell = cv.resize(im, (180, 320), interpolation=cv.INTER_AREA)
                 cv.putText(
@@ -704,6 +755,9 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         v.release()
     if i != n:
         raise ValueError(f"Expected {n} frames, decoded {i}")
+    if shots and not cv.imwrite(str(path.with_name("motion-review.jpg" if path.name != "retry.mp4" else "retry-motion.jpg")),
+                               np.vstack([np.hstack([motion[j] for j in row]) for row in shots])):
+        raise OSError("Cannot write motion review")
     while len(frames) % 5:
         frames.append(np.zeros_like(frames[0]))
     if not cv.imwrite(
@@ -713,6 +767,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
         raise OSError("Cannot write review sheet")
     return {
         "name": clip["name"],
+        "motionReviewFrames": shots,
+        "motionReview": [motion_check(row, motion) for row in shots],
         "frames": n,
         "compareFrames": sorted(
             {

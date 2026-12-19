@@ -48,16 +48,19 @@ def build(prop):
             y = 484 - 155 * t
             a = 7 * math.sin(t * math.pi * 2)
         elif motion == "fall":
-            y = 302 + 248 * min(1, t * 1.3) ** 2
-            a = 12 * t
+            drop = min(1, t / .6875)
+            y = 302 + 248 * drop**2
+            a = 9 * math.sin(math.pi * drop)
         elif motion == "bounce":
-            y = 550 - 198 * abs(math.cos(2.5 * math.pi * t)) * (1 - t) ** 0.8
+            # Contacts coincide with sampled keys; each rebound loses energy.
+            y = 352 + 198 * min(1, t / .375)**2
+            for start, duration, height in ((.375,.375,49.5),(.75,.1875,12.375)):
+                phase = max(0, min(1, (t-start)/duration))
+                y -= 4*height*phase*(1-phase)
         elif motion in ("slide-left", "slide-right", "roll"):
-            x += (
-                (1 if motion != "slide-left" else -1)
-                * 135
-                * math.sin(math.pi * (t - 0.5))
-            )
+            direction = -1 if motion == "slide-left" else 1
+            phase = min(1, t / .875)
+            x += direction * 135 * (1 - 2*(1-phase)**3*(1+3*phase))
             if motion == "roll":
                 a = math.degrees((x - 135) / w)
         elif motion == "spin":

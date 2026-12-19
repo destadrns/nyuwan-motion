@@ -35,9 +35,15 @@ Positive stroke = open line [x1,y1,x2,y2,...]. Move connected parts together.
 Start your JSON with subject, anchor, then design (describe the object's specific parts, colors and how they move in English), then groups.
 Format: {"subject":"...","anchor":"...","design":"...","groups":[{"keys":[[0,X,Y,1,A],[0.5,X,Y,1,B],[1,X,Y,1,C]],"shapes":[["#rrggbb",0,[...]],...]}]}
 Replace all placeholders with actual values. Use small LOCAL coordinates around 0,0.
-Keep entire artwork inside x=35..505,y=255..620. Aim for 230px wide.
-Use 5-14 shapes, distinctive silhouette, dark edges, highlights, shadows and contrasting colors.
-Animate the relevant action with a clear change in position or angle and a natural finish.
+Keep overlay artwork inside x=35..505,y=190..580. Compose for phone readability.
+Use up to 96 shapes total. Describe two identifying details and the actual mechanism.
+Separate articulated parts, contact surface and cast shadow. Time anticipation, contact,
+response and settling to the words. Avoid translating one rigid icon as a whole.
+Use continuous intermediate keys through turns; repeat a pose only for a deliberate hold.
+For jumps sample a ballistic arc with linear=true, lock feet at contact, then bend joints.
+For soft materials delay the free end, keeping its attachment fixed. Let motion die away.
+For constrained slides respect the rail. Do not add arbitrary wobble or bounce.
+If the action needs a whole environment, create a full-frame insert in the plan instead.
 No text, frames, cards, logos or backgrounds. No directions for the user. /no_think"""
 
 
@@ -276,5 +282,5 @@ def direct(clip, words, seconds, used, base, work, library):
         encoding="utf8",
     )
     raise MotionRequired(
-        f"V4 agent: read {request}, then rerun into a fresh output. {problem}"
+        f"Agent: read {request}, then rerun into a fresh output. {problem}"
     )

@@ -30,6 +30,18 @@ STYLES = {
 }
 
 
+CRAFT = {
+    "sequence": "Biến đổi cùng một vật qua từng bước. Giữ dấu vết bước trước.",
+    "contrast": "Giữ cùng góc nhìn, thay đúng thuộc tính được so sánh.",
+    "cause": "Cho thấy tác nhân, điểm tiếp xúc rồi hệ quả có độ trễ.",
+    "branch": "Chỉ mở từng hướng khi được nhắc. Đừng tự gán lựa chọn thắng.",
+    "quantity": "Dùng đơn vị có thật, giữ mốc so sánh và tỉ lệ nhất quán.",
+    "route": "Giữ mốc không gian, bám điểm xuất phát và đích có trong lời kể.",
+    "correction": "Giữ điều bất ngờ tới từ khóa sửa lại. Trả hình cho phản ứng.",
+    "roles": "Cho thấy thứ được bàn giao, ai giữ nó trước và sau.",
+}
+
+
 def opportunities(words, rows, scenes, used):
     tokens = ([(w["startSec"], w["word"]) for w in words] if words else
               [(t, w) for row in rows for t, w in zip(row["times"], row["text"].split())])
@@ -54,6 +66,7 @@ def opportunities(words, rows, scenes, used):
                 options = STYLES[relation]
                 found.append(dict(
                     relation=relation, anchors=[round(a, 3), round(t, 3)],
+                    direction=CRAFT[relation],
                     context=" ".join(w for _, w in tokens[max(0, start-3):j+6]),
                     styles=sorted(options, key=lambda s: s in used),
                     overlaps=[e["effect"] for e in scenes if e["start"] <= t and e["end"] > a],

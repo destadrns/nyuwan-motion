@@ -73,30 +73,69 @@ def validate_layers(layers):
             raise ValueError("Invalid stroke")
 
 
+def pose_at(keys, u, linear=False):
+    """Pass through intermediate poses without a stop or overshooting a hold."""
+    i = np.searchsorted(keys[:, 0], u)
+    if i == 0 or i == len(keys):
+        return keys[0 if i == 0 else -1, 1:]
+    a, b = keys[i-1:i+1]
+    span = b[0] - a[0]
+    t = (u-a[0])/span
+    delta = b[1:] - a[1:]
+    if linear:
+        return a[1:] + delta*t
+
+    def tangent(j):
+        if j == 0 or j == len(keys)-1:
+            return 0
+        left, mid, right = keys[j-1:j+2]
+        p = (mid[1:] - left[1:]) / (mid[0] - left[0])
+        q = (right[1:] - mid[1:]) / (right[0] - mid[0])
+        # Limited cubic Hermite slopes. A reversal or repeated value stays put.
+        return span*np.divide(2*p*q, p+q, out=np.zeros_like(p), where=p*q > 0)
+
+    return (a[1:] + delta*t*t*(3-2*t)
+            + t*(1-t)*((1-t)*tangent(i-1) - t*tangent(i)))
+
+
+def translation_only(layers):
+    """Flag a single straight slide shared by all moving parts. Ignore static scenery."""
+    reference = None
+    for obj in layers:
+        keys = np.asarray(obj["keys"], float)
+        if np.ptp(keys[:, 3]) > .02 or np.ptp(keys[:, 4]) > 2:
+            return False
+        path = np.array([pose_at(keys, u, obj.get("linear"))[:2]
+                         for u in np.linspace(0, 1, 21)])
+        path -= path[0].copy()
+        axis = path[np.argmax(np.linalg.norm(path, axis=1))]
+        distance = np.linalg.norm(axis)
+        if distance < 3:
+            continue
+        if np.max(np.abs(path @ [-axis[1], axis[0]])) > 3 * distance:
+            return False
+        if reference is not None and not np.allclose(path, reference, atol=3):
+            return False
+        reference = path
+    return reference is not None
+
+
 def draw_layers(g, layers, u):
     for obj in layers:
         keys = np.asarray(obj["keys"], float)
-        idx = np.searchsorted(keys[:, 0], u)
-        if idx == 0 or idx == len(keys):
-            _, x, y, z, a = keys[0 if idx == 0 else -1]
-        else:
-            lo, hi = keys[idx - 1 : idx + 1]
-            fraction = (u - lo[0]) / (hi[0] - lo[0])
-            _, x, y, z, a = lo + (hi - lo) * (
-                fraction if obj.get("linear") else ease(fraction)
-            )
+        x, y, z, a = pose_at(keys, u, obj.get("linear"))
         if z <= 0:
             continue
         a = math.radians(a)
         points = np.asarray(obj["points"]) @ np.array(
             [[cos(a), sin(a)], [-sin(a), cos(a)]]
         ) * z + [x, y]
-        points = points.astype("int32")
+        points = np.rint(points * 16).astype("int32")
         stroke = int(obj.get("stroke", 0))
         if stroke:
-            cv.polylines(g, [points], False, color(obj["color"]), stroke, cv.LINE_AA)
+            cv.polylines(g, [points], False, color(obj["color"]), stroke, cv.LINE_AA, shift=4)
         else:
-            cv.fillPoly(g, [points], color(obj["color"]), cv.LINE_AA)
+            cv.fillPoly(g, [points], color(obj["color"]), cv.LINE_AA, shift=4)
 
 
 def scene(event, u, frame):

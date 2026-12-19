@@ -10,6 +10,10 @@ description: >-
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 30 fps
 
+**Gerak alami**. Baca [prinsip animasi](./motion-skills/animation-principles/SKILL.md). Tentukan bagian yang memimpin, titik tumpu, gaya dan waktu berhentinya. Cek hasil pada kecepatan normal dan tinjau `inspectTranslation` sebelum menyerahkan hasil.
+
+**Untuk setiap klip**, baca [arahan ilustrasi dan gerak](./references/adaptive-design.md) sebelum memilih aset, termasuk untuk revisi dan render otomatis. Jalankan review dialog, desain adegan sesuai aksi, lalu periksa setiap baris `motion-review.jpg` dan gerak MP4 pada kecepatan normal. Kerjakan sendiri saat aset kurang cocok. Jangan menunggu pengguna meminta peningkatan kualitas. Jaga pilihan watermark pengguna.
+
 Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFilterNet3), gimbal **Active Speaker Face-Tracking mulus** (`YuNet` 5-landmark lip-motion ASD + audio RMS gating + `Norfair` + dual `HSV+MAD` cut detection + directional motion blur), **3 Narrative Story Flow Engines berbasis `@remotion/paths` (`NarrativeStoryFlow.tsx`: `evolvePath`, `getPointAtLength`, `interpolatePaths`)**, **8 Living Kinetic Engines organik (`LivingKineticEngines.tsx`)**, **7 dunia animasi universal adaptif (`AdaptiveWorlds.tsx`)** dengan transisi broadcast motion-blur (`SceneTransition.tsx`), **10 gaya animasi 2D/3D (`animations/styles/`)**, overlay editorial Vox/Johnny Harris (`EditorialCinema.tsx`), **10 palet warna**, **subtitle kalem tanpa bingkai (DM Sans 550)**, **1,183+ vektor Lottie hidup (`36` bundled offline + Google Noto & auto-tinted MIT `useAnimations`)**, serta **48 stereo SFX (6 profil) + 12 mood bed + 1,111+ real CC0-1.0 BGM (`8` bundled offline + `fetch_assets.py bgm`)** — 100% lokal via Python + FFmpeg + Remotion 4 + Three.js/GSAP.
 
 > **Studio Root (`<NYUWANLEX_ROOT>`):** Baca path di `~/.nyuwanlex-root` atau folder induk skill ini. Jalankan semua perintah `python scripts/...`, `python animations/...`, dan `npx remotion ...` dari `<NYUWANLEX_ROOT>`.

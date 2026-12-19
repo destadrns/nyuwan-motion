@@ -59,9 +59,13 @@ def editorial(e, now):
 
     def trace(points, u, width=7):
         # Follow the path, not its bounding rectangle.
-        pos = u * (len(points)-1)
-        j = min(int(pos), len(points)-2)
-        tip = tuple(a+(b-a)*(pos-j) for a,b in zip(points[j], points[j+1]))
+        lengths = [math.dist(a,b) for a,b in zip(points, points[1:])]
+        distance = u * sum(lengths)
+        for j, length in enumerate(lengths):
+            if distance <= length or j == len(lengths)-1:
+                break
+            distance -= length
+        tip = tuple(a+(b-a)*distance/max(length,1e-9) for a,b in zip(points[j], points[j+1]))
         draw.line(points[:j+1]+[tip], fill=accent, width=width, joint="curve")
         x,y = tip
         draw.ellipse((x-11,y-11,x+11,y+11), fill=accent)
@@ -77,7 +81,8 @@ def editorial(e, now):
         for i,x in enumerate((290,710),1):
             u = reveal(steps[i]["at"]-.25, .36)
             if u:
-                trace([(500,566),(500,672),(x,824),(x,910)], u)
+                trace([(500+(x-500)*q*q*(3-2*q),566+344*q)
+                       for q in np.linspace(0,1,33)], u)
                 label(i, x, 985, fg)
     else:
         distance = 556/(len(steps)-1)
