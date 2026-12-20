@@ -1,5 +1,7 @@
 # Animasi berbasis aksi
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Pakai panduan ini saat penonton perlu melihat **apa yang terjadi**. Kalau kelucuan ada di ekspresi narasumber, tahan wajahnya. Kalau satu angka sudah cukup, pakai tipografi. Kalau sebuah aset menunjukkan benda yang tepat tetapi tidak bisa melakukan aksinya, gambar bagian yang perlu bergerak.
 
 ## Sebelum menggambar

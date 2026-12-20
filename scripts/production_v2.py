@@ -10,9 +10,12 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+import video_matte
+import creative_render
+from photo_editorial import paint_photo, paint_type, prepare_photo
 from adaptive import SPORTS, compose, readable, stack
 from motion_director import MotionRequired, direct
-from motion_review import opportunities
+from motion_review import opportunities, blockers, review_batch
 from editorial_motion import editorial, validate_editorial
 from story_motion import ACTIONS, scene, translation_only, validate_layers
 from sports_scenes import DURATIONS, paint
@@ -29,6 +32,8 @@ from v2_captions import (
 )
 from v2_motion import EFFECTS, crop, effect
 from illustrated_motion import ILLUSTRATIONS, illustrate
+import podcast_direction as direction
+from podcast_overlay import caption_shade, paint as paint_accent
 
 FPS = 30
 
@@ -399,6 +404,8 @@ def encoder(edit, path, clip, base, codec, preview):
 def render(clip, base, work, logo, codec, preview, used, library):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
+    from setup_bins import ensure_yunet
+    ensure_yunet(clip.get("online", True))
     prepare(clip, base, edit)
     track_path = work / "track.json"
     cmd_smart_crop(
@@ -456,18 +463,36 @@ def render(clip, base, work, logo, codec, preview, used, library):
         subs = align(words, clip.get("phrases"))
         if clip.get("autoCaptions", True):
             subs = readable(subs, words, n / FPS)
+    proposals = direction.propose(subs, used)
+    dialogue = words or [
+        dict(word=word, startSec=t, endSec=end)
+        for row in subs
+        for word, t, end in zip(row["text"].split(), row["times"], row["times"][1:] + [row["end"]])
+    ]
+    brief = clip.get("direction")
+    if brief is None:
+        brief = direction.automatic(clip, proposals, dialogue, used)
     if "scenes" not in clip:
-        dialogue = words or [
-            dict(word=word, startSec=t, endSec=end)
-            for row in subs
-            for word, t, end in zip(row["text"].split(), row["times"], row["times"][1:] + [row["end"]])
-        ]
-        clip = dict(
-            clip, scenes=direct(clip, dialogue, n / FPS, used, base, work, library)
+        scenes = [] if brief is not None and "visuals" not in clip else direct(
+            clip, dialogue, n / FPS, used, base, work, library
         )
+        clip = dict(clip, scenes=scenes)
+    if brief is not None:
+        direction.validate(brief, subs, n/FPS, clip["scenes"])
+        clip = dict(clip, direction=brief)
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
     review = opportunities(words, subs, clip["scenes"], used)
+    review.update(proposals=proposals, direction=brief)
+    beats = (brief or {}).get("beats", [])
+    art = (brief or {}).get("art")
+    mixed = bool(clip.get("mix"))
+    foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"]), work/"foley.wav")
+    if foley:
+        clip = dict(clip,mix=[*clip.get("mix",[]),foley])
+    photos = {b["start"]:prepare_photo(base,b) for b in beats if "photo" in b}
+    accents = {i:e for a,b,e in intervals(beats,n) for i in range(a,b)}
+    save(work / "direction.json", brief)
     save(work / "motion-review.json", review)
     title = clip.get("title", "")
     for s in subs:
@@ -480,6 +505,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
     save(work / "camera.json", poses.round(6).tolist())
 
     def encode(path, retry):
+        matte_review = []
+        masks = {}
+        clearance = 0
         v = cv.VideoCapture(str(edit))
         extra = None
         idx = -1
@@ -497,6 +525,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 if retry and wider[i]:
                     frame = inset_crop(im, x)
                     split = False
+                if art:
+                    creative_render.grade(frame,art)
                 if i in table:
                     a, b, e = table[i]
                     asset = None
@@ -534,13 +564,67 @@ def render(clip, base, work, logo, codec, preview, used, library):
                         if index != 3:
                             split = False
                     else:
+                        original = frame
                         frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
+                        if e["effect"]=="video":
+                            mode = e.get("join","blur" if art and b-a>=30 else "cut")
+                            frame = creative_render.join_shot(original,frame,mode,(i-a)/FPS,
+                                                              (b-1-i)/FPS if b<n else 1.)
                         if e["effect"] in ("photo", "video"):
                             split = False
                 t = i / FPS
+                beat = accents.get(i)
+                matte = None
+                if beat and beat.get("behind"):
+                    if i == round(beat["start"]*FPS):
+                        end = round(beat["end"]*FPS)
+                        reader = cv.VideoCapture(str(edit))
+                        def shots():
+                            reader.set(cv.CAP_PROP_POS_FRAMES,i)
+                            for j in range(i,end):
+                                ok,raw = reader.read()
+                                if not ok:
+                                    raise ValueError(f"Missing matte frame {j}")
+                                yield j, crop(raw,*poses[j])
+                        try:
+                            if any(j in panels or (retry and wider[j]) for j in range(i,end)):
+                                raise ValueError("preserve split or wider framing")
+                            height = 1320 if "photo" in beat else 760 if beat.get("display") else 615
+                            masks, quality = video_matte.check(
+                                shots(), set(track["cuts"]) | set(track.get("speakerCuts", [])),
+                                model=video_matte.session(clip.get("online", True)), height=height)
+                        except Exception as error:
+                            quality = dict(issues=[[i,str(error)]])
+                        finally:
+                            reader.release()
+                        matte_review.append(dict(start=i,**quality))
+                        if quality["issues"]:
+                            masks = {}
+                        clearance = quality.get("headroom",0)
+                    if i in masks:
+                        matte = video_matte.refine(frame,masks.pop(i),beat.get("keep"))
+                    else:
+                        # Keep the spoken caption, never expose an unmasked title over a face.
+                        beat = None
+                if brief and subs and i not in table:
+                    caption_shade(frame,split)
                 while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
                     idx += 1
-                if idx >= 0 and t < subs[idx]["end"]:
+                if beat:
+                    active = subs[idx]["text"] if idx >= 0 and t < subs[idx]["end"] else ""
+                    color = brief.get("accent","#ffcc53")
+                    if "photo" in beat:
+                        paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
+                    elif beat.get("display"):
+                        paint_type(frame,beat,t,color,split,matte,clearance)
+                    else:
+                        paint_accent(frame,beat,t,color,split,active,matte)
+                if idx >= 0 and t < subs[idx]["end"] and not (
+                    beat and beat["kind"] in ("echo","headline","location")
+                    and norm(subs[idx]["text"]) in (
+                        norm(beat.get("kicker","")+beat.get("label",beat["anchor"])),
+                        norm(beat.get("label",beat["anchor"])+beat.get("kicker","")) if "photo" in beat else None)
+                ):
                     put_subtitle(
                         frame,
                         subs,
@@ -564,7 +648,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
             code = proc.wait()
         if code:
             raise RuntimeError(f"Encoder failed: {code}")
-        return audit(path, track, clip, locked, jumps, flags, subs, preview)
+        result, signature = audit(path, track, clip, locked, jumps, flags, subs, preview)
+        result["matteReview"] = matte_review
+        return result, signature
 
     path = work / "render.mp4"
     report, sig = encode(path, False)
@@ -631,6 +717,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 (work / "retry-motion.jpg").unlink(missing_ok=True)
             report["initialFaceEdges"] = edges
     report["motionCandidates"] = len(review["candidates"])
+    report["direction"] = brief
+    report["composition"] = direction.composition(brief or {}, clip["scenes"], n/FPS)
+    report["creativeReview"] = creative_render.review(brief,report,clip["scenes"],mixed)
     report["inspectTranslation"] = [
         e["start"] for e in clip["scenes"]
         if e["effect"] == "custom" and translation_only(e["layers"])
@@ -718,6 +807,8 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     for i_cut in set(track.get("speakerCuts", [])) | set(track.get("cuts", [])):
         sample.update([i_cut - 1, i_cut, i_cut + 1])
     shots = []
+    for a, b, _ in intervals((clip.get("direction") or {}).get("beats", []), n):
+        shots.append(np.linspace(a, b-1, 7, dtype=int).tolist())
     for a, b, e in intervals(clip.get("scenes", []), n):
         shots.append(np.linspace(a, b-1, 7, dtype=int).tolist())
         sample.update([a, (a + b) // 2, b - 1])
@@ -794,7 +885,7 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     }, np.array(signature)
 
 
-def run(plan, output, codec="libx264", preview=False):
+def run(plan, output, codec="libx264", preview=False, peers=()):
     plan = plan.resolve()
     base = plan.parent
     config = read(plan)
@@ -818,6 +909,13 @@ def run(plan, output, codec="libx264", preview=False):
     ):
         raise ValueError("Choose distinct, safe clip names")
     output.mkdir(parents=True, exist_ok=False)
+    group = list(dict.fromkeys([*(p.resolve() for p in peers),plan]))
+    preflight = review_batch(group)
+    save(output / "preflight.json",preflight)
+    revisions = {r["name"]:r["blockers"] for r in preflight if r["blockers"]}
+    if revisions and not preview:
+        save(output / "revision-required.json",revisions)
+        raise MotionRequired(f"Revise motion before encoding. See {output / 'revision-required.json'}")
     report = {"preview": preview, "clips": [], "reviewPairs": []}
     fingerprints = []
     used = set()
@@ -826,7 +924,7 @@ def run(plan, output, codec="libx264", preview=False):
     for clip in clips:
         name = clip["name"]
         work = output / name
-        clip = dict(clip)
+        clip = direction.apply_art(dict(clip))
         for key in ("online", "library"):
             if key in config:
                 clip.setdefault(key, config[key])
@@ -838,7 +936,9 @@ def run(plan, output, codec="libx264", preview=False):
             pending.append(str(exc))
             save(output / "pending.json", pending)
             continue
-        if not item["effects"] and item["motionCandidates"]:
+        if item["direction"]:
+            used.update(b["kind"] for b in item["direction"]["beats"])
+        elif not item["effects"] and item["motionCandidates"]:
             item["visualReview"] = "Check motion-review.json for missed relationships or document the face-only choice."
         elif not item["effects"] and "scenes" not in clip:
             item["visualReview"] = (
@@ -860,23 +960,28 @@ def run(plan, output, codec="libx264", preview=False):
             length = min(len(other), len(sig))
             same_pattern = bool(item["effects"]) and item["motionStyles"] == prev["motionStyles"]
             similar = float(np.mean(abs(sig[:length] - other[:length]))) < 12
-            if same_pattern or similar:
+            repeated = direction.repetition(prev["composition"],item["composition"])
+            if same_pattern or similar or repeated:
                 report["reviewPairs"].append(
                     {
                         "pair": [prev["name"], name],
                         "sameEffects": same_pattern,
+                        "repeatedDirection": repeated,
                         "similarFrames": similar,
                     }
                 )
         fingerprints.append(sig)
         report["clips"].append(item)
-        (work / "render.mp4").replace(output / (name + ".mp4"))
-        if "upload" in clip and not preview:
-            upload = clip["upload"]
-            (output / (name + ".txt")).write_text(
-                upload["title"].strip() + "\n\n" + upload["description"].strip() + "\n",
-                encoding="utf8",
-            )
+        for check in item.get("matteReview", []):
+            if check["issues"]:
+                print(f"Review {name} frame {check['start']}: kept footage, {check['issues'][:3]}",flush=True)
+        comparisons = [dict(clip=p["pair"][0],reasons=p["repeatedDirection"])
+                       for p in report["reviewPairs"] if p["pair"][1]==name]
+        problems = blockers(item["direction"] or {},item["composition"],comparisons)
+        if any(m["issues"] for m in item.get("matteReview",[])):
+            problems.append("Foreground mask skipped. Repair framing or replace the affected beat.")
+        if problems:
+            revisions[name] = problems
         save(output / "review.json", report)
         credits = [
             dict(clip=c["name"], **v["credit"])
@@ -886,15 +991,29 @@ def run(plan, output, codec="libx264", preview=False):
         ]
         if credits:
             save(output / "credits.json", credits)
-        print("Verified", name, flush=True)
     if pending:
         raise MotionRequired("\n".join(pending))
+    if revisions:
+        save(output / "revision-required.json",revisions)
+        if not preview:
+            raise MotionRequired(f"Keep renders in work folders for revision. See {output / 'revision-required.json'}")
+    for clip in clips:
+        name = clip["name"]
+        (output / name / "render.mp4").replace(output / (name + ".mp4"))
+        if "upload" in clip and not preview:
+            upload = clip["upload"]
+            (output / (name + ".txt")).write_text(
+                upload["title"].strip() + "\n\n" + upload["description"].strip() + "\n",
+                encoding="utf8",
+            )
+        print("Preview" if preview else "Encoded; review visuals and audio",name,flush=True)
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
+    parser.add_argument("--peers",type=Path,nargs="+",default=[],help="Other plans from this batch")
     parser.add_argument(
         "output", type=Path, help="New directory for outputs and review files"
     )
@@ -905,4 +1024,7 @@ if __name__ == "__main__":
         "--preview", action="store_true", help="Encode 540x960 review copies"
     )
     args = parser.parse_args()
-    run(args.plan, args.output, args.encoder, args.preview)
+    try:
+        run(args.plan, args.output, args.encoder, args.preview, args.peers)
+    except MotionRequired as error:
+        parser.exit(2, f"{error}\n")

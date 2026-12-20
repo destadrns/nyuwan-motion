@@ -1,6 +1,8 @@
 # Visual lintas topik
 
-Ikuti [prosedur V4](motion-v4.md) untuk setiap topik di luar katalog. Gunakan bersama [alur produksi](production-v2.md). Pakai keputusan pengguna yang sudah ada. Jangan meminta pengguna memilih library atau mesin gambar.
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
+Ikuti [prosedur animasi orisinal](motion-v4.md) untuk setiap topik di luar katalog. Gunakan bersama [alur produksi](production-v2.md). Pakai keputusan pengguna yang sudah ada. Jangan meminta pengguna memilih library atau mesin gambar.
 
 ## Keputusan per momen
 

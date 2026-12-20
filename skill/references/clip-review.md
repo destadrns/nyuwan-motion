@@ -1,5 +1,7 @@
 # Pemeriksaan per klip dan batch
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 ## Sebelum mengedit
 
 Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir dan alasan kembali ke wajah. Buka kelima rencana berdampingan bila diminta lima klip. Coba tukar aset antarklip. Jika adegan tetap masuk akal setelah objek diganti, desain terlalu umum. Ubah komposisi, sudut pandang, aksi atau tempo. Pertahankan identitas kanal melalui tipografi, warna aksen dan watermark.

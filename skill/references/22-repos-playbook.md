@@ -1,5 +1,7 @@
 # 22-Repo Clipping Factory Technical Playbook (RTX 4060 / Windows / Python 3.12)
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Distilled from deep source-code inspection of all 22 open-source repositories referenced in `@coolerwave`'s clipping stack, adapted specifically for this workstation (**RTX 4060 Laptop 8 GB VRAM**, **CUDA 12.8/13.5**, **FFmpeg 9.0.2 with NVENC + libass**, **Node 24**, **Python 3.12**).
 
 ---

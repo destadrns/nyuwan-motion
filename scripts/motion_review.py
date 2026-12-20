@@ -6,6 +6,28 @@ from pathlib import Path
 
 from v2_captions import norm
 from story_plan import SENSITIVE
+from podcast_direction import apply_art, propose, composition, repetition
+
+
+def blockers(brief, structure, comparisons):
+    """Do not turn a repeated underline or a renamed video into a new design."""
+    kinds = [s["kind"] for s in structure]
+    beats = brief.get("beats", [])
+    problems = []
+    restrained = (brief.get("quiet") and isinstance(brief.get("restraint"),str)
+                  and brief["restraint"].strip())
+    if (len(beats)>1 and all(b["kind"]=="ink" for b in beats) and not restrained):
+        problems.append("Repeated ink only. Redesign around the spoken change or document a protected reaction.")
+    for other in comparisons:
+        flags = other["reasons"]
+        if len(kinds)>1 and ("same composition" in flags or "shared sequence" in flags):
+            problems.append(f"Rework the shared sequence with {other['clip']}: {', '.join(kinds)}")
+    return problems
+
+
+def review_batch(plans):
+    used, history = set(), []
+    return [row for path in plans for row in review(path, used, history)]
 
 # Ordered anchors. Require both sides, not a standalone noun.
 CUES = {
@@ -31,14 +53,14 @@ STYLES = {
 
 
 CRAFT = {
-    "sequence": "Biến đổi cùng một vật qua từng bước. Giữ dấu vết bước trước.",
-    "contrast": "Giữ cùng góc nhìn, thay đúng thuộc tính được so sánh.",
-    "cause": "Cho thấy tác nhân, điểm tiếp xúc rồi hệ quả có độ trễ.",
-    "branch": "Chỉ mở từng hướng khi được nhắc. Đừng tự gán lựa chọn thắng.",
-    "quantity": "Dùng đơn vị có thật, giữ mốc so sánh và tỉ lệ nhất quán.",
-    "route": "Giữ mốc không gian, bám điểm xuất phát và đích có trong lời kể.",
-    "correction": "Giữ điều bất ngờ tới từ khóa sửa lại. Trả hình cho phản ứng.",
-    "roles": "Cho thấy thứ được bàn giao, ai giữ nó trước và sau.",
+    "sequence": "Ubah satu objek sepanjang proses. Sisakan jejak langkah sebelumnya.",
+    "contrast": "Pertahankan sudut pandang dan ubah hanya hal yang dibandingkan.",
+    "cause": "Tampilkan pemicu, kontak, lalu akibat sesuai jeda ucapan.",
+    "branch": "Buka setiap pilihan saat disebut tanpa menentukan pemenang.",
+    "quantity": "Pertahankan satuan, titik awal, dan skala yang benar.",
+    "route": "Gunakan titik asal dan tujuan yang disebut dalam cerita.",
+    "correction": "Simpan kejutan sampai kata koreksi. Kembali ke reaksi.",
+    "roles": "Perlihatkan benda dan pemegangnya sebelum dan sesudah serah terima.",
 }
 
 
@@ -82,10 +104,12 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def review(plan, used=None):
+def review(plan, used=None, history=None):
     used = set() if used is None else used
+    history = [] if history is None else history
     clips = []
-    for clip in load(plan)["clips"]:
+    for raw in load(plan)["clips"]:
+        clip = apply_art(raw)
         def field(key):
             value = clip.get(key, [])
             if isinstance(value, str):
@@ -96,10 +120,25 @@ def review(plan, used=None):
 
         scenes = clip.get("scenes", [])
         styles = [e.get("style") or e["effect"] for e in scenes]
-        info = opportunities(field("words"), field("captions"), scenes, used)
-        clips.append(dict(name=clip["name"], styles=styles,
+        words, rows = field("words"), field("captions")
+        info = opportunities(words, rows, scenes, used)
+        brief = clip.get("direction") or {}
+        styles.extend(b["kind"] for b in brief.get("beats", []))
+        if not rows and words:
+            rows = [dict(text=" ".join(w["word"] for w in words),
+                         times=[w["startSec"] for w in words],
+                         end=words[-1].get("endSec",words[-1]["startSec"]))]
+        duration = max([r.get("end",r["times"][-1]) for r in rows] +
+                       [e["end"] for e in scenes+brief.get("beats",[])] + [0])
+        structure = composition(brief, scenes, duration)
+        similar = [dict(clip=name, reasons=issues) for name, prior in history
+                   if (issues := repetition(prior, structure))]
+        history.append((clip["name"],structure))
+        clips.append(dict(name=clip["name"], styles=styles, blockers=blockers(brief,structure,similar),
                           repeated=sorted(used.intersection(styles)),
-                          faceOnly=clip.get("scenes", clip.get("visuals")) == [],
+                          faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
+                          proposals=propose(rows,used), compare=similar,
+                          composition=structure, direction=brief,
                           **info))
         used.update(styles)
     return clips
@@ -108,6 +147,9 @@ def review(plan, used=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plans", type=Path, nargs="+")
+    parser.add_argument("--check",action="store_true",help="Exit 2 on repetitive plans")
     args = parser.parse_args()
-    used = set()
-    print(json.dumps([row for path in args.plans for row in review(path, used)], indent=2, ensure_ascii=False))
+    batch = review_batch(args.plans)
+    print(json.dumps(batch, indent=2, ensure_ascii=False))
+    if args.check and any(row["blockers"] for row in batch):
+        raise SystemExit(2)

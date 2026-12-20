@@ -4,6 +4,8 @@ description: This skill should be used when the user asks to "direct a motion gr
 version: 0.1.0
 ---
 
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+
 # Motion Direction
 
 Make the creative decisions for a motion piece before anyone animates a frame. Direction is the judgment layer: it turns a brief and a brand into a small, repeatable set of motion rules — one easing vocabulary, one timing scale, one transition family — so every shot feels like it came from the same hand. Good direction is mostly subtraction: deciding what NOT to move.

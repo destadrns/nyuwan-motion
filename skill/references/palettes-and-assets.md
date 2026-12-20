@@ -1,5 +1,7 @@
 # Nyuwanlex: Palettes, Emotional Moods, Assets & Schemas
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Use [Creative Direction](creative-direction.md) for production. Legacy examples are not automatic recommendations. Use one channel palette. The current verifier takes precedence over legacy listings.
 
 ## 1. Universal 9:16 Safe Zones (`1080x1920`)

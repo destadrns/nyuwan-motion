@@ -17,7 +17,7 @@ def ease(t):
 
 
 @lru_cache(1)
-def setup():
+def gl_context():
     import moderngl as gl
 
     options = (
@@ -25,7 +25,12 @@ def setup():
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
         else {}
     )
-    ctx = gl.create_standalone_context(require=330, **options)
+    return gl.create_standalone_context(require=330, **options)
+
+
+@lru_cache(1)
+def setup():
+    ctx = gl_context()
     prog = ctx.program(
         vertex_shader="#version 330\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}",
         fragment_shader=Path(__file__)
@@ -40,6 +45,7 @@ def setup():
 
 def mercury(t):
     _ctx, pr, vao, buf = setup()
+    buf.use()
     pr["t"] = t
     vao.render(vertices=3)
     return cv.resize(

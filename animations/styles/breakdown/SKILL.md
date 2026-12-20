@@ -3,6 +3,8 @@ name: breakdown
 description: Makes a 3D exploded-view animation for a reel. A phone floats on a dark studio backdrop, comes apart layer by layer (glass, screen, frame, board and battery, back), and each part gets a thin leader line and a label. Use when the user runs /breakdown or asks for an exploded view, a "what's inside" teardown or a labelled 3D breakdown of a device.
 ---
 
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../../skill/references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+
 # /breakdown
 
 ```

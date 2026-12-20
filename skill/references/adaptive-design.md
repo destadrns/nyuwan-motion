@@ -1,5 +1,53 @@
 # Desain animasi berdasarkan isi dialog
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
+## Podcast
+
+1. Baca transkrip utuh per klip dan batas topik tetangga. Dengarkan siapa bertanya, siapa menjawab, kapan ritmenya berubah. Periksa frame sebelum menentukan ruang untuk grafis. Tulis satu kalimat tentang hal yang baru dipahami penonton sesudah klip berakhir. Jika kalimat itu bisa berlaku untuk klip lain, tajamkan dulu.
+2. Tentukan bagian yang harus tetap terlihat atau terdengar. Tandai jeda, tawa, koreksi, ekspresi, dan respons dengan waktu relatif terhadap hasil edit. Jangan bocorkan jawaban atau menambahkan angka yang tidak disebut. Ikuti intonasi tanpa menggerakkan kamera untuk setiap kata.
+3. Rancang dua kemungkinan lalu pilih yang membantu cerita. Pertanyaan dengan jawaban pendek bisa mengandalkan jeda dan satu kata di antara dua pembicara. Cerita perjalanan bisa memakai garis rute kecil di ruang atas. Penjelasan mekanis bisa membutuhkan ilustrasi potongan melintang. Perbandingan waktu bisa menahan komposisi sambil mengganti angka. Untuk pengakuan pribadi, footage bersih boleh menjadi pilihan terbaik. Hindari kartu, hiasan generik, dan pola pembuka yang sama.
+4. Jalankan `python -X utf8 scripts/motion_review.py --check plan.json` atau berikan semua file rencana sekaligus. Nilai `proposals` sebagai hipotesis. Agen bertanggung jawab atas makna, ketepatan fakta dan desain. Mesin hanya mengenali sejumlah relasi dari dialog. Tambahkan atau buat sendiri visual lain bila lebih tepat. Tinjau ulang `compare` setelah menulis rencana. Jika dua komposisi bisa dipertukarkan, ubah cara informasi disampaikan atau momen yang dipilih. Jangan paksa efek ketika dialog perlu ruang.
+
+### Uji komposisi sebelum menyelesaikan klip
+
+Ambil satu frame asli per sudut kamera. Susun dua pendekatan di atas footage dengan subtitle dan watermark pada ukuran akhir. Bandingkan pada lebar 225 piksel. Tunjuk satu pusat perhatian dan satu detail yang menjelaskan dialog. Kalau mata justru tertuju ke lampu, mikrofon, logo atau baju, ubah framing, kontras lokal atau tempatkan bukti visual sebentar di layar penuh. Tolak gambar pengganti yang hanya menyebut ulang kata benda. Cek lagi saat tangan naik dan kepala berpindah.
+
+Untuk lokasi spesifik, verifikasi subjek, sumber, lisensi dan izin adaptasi. Simpan foto di dekat plan dan kredit lengkap beserta tautan serta perubahan dalam deskripsi. Untuk beat `location`, gunakan `label` sebagai nama utama dan `kicker` opsional sebagai baris kedua. Tambahkan misalnya `"photo":{"src":"lokasi.jpg","focus":[0.39,0.154],"credit":"Foto · nama fotografer / lisensi"}`. Ukur titik fokus x dan y relatif terhadap lebar dan tinggi foto dari kiri atas. Lihat hasil crop. Ganti sumber jika crop menghilangkan konteks atau terlihat pecah. Pada `flight` foto menjadi latar atas di belakang subjek, jadi cantumkan kredit penuh di deskripsi. Hanya gunakan bila penerbangan menjelaskan akses. Hindari menggambarkan lintasan sebagai data rute aktual.
+
+Untuk frasa sangat pendek, `"display":true` pada `headline` atau `echo` memakai Anton. Gunakan `"behind":true` untuk headline hanya jika mask bersih dan semua huruf masih dikenali. Lebar watermark gambar dapat dikecilkan dengan `watermark.width` (1–200 px). Biarkan DM Sans untuk percakapan. Pisahkan kata yang menjadi jawaban ke baris waktunya sendiri agar tidak tertulis dua kali.
+
+Periksa frame masuk, puncak, keluar dan dua frame sesudahnya. Tolak kilatan subtitle, tepi mask bergetar, blok warna yang terputus, dan gerak yang menutup reaksi. Untuk setiap klip simpan alasan pemilihan serta alternatif yang ditolak dalam `reason`. Bandingkan hasil aktual berdampingan sebelum menyetujui satu batch. Jangan menjadikan foto, judul besar atau ikon kendaraan sebagai paket wajib.
+
+Untuk memisahkan waktu lokasi dan kendaraan, gunakan beat `flight` dengan `photo`, `behind:true`, dan `takeoff` dalam detik absolut pada klip. Mulai latar pada ucapan yang menjelaskan akses. Atur kendaraan masuk sesuai ucapan yang menyebut alat transportasi. Sisakan waktu untuk membaca gerak. Jika latar menutupi ekspresi, kembali ke footage asli.
+
+### Rencana overlay
+
+Contoh satu properti klip untuk dialog “Yang berat? Biaya.” dengan kata biaya mulai 1,24 detik. Sesuaikan waktu dan isi, jangan jadikan ini urutan baku.
+
+```json
+{
+  "direction": {
+    "intent": "Penonton mengira medan, pembicara justru menjawab biaya.",
+    "tone": "Humor kering, jeda singkat",
+    "protect": "Biarkan respons lawan bicara setelah jawaban.",
+    "quiet": [[2.25, 4.0]],
+    "accent": "#FFCB48",
+    "beats": [
+      {"start": 1.24, "end": 2.25, "anchor": "biaya", "kind": "echo", "reason": "Tegaskan satu kata tepat saat dijawab."}
+    ]
+  }
+}
+```
+
+Gunakan `headline` untuk judul besar, `location` untuk penanda puncak, `route` untuk lintasan, `flight` khusus helikopter, `echo` untuk respons pendek, dan `ink` untuk garis di bawah satu kata subtitle. `anchor` harus ada di waktu ucapan. `label` dan `kicker` opsional. Jangan menutupi wajah atau judul lain. `quiet` melarang beat dan sisipan selama interval itu. Subtitle dan watermark tetap aktif. `direction` menentukan seluruh overlay. Tulis juga `scenes` untuk ilustrasi penuh di interval terpisah. Untuk footage bersih gunakan `scenes: []` tanpa direction.
+
+Untuk shot tunggal gunakan `"behind":true` pada grafis atas. Instal dependensi requirements.txt. Mesin mengambil bobot [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting) sekali, memeriksa SHA-256 dan melakukan inferensi lokal. Untuk menyiapkan komputer sebelum offline jalankan `python scripts/video_matte.py`. Jangan kirim footage ke luar. Pisahkan beat di tiap potongan kamera. Mesin mereset memori saat cut, mengukur ruang terkecil di atas kepala dan memeriksa perubahan mask pada area diam. Periksa juga tepian yang salah tetapi stabil secara manual.
+
+Kelompokkan lapisan berdasarkan kedalaman. Pertahankan wajah dan benda yang menutupi tubuh di depan. Untuk mikrofon statis yang hilang, ukur kontur pada crop akhir 1080×1920, simpan poligon piksel `keep` berupa larik pasangan [x,y] di beat, periksa seluruh durasi. Jangan pakai poligon tetap pada kamera bergerak. Sesuaikan warna bayangan, arah cahaya dan ketajaman aset terhadap footage. Jika latar studio menembus foto atau benda bergeser, pisahkan adegan atau pindah ke sisipan layar penuh. Gunakan jeda ucapan untuk menata urutan masuk latar, fokus, lalu konsekuensi. Pertahankan arah dan skala gerak saat berpindah lapisan. Pastikan grafis masih masuk akal bila suara dimatikan, lalu cek lagi dengan audio asli.
+
+Periksa `direction.json`, `motion-review.jpg`, dan `reviewPairs` di review.json. Putar bagian bergerak dengan suara. Tinjau transisi masuk dan keluar, keterbacaan dan perubahan konteks. Perbaiki benturan dan pengulangan sebelum menyerahkan. Warna kanal dan watermark dipilih terakhir.
+
 ## Cara menghindari gerak kaku
 
 Sebelum menggambar, tentukan pose awal, gaya pemicu, pose paling berbeda, kontak, dan keadaan akhir. Pilih fase yang masuk akal untuk material dan ucapan. Tandai detik kontak, lalu hitung mundur dari sana. Bandingkan siluet di tiga pose. Jika bisa ditumpuk persis hanya dengan menggeser posisi, cek lagi mekanismenya.
@@ -16,7 +64,7 @@ Sebelum menggambar, tentukan pose awal, gaya pemicu, pose paling berbeda, kontak
 2. Pilih bahasa visual per aksi. Ilustrasi editorial bisa memakai perubahan cahaya, potongan kertas, siluet, perspektif, gerak karakter, tipografi atau transisi bentuk. Untuk adegan penuh, susun latar, objek utama dan penanda kedalaman. Untuk overlay, ikuti ruang kosong footage. Beri ciri spesifik yang tetap terbaca di layar ponsel. Periksa fakta kecil seperti jenis ruangan, jam, nama, urutan, dan siapa yang mengucapkan ide. Hindari kartu, panel UI, label simulasi/ilustrasi, dekorasi acak, dan spoiler.
 3. Cari aset lokal atau eksternal dengan izin yang jelas jika membantu. Kalau bentuknya generik atau bagian yang harus bergerak menyatu, buat sendiri tanpa menunggu arahan. Gunakan grup berporos untuk mekanisme sederhana, atau buat renderer lokal per proyek untuk adegan penuh. Contoh fungsi frame mandiri ada di `scripts/illustrated_motion.py`. Buat gambar per frame dari geometri dan lapisan, pisahkan bidang kontak, bayangan dan bagian berengsel. Beri ancang-ancang, perpindahan bobot, kontak dan gerak susulan yang mereda. Periksa kaki menapak, sambungan, arah putaran, arah cahaya dan keterbacaan siluet. Kamera bergerak hanya untuk mengarahkan perhatian.
 4. Di `production_v2.py`, tanpa `scenes` dan `visuals`, mesin memakai words atau captions bertimestamp. Cek kecocokan hasil dengan dialog. `scenes` eksplisit menggantikan seluruh pilihan otomatis. Pertahankan momen lain saat mengedit. Untuk video animasi lokal gunakan `{"effect":"video","src":"adegan.mp4","playback":"complete","start":4,"end":7,"reason":"Jari menekan tuas dan roda terkunci"}` dengan 30 fps dan rasio 9:16. Buat panjang aslinya mendekati durasi dialog. Video dengan style memakai complete secara default. Gunakan trim untuk footage kecepatan asli. Jangan menjalankan kode dari aset unduhan.
-5. Jalankan `python scripts/motion_review.py plan.json` sebelum render. Sesudah render, lihat `motion-review.json` dan tujuh frame tiap baris `motion-review.jpg` di folder kerja klip. Di `review.json`, inspectHold dan inspectEnding menandai kemungkinan gerak minim atau akhir terlalu aktif. Ukuran ini hanya membandingkan area tengah. Tinjau juga sisipan tanpa peringatan. Periksa pada kecepatan normal bersama audio, termasuk masuk dan keluar. Pastikan tindakan terbaca tanpa teks, hasilnya sempat terlihat, dan BD atau watermark lain serta subtitle tidak terganggu. Jika gagal, perbaiki aset, timing atau komposisi dan render ulang bagian terkait. Jangan klaim menonton penuh dari lembar frame.
+5. Jalankan `python scripts/motion_review.py --check plan.json` sebelum render. Sesudah render, lihat `motion-review.json` dan tujuh frame tiap baris `motion-review.jpg` di folder kerja klip. Di `review.json`, inspectHold dan inspectEnding menandai kemungkinan gerak minim atau akhir terlalu aktif. Ukuran ini hanya membandingkan area tengah. Tinjau juga sisipan tanpa peringatan. Periksa pada kecepatan normal bersama audio, termasuk masuk dan keluar. Pastikan tindakan terbaca tanpa teks, hasilnya sempat terlihat, dan BD atau watermark lain serta subtitle tidak terganggu. Jika gagal, perbaiki aset, timing atau komposisi dan render ulang bagian terkait. Jangan klaim menonton penuh dari lembar frame.
 
 ## Sebelum memilih gambar
 
@@ -26,8 +74,8 @@ Baca seluruh transkrip tiap klip dan bandingkan seluruh batch. Identitas kanal t
 2. Jalankan pemeriksaan lokal sebelum merencanakan render. Bisa memakai satu plan batch atau beberapa plan terpisah dalam urutan tayang. Masukkan words atau captions bertimestamp. Jangan kirim dialog ke internet.
 
    ~~~powershell
-   python scripts/motion_review.py projects/contoh/plan.json
-   python scripts/motion_review.py projects/contoh/plan1.json projects/contoh/plan2.json
+   python scripts/motion_review.py --check projects/contoh/plan.json
+   python scripts/motion_review.py --check projects/contoh/plan1.json projects/contoh/plan2.json
    ~~~
 
    Periksa candidates, anchors, context, overlaps, repeated, faceOnly, sensitive dan hasDialogue. Pemicu dwibahasa hanya petunjuk. Rentang anchor bisa panjang, jangan ubah seluruh rentang jadi cutaway. Tinjau manual saat tidak ada kecocokan, termasuk narasi tanpa penanda urutan. Periksa penyangkalan, perumpamaan, siapa yang bicara, waktu, dan asumsi. Jangan menyimpulkan sebab dari dua hal berurutan. Jangan buat persen, peringkat, rute atau kutipan yang tidak disebutkan.

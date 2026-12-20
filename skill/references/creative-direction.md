@@ -1,5 +1,7 @@
 # Creative Direction
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Gunakan saat merencanakan satu klip maupun satu seri. Urutan kerja di sini mengatur keputusan editor, bukan urutan adegan di layar. Aturan ini berlaku untuk klip podcast dan mengungguli contoh lama yang memaksakan tiga sisipan, palet bergilir, atau kartu.
 
 ## Meja penyuntingan

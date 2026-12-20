@@ -1,4 +1,6 @@
-# Nyuwanlex V4 — Menggambar topik baru
+# Nyuwanlex — Menggambar topik baru
+
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
 Saat pengguna menyetujui klip, selesaikan seluruh siklus di bawah dalam tugas yang sama. Pengguna tidak perlu memilih aset, memberi prompt gambar, mengisi JSON, memasang LLM, atau mengetik lanjut lagi untuk menyelesaikan gambar. Tetap hormati pilihan momen, watermark dan larangan pengguna.
 

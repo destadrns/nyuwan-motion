@@ -8,6 +8,7 @@ Downloads standalone GPU/ONNX runtime assets into bin/ on first install so the G
   4. RIFE NCNN Vulkan 60fps optical-flow frame interpolator (Windows/Linux/macOS)
 """
 import argparse
+import hashlib
 import os
 import pathlib
 import platform
@@ -23,9 +24,30 @@ BIN_DIR = ROOT / "bin"
 UA = {"User-Agent": "Nyuwanlex-Setup/1.0"}
 
 YUNET_URL = (
-    "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/"
+    "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
     "face_detection_yunet_2023mar.onnx"
 )
+
+YUNET = BIN_DIR / "models" / "face_detection_yunet_2023mar.onnx"
+YUNET_HASH = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+
+
+def valid_model(path, digest):
+    return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
+
+
+def ensure_model(path, url, digest, online, command):
+    if valid_model(path, digest):
+        return
+    if not online:
+        raise FileNotFoundError(f"Missing or invalid {path.name}. Run online: {command}")
+    import pooch
+    pooch.retrieve(url, "sha256:" + digest, fname=path.name, path=path.parent)
+
+
+def ensure_yunet(online=True):
+    ensure_model(YUNET, YUNET_URL, YUNET_HASH, online, "python scripts/setup_bins.py --yunet-only")
+
 
 PLATFORM_ASSETS = {
     "Windows": {
@@ -110,7 +132,7 @@ def check_status() -> dict[str, bool]:
     esr_exe = "realesrgan-ncnn-vulkan.exe" if sys_name == "Windows" else "realesrgan-ncnn-vulkan"
     rife_exe = "rife-ncnn-vulkan.exe" if sys_name == "Windows" else "rife-ncnn-vulkan"
     return {
-        "yunet_onnx": (BIN_DIR / "models" / "face_detection_yunet_2023mar.onnx").exists(),
+        "yunet_onnx": valid_model(YUNET, YUNET_HASH),
         "deep_filter": (BIN_DIR / df_name).exists(),
         "realesrgan": any((BIN_DIR / "realesrgan").rglob(esr_exe)) if (BIN_DIR / "realesrgan").exists() else False,
         "rife": any((BIN_DIR / "rife").rglob(rife_exe)) if (BIN_DIR / "rife").exists() else False,
@@ -133,7 +155,7 @@ def main() -> None:
         sys.exit(0 if all(status.values()) else 1)
 
     if not status["yunet_onnx"]:
-        download_file(YUNET_URL, BIN_DIR / "models" / "face_detection_yunet_2023mar.onnx")
+        ensure_yunet()
     else:
         print("[SKIP] yunet_onnx already present")
     if args.yunet_only:

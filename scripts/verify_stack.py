@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORE_MODULES = [
     "torch", "ctranslate2", "faster_whisper", "whisper", "stable_whisper",
     "cv2", "norfair", "pysubs2", "av", "rembg", "onnxruntime", "yt_dlp", "soundfile",
+    "pooch", "moderngl", "scipy", "PIL",
 ]
 OPT_MODULES = ["pyannote.audio", "demucs", "supervision"]
 

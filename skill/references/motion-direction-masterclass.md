@@ -1,5 +1,7 @@
 # Motion Direction & Eye-Pleasing 9:16 Layout Masterclass
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Synthesized from School of Motion (*Design Bootcamp*, *Designing for Motion*), Ben Marriott, Ordinary Folk, Vox, Johnny Harris, Disney's 12 Principles of Animation, and vertical 9:16 retention standards. Apply on EVERY clip before writing `project.json`.
 
 ---

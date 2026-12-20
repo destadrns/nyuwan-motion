@@ -314,7 +314,10 @@ def watermark(spec, base):
     if spec.get("src"):
         with Image.open(base / spec["src"]) as logo:
             img = logo.convert("RGBA")
-            img.thumbnail((200, 100), Image.Resampling.LANCZOS)
+            width = spec.get("width", 200)
+            if type(width) is not int or not 1 <= width <= 200:
+                raise ValueError("Watermark width must be 1..200 pixels")
+            img.thumbnail((width, 100), Image.Resampling.LANCZOS)
     else:
         img = Image.new("RGBA", (500, 82))
         d = ImageDraw.Draw(img)

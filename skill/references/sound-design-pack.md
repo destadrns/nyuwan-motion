@@ -1,5 +1,7 @@
 # Nyuwanlex: Adaptive Sound Design & CC0 BGM Pack (48 SFX + 12 Mood Beds + 1,111+ CC0 BGM + Foley)
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Sound motion dan musik latar **WAJIB cocok dengan dunia visual & topik video** — jangan memakai `whoosh`/`pop`/`slam` atau BGM generik yang sama untuk semua video!
 
 Jalankan sekali per mesin:

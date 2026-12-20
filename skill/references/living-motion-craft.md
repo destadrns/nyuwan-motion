@@ -1,5 +1,7 @@
 # Nyuwanlex: Living Motion Craft, Anti-Slop Matrix & Open Asset Index
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 ## Uji tiga fase sebelum render final
 
 **Cek data sebelum memilih adegan.** Untuk `anim-exploded-breakdown` dan `anim-kurzgesagt`, isi 1–4 entri `items` dengan `label` singkat. Untuk `timeline-journey`, isi urutan kejadian. Jangan gunakan angka, klaim kesehatan atau kutipan bawaan sebagai fakta. Pada `anim-lactic-flush`, isi tiga langkah lewat `items[].label` dan `detail`. Persentase bawaan hanya simulasi. Periksa teks yang tetap tertanam di ilustrasi.

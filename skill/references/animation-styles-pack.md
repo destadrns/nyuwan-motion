@@ -1,5 +1,7 @@
 # Nyuwanlex: Animation Styles Pack (10 Gaya 2D/3D Warna-Warni)
 
+Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
+
 Diadaptasi & terintegrasi utuh dari `artemnovitckii/claude-animation-skills` (**MIT License** — lihat `animations/LICENSE`).
 Semua aset, template HTML (GSAP / Three.js), font OFL (`Inter`, `Inter Tight`, `JetBrains Mono`, `Pixelify Sans`, `Poppins`, `Lora`), dan dua engine explainer penuh berada di `<NYUWANLEX_ROOT>/animations/`.
 
