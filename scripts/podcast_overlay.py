@@ -7,6 +7,7 @@ import cv2 as cv
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from v2_captions import layout, norm, subtitle_font
+from scene_studio import follow
 
 ROOT = Path(__file__).resolve().parents[1]
 WHITE = "#fff9e9"
@@ -103,6 +104,14 @@ def underline(text, anchor):
             x += font.getlength(w+" ")
 
 
+DEFAULT_ARC = tuple((142+7.45*j,422-132*j/100-48*sin(j*pi/100)) for j in range(101))
+
+
+@lru_cache(32)
+def route_marks(points):
+    return [follow(points,j/100)[:2] for j in range(101)]
+
+
 def paint(frame, beat, now, accent, split=False, caption="", matte=None):
     kind = beat["kind"]
     text = beat.get("label",beat["anchor"])
@@ -140,15 +149,16 @@ def paint(frame, beat, now, accent, split=False, caption="", matte=None):
     else:
         q=min(1,max(0,sec/(beat["end"]-beat["start"])))
         q=q*q*(3-2*q)
-        path=[(142+7.45*j,357-132*j/100-48*sin(j*pi/100)) for j in range(101)]
+        points = tuple(map(tuple,beat["trajectory"])) if "trajectory" in beat else DEFAULT_ARC
+        path = route_marks(points)
         for j in range(0,round(100*q),4):
             d.line(path[j:min(j+3,round(q*100)+1)],fill=WHITE,width=5)
-        x,y=path[round(q*100)]
+        x,y,pitch=follow(points,q)
         if kind=="flight":
-            aircraft(d,x,y,sec,accent,-.17*cos(q*pi))
+            aircraft(d,x,y,sec,accent,pitch)
         else:
             d.ellipse((x-12,y-12,x+12,y+12),fill=accent)
-            word(layer,text,190,90,620,accent,u)
+            word(layer,text,180,90,620,accent,1)
     roi=frame[top:top+h]
     pixels=np.asarray(layer)
     cover=pixels[:,:,3].astype("f")/255

@@ -15,6 +15,29 @@ def smooth(t):
     return t * t * (3 - 2 * t)
 
 
+@lru_cache(64)
+def _arc(points):
+    xy = np.asarray(points, dtype=float)
+    if xy.ndim != 2 or xy.shape[1] != 2 or len(xy) < 2 or not np.isfinite(xy).all():
+        raise ValueError("Use at least two finite XY points")
+    lengths = np.linalg.norm(np.diff(xy, axis=0), axis=1)
+    keep = np.r_[True, lengths > 0]
+    if not lengths.sum():
+        raise ValueError("A path must cover some distance")
+    return xy[keep], np.r_[0, np.cumsum(lengths)][keep] / lengths.sum()
+
+
+def follow(points, progress):
+    """Return x, y and tangent radians by travelled distance, independent of frame history."""
+    xy, distance = _arc(tuple(map(tuple, points)))
+    t = min(1, max(0, progress))
+    before, center, after = np.array(
+        [np.interp([t - 0.018, t, t + 0.018], distance, axis) for axis in xy.T]
+    ).T
+    dx, dy = after - before
+    return float(center[0]), float(center[1]), float(np.arctan2(dy, dx))
+
+
 @lru_cache(128)
 def font(size, family="sans"):
     path = {

@@ -118,6 +118,27 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def preserved_scenes(clip):
+    """Compare requested scene decisions independently of titles and captions."""
+    if "preserveScenes" not in clip:
+        return []
+    expected = clip["preserveScenes"]
+    scenes = clip.get("scenes")
+    if not isinstance(expected, list) or any(
+        not isinstance(item, dict) or not item.get("effect")
+        or not (item.get("src") or item.get("style")) for item in expected
+    ):
+        raise ValueError("preserveScenes needs an effect and src or style for each scene")
+    if not isinstance(scenes, list) or len(scenes) != len(expected):
+        return ["Restore the selected scene count and order before changing the typography."]
+    problems = []
+    for i, (scene, reference) in enumerate(zip(scenes, expected), 1):
+        changed = [key for key in reference if scene.get(key) != reference[key]]
+        if changed:
+            problems.append(f"Restore scene {i} from the selected revision ({', '.join(changed)}).")
+    return problems
+
+
 def review(plan, used=None, history=None):
     used = set() if used is None else used
     history = [] if history is None else history
@@ -148,7 +169,8 @@ def review(plan, used=None, history=None):
         similar = [dict(clip=name, reasons=issues) for name, prior in history
                    if (issues := repetition(prior, structure))]
         history.append((clip["name"],structure))
-        clips.append(dict(name=clip["name"], styles=styles, blockers=blockers(brief,structure,similar),
+        clips.append(dict(name=clip["name"], styles=styles,
+                          blockers=preserved_scenes(clip)+blockers(brief,structure,similar),
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
                           proposals=propose(rows,used), compare=similar,

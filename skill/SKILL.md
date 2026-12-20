@@ -8,9 +8,11 @@ description: >-
   siap upload. Gunakan untuk potong podcast/YouTube, Faceless Explainer, atau Code Lyric.
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](./references/podcast-workflow.md). Tinjau semua plan bersamaan, termasuk saat render dilakukan terpisah. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
+**Podcast Nyuwanlex.** Sebelum memilih momen atau efek, ikuti [keputusan editorial per klip](./references/podcast-workflow.md). Uji makna terhadap dialog dan reaksi. Tinjau seluruh batch. Sebelum menyerahkan hasil, lakukan [pemeriksaan akhir mandiri](./references/clip-review.md#sebelum-menyerahkan-hasil) pada setiap klip.
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 30 fps
+
+Sebelum menyusun gerak podcast, explainer atau lirik, gunakan [panduan animasi berdasarkan adegan](references/animation-sources.md). Pilih teknik sesuai perubahan dalam cerita. Periksa hasil dengan teks dan watermark aktif sebelum mengirim.
 
 **Pembuatan animasi orisinal.** Baca [panduan produksi adegan](./references/stage.md) sebelum membuat insert. Untuk cerita benda, mekanisme, ruang atau metafora fisik, mulai dengan panggung 3D lokal dan tulis adegan khusus sesuai dialog. Utamakan kontak fisik, detail bahan, cahaya dan perubahan keadaan. Periksa suara, transisi dan gerak sekunder dalam video final. Jika hasilnya masih berupa ikon datar di atas latar statis, perbaiki sendiri sebelum menyerahkan.
 
@@ -53,11 +55,11 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     2. **Zero-Lag Frame-0 Speaker Lock:** Melakukan lookahead `0.85s` di awal setiap shot agar sejak frame 0 langsung mengunci pembicara yang sebenarnya (bukan menebak berdasarkan luas kotak).
     3. **Lip-Motion ASD + Audio RMS + Side-Profile Fallback (`0.36`):** Mengukur gerak bibir/rahang landmark mulut YuNet resolusi penuh + gating audio RMS + histeresis anti-jitter (`hold >= 0.95s`, `sustain >= 0.30s`) + interpolasi gap dua arah dalam shot yang sama.
   - Gunakan `--dry-run` untuk inspeksi `purgedStaticObjects`, `minCenterX..maxCenterX`, dan `speakerSwitches` tanpa render.
-- **Optical Centering & Anti-Void Composition (WAJIB untuk Semua Scene Animasi):**
+- **Komposisi mengikuti footage dan fokus cerita.**
   - **Uji kecocokan gerak:** tulis aksi utama dalam satu kalimat. Cocokkan efek dengan material dan makna. Untuk hati retak gunakan denyut, belahan yang menjauh, lalu diam. Simpan tuangan dan uap untuk minuman. Ikuti uji tiga fase di [Living Motion Craft](./references/living-motion-craft.md).
   - **Uji regresi overlay:** periksa input `items`, keterbacaan di palet terang dan gelap, serta waktu lokal B-roll dan PiP. Uji dengan latar diam agar gerak video utama tidak menyamarkan overlay yang membeku. Bandingkan tiga frame dan putar sampel setelah revisi.
-  - **JANGAN menumpuk animasi di bagian atas lalu menyisakan ruang kosong luas di bawah!** Seluruh cutaway (`LivingKineticEngines.tsx`, `NarrativeStoryFlow.tsx`, `AdaptiveWorlds.tsx`) wajib **optically centered** di tengah Golden Safe Viewport (`top: 220..bottom: 470`, `justifyContent: 'center'`) sehingga nyaman di mata penonton walau kontennya cuma 2 poin.
-  - **Isi Kedalaman Visual Sesuai Cerita (BUKAN Asal Penuh):** Selalu lengkapi cutaway yang ringkas dengan **foto atmosfer kontekstual yang 100% sesuai topik (`beat.bgSrc` via `fetch_assets.py photo`)** yang di-blend halus di belakang stage (`opacity 14–22%` + blur), plus aset Lottie/Iconify relevan dan elemen progresif sesuai alur — dilarang keras menempel aset acak hanya supaya tampak ramai.
+  - Tempatkan pusat perhatian di area aman pada frame aktual. Komposisi asimetris boleh mengikuti tatapan atau arah gerak. Sisakan ruang untuk subtitle, watermark dan reaksi. Bedakan ruang negatif yang disengaja dari objek yang terlalu kecil.
+  - Foto latar, blur, Lottie, ikon, judul dan tekstur bersifat opsional. Lepas unsur yang tidak menambah makna atau mengalihkan perhatian.
 - **Watermark Transparan Lintas Platform (`WatermarkOverlay.tsx`):**
   - **Referensi Posisi Optimal (YouTube Shorts + TikTok + Facebook Reels Universal Safe Zone `1080×1920`):**
     - **`top-left` (Default Terbaik):** `x: 64, y: 255` — tepat di bawah header/tab aplikasi, bebas dari rail tombol kanan (`150–205px`), bebas dari teks/caption bawah (`510–672px`), dan tidak menutupi wajah.
@@ -118,7 +120,7 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
     - **Default Podcast / TalkingHead / Edukasi: `30 fps`** (`"fps": 30` di `project.json`) — pada batas bitrate TikTok & FB Reels, `30 fps` memberi **2× data per frame** dibanding `60 fps` sehingga wajah, rambut, dan teks tetap tajam tanpa pecah/macro-blocking (plus render 2× lebih cepat).
     - **Gaming / Sports / Fast Action ONLY: `60 fps`** — hanya bila footage sumber asli 60fps & gerakan cepat, gunakan `CRF 15` (`15–20 Mbps`).
   - **Master Encoding (`remotion.config.ts`):** H.264 High (`yuv420p`, `--color-space=bt709`), **`CRF 16`** (`10–15 Mbps` @ 30fps), `jpegQuality: 95`, `x264Preset: medium`, audio AAC **`320k`** 48kHz (`-14 LUFS`).
-- **Durasi mengikuti aksi.** Gunakan waktu sesingkat yang dibutuhkan agar gerak dan makna terbaca, maksimal 4,5 detik per cutaway. Jaga wajah tampil minimal 70% dari klip lengkap. Jangan memanjangkan sisipan pendek agar memenuhi kuota.
+- **Durasi mengikuti aksi dan batas mesin.** Jaga wajah dan respons tetap dominan. Untuk overlay Remotion yang diaudit verify_sync.py, pertahankan batas 4,5 detik dan rasio wajah minimal 70%. Efek editorial Python menerima 1–4,5 detik. Untuk video khusus, sesuaikan dengan aksi lengkap dan dialog. Jangan memotong akibat atau mengulur waktu demi angka.
 - **Suara.** Pertahankan dialog dan ruang hening. BGM opsional. Pilih foley hanya untuk aksi yang terdengar. Gunakan [pustaka suara](./references/sound-design-pack.md) sesuai kebutuhan.
 - **ANTI-SLOP MULTI-CLIP & MAX 5 CLIPS PER BATCH (WAJIB saat diminta `>= 2 clip`):**
   - **MAX 5 KLIP PER WAVE (ANTI-PABRIK):** Dilarang memproduksi `> 5` klip sekaligus dalam satu skrip template massal karena pasti merusak kreativitas dan membuat pola animasi seragam. Jika user minta `> 5`, bagi menjadi gelombang maks 3–5 klip yang digarap serius satu per satu.
@@ -138,11 +140,11 @@ Output: video vertikal `1080×1920`, `30/60fps`, audio `-14 LUFS` stereo (DeepFi
   - Untuk renderer Python khusus, gunakan put_subtitle dari scripts/v2_captions.py bersama waktu kata hasil edit. Jangan tempel caption statis untuk dialog. Pertahankan waktu kata asli bila tersedia dan koreksi waktu interpolasi saat tidak cocok dengan audio.
   - Judul dan tipografi cutaway tetap mengikuti arahan visual masing-masing.
 - **Pilih sumber visual sesuai fungsi dan kunci animasi ke ucapan.**
-  - **NO STATIC-IMAGE WOBBLE SLOP:** DILARANG KERAS hanya menempel gambar PNG/JPG hasil generate di atas wallpaper statis lalu cuma dikasih animasi goyang-goyang naik-turun (`sin()` bobbing)! Itu bukan motion graphics. Setiap cutaway WAJIB punya **gerakan internal yang hidup & interaktif**: animasi vektor Lottie asli (`@remotion/lottie` dari `fetch_assets.py noto` / `useanim`), animasi jalur/morphing `@remotion/paths` (`NarrativeStoryFlow.tsx`), mekanisme UI bergerak nyata, animasi vektor/kode fluid (`PutbalMotionWorlds.tsx`, `SportMotionWorlds.tsx`, `MinimalMotionWorlds.tsx`), animasi 2D/3D (`animations/styles/` dengan `template.html` dikustomisasi), atau video B-roll bergerak (`fetch_assets.py video`).
+  - **Gerak harus punya alasan.** Untuk animasi, perlihatkan perubahan yang bermakna. Foto arsip atau bukti boleh diam agar bisa dibaca. Jangan menggerakkan gambar bolak-balik untuk menyamarkan kurangnya aksi.
   - **Jika aset tidak cocok, lanjutkan sendiri.** Ikuti [urutan pencarian dan pembuatan](./references/creative-direction.md#pilihan-sumber). Untuk aksi khusus, buat animasi orisinal dengan kode. Untuk ilustrasi umum, cari aset berlisensi lalu buat sendiri bila perlu. Untuk bukti faktual, gunakan sumber terverifikasi atau kembali ke wajah. Jangan memakai hasil pertama secara otomatis. Baca [Natural Motion](./references/natural-motion.md) dan contoh Carry sebelum menggambar.
-  - **DILARANG TEMPLATE ABSTRAK POLOS / GEOMETRI KAKU:** Dilarang menempelkan batang garis kosong (`minimalistic-graphics` default), pohon garis polos (`dan-koe` default), atau siluet kaku generik ke podcast cerita manusia.
-  - **WAJIB TIMING TERKUNCI KE KATA (`WORD-LOCKED SYNC`):** DILARANG menebak-nebak detik mulai/selesai animasi! Setiap `overlay.startSec` WAJIB dikunci tepat pada `word.startSec - 0.08` dari **kata pemicu sebenarnya** di `words.json` (contoh: animasi searching baru mulai tepat saat pembicara mengucapkan kata *"searching"*, bukan 5 detik sebelumnya; quote baru masuk tepat saat kalimat quote mulai diucapkan!).
-  - **GERBANG WAJIB `scripts/verify_sync.py` (Single + Multi-Clip `--batch`):** Sebelum render final, WAJIB jalankan:
+  - **Uji metafora.** Tolak bentuk generik yang hanya mengganti label. Metafora abstrak sah bila hubungan antarelemen menjelaskan maksud ucapan dan tidak menyiratkan data yang tidak ada.
+  - **Sinkronkan dengan dialog.** Tentukan kata atau gestur pemicu dari sumber. Untuk overlay Remotion berbasis words.json gunakan overlay.startSec = triggerWord.startSec - 0.08 tanpa waktu negatif. Untuk jalur lain ikuti kontrak renderer. Tahan jawaban visual sampai pembicara mengungkapkannya.
+  - **Pemeriksaan overlay Remotion.** Untuk project.json yang memakai overlay, jalankan pemeriksaan berikut sebelum render final. Untuk plan Python ikuti pemeriksaan batch di panduan podcast.
     - Single clip: `python scripts/verify_sync.py projects/<slug>/project.json` (audit word-lock `BEFORE / DURING / AFTER`, filler hook 0.0s, calm subtitle, rasio wajah >= 70%).
     - Batch: python scripts/verify_sync.py --batch projects/c1/project.json projects/c2/project.json. Tambahkan --history di akhir diikuti path proyek terdahulu. Perbaiki pengulangan berdasarkan isi. Gunakan --varied-brand hanya untuk identitas berbeda yang diminta pengguna.
   - Pilih transisi karena hubungan antaradegan. Potongan langsung sah. Jangan menggilir efek untuk memenuhi daftar.
@@ -287,12 +289,12 @@ Jika `node_modules` atau `bin/` belum ada, jalankan `npm install` dan `python sc
 npx remotion bundle src/index.ts --out-dir=build-check
 npx remotion still build-check <CompositionId> output/checks/<slug>_f1.png --props=projects/<slug>/project.json --frame=<F1>
 ```
-Render 4–6 still per clip (opening + caption, transisi hard-cut kamera, hero cutaway, floating callout/strike, finale).
-- Inspeksi setiap still via `read_file`:
-  - Wajah tetap center tepat sesudah cut kamera?
+Pilih still dari momen yang benar-benar muncul. Sertakan pembuka, perpindahan kamera, perubahan terpenting dan penutup. Jangan membuat elemen tambahan untuk memenuhi daftar.
+- Buka frame komposit aktual dengan penampil gambar dan periksa langsung.
+  - Apakah wajah yang tepat, arah pandang dan gestur penting tetap terbaca sesudah pergantian shot?
   - Nol teks/callout menabrak wajah?
   - Subtitle **100% borderless (nol card/kotak gelap)**, font tajam & kontras di atas footage?
-  - **Anti-Slop Audit Cutaway:** Apakah setiap cutaway terlihat **kaya, berdetail, dan langsung menggambarkan objek nyata ucapan pembicara**? Jika terlihat kosong, abstrak (garis/titik polos), atau terlalu generik → **WAJIB TOLAK & GANTI asetnya sebelum render!**
+  - Apakah sisipan memperjelas ucapan tanpa mengubah kepastian, urutan, nada atau kesimpulan? Jika bisa ditukar ke topik lain hanya dengan mengganti teks, rancang ulang atau kembali ke footage.
   - Coretan `strikeText` tepat memotong tengah kata target?
   - Semua elemen utama aman di dalam `x: 88..920`, `y: 250..1390`?
 - Perbaiki jika ada cacat sebelum lanjut render panjang.

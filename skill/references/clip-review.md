@@ -2,6 +2,16 @@
 
 Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
+## Sebelum menyerahkan hasil
+
+Lakukan pemeriksaan ini sendiri untuk setiap klip, termasuk jika pengguna meminta langsung jadi. Saat tugas hanya pengembangan skill atau pengguna melarang render, jangan membuat video untuk menjalankan pemeriksaan ini.
+
+1. **Periksa cerita lebih dulu.** Bandingkan potongan dengan percakapan di kedua sisinya. Tonton sebagai orang yang belum melihat sumber. Pastikan rujukan orang dan peristiwa jelas, bantahan atau syarat terdengar, jawaban selesai dan respons penutup tidak terpotong. Dengarkan sambungan kata dan ujung audio. Jika gagal, ubah batas lebih dulu lalu selaraskan ulang waktu.
+2. **Periksa adegan paling berisiko sebelum memproses seluruh batch.** Pilih berdasarkan kesulitan nyata seperti rambut, gerakan tangan, pergantian sudut, angka cepat atau informasi yang dapat disalahartikan. Bandingkan footage asli dengan versi berlapis di sekitar pemicu. Saat grafis mencuri perhatian dari jawaban, sederhanakan, pindahkan atau lepas.
+3. **Periksa MP4 yang akan dikirim.** Putar utuh dengan audio pada kecepatan normal. Periksa juga ukuran ponsel dan frame sebelum, saat, sesudah peralihan. Cek pembicara aktif, kamera, mask, ejaan dan waktu subtitle, watermark, keseimbangan suara, serta keterbacaan pada latar terang dan gelap. Lihat berdampingan dengan klip lain dan acuan yang disukai. Pastikan judul dan deskripsi tidak melebihkan isi.
+4. **Selesaikan masalah tanpa menunggu komentar pengguna.** Untuk setiap temuan, catat waktu, dampak, tindakan dan hasil pemeriksaan ulang dalam catatan proyek. Perbaiki penyebab terkecil. Pertahankan bagian yang sudah baik. Setelah memperbaiki, periksa kembali sambungan di kedua sisi dan file akhir. Jika temuan menyangkut kebiasaan satu batch, cek semua klip yang terpengaruh.
+5. **Tentukan status dengan bukti.** Jangan menyebut siap unggah selama ada salah makna, topik menggantung, elemen bertabrakan, aset generik yang tidak menjelaskan cerita, atau gangguan teknis yang diketahui. Jika ada pemeriksaan yang benar-benar tak bisa dilakukan, laporkan batasnya dan sebut bagian yang masih belum terverifikasi. Jangan mengklaim sudah menonton penuh hanya dari thumbnail, transkrip atau laporan tes. Jangan meminta pengguna menjalankan pemeriksaan rutin.
+
 ## Sebelum mengedit
 
 Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir dan alasan kembali ke wajah. Buka kelima rencana berdampingan bila diminta lima klip. Coba tukar aset antarklip. Jika adegan tetap masuk akal setelah objek diganti, desain terlalu umum. Ubah komposisi, sudut pandang, aksi atau tempo. Pertahankan identitas kanal melalui tipografi, warna aksen dan watermark.

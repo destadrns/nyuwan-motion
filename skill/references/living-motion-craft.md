@@ -22,11 +22,11 @@ Pertahankan identitas channel. Tentukan gerak berdasarkan isi kalimat dan reaksi
 
 ## 1. Hukum Koreografi Halus (Smooth Motion Physics)
 
-1. **NOL Static-Image Wobbling:** Dilarang keras menempel foto/PNG hasil generate di atas latar statis lalu sekadar digoyang `sin()` naik-turun. Setiap cutaway wajib punya **gerakan internal nyata**: animasi vektor Lottie 60fps (`@remotion/lottie`), teks ketik huruf-per-huruf, toggle/switch berubah status, bar balapan angka, kabel Bezier menyala, atau video B-roll gerak asli (`fetch_assets.py video`).
-2. **Anticipation & Staggered Follow-Through (`3–6f`):** Elemen sekunder tidak boleh muncul bersamaan dengan judul. Gunakan stagger `4–7 frame` (`spring({ damping: 13..15, stiffness: 180..220, mass: 0.65..0.75 })`) agar mata penonton mengalir alami dari *tag* → *judul* → *aksi mekanik/Lottie* → *verdict/payoff*.
-3. **Multi-Property Entrances & Fast Exits:** Gabungkan minimal 2 properti saat masuk (`translateY` + `scale` + `opacity`) dan keluar cepat bersih (`~10f` via `SceneTransition` `whip-slide`, `color-sweep`, `iris-portal`, atau `shutter-split`).
-4. **Optical Centering & Anti-Void 5-Layer Stage:** Setiap cutaway wajib **optically centered** di dalam Golden Safe Viewport (`top: 220..bottom: 470`, `justifyContent: 'center'`) agar konten sedikit sekalipun tetap nyaman dilihat di tengah layar (nol jurang kosong di bawah!). Jika foto mendukung konteks, lengkapi latar dengan `beat.bgSrc` foto kontekstual topik (`fetch_assets.py photo`) yang di-blend halus (`opacity 14–22%` + blur) di belakang `AnimatedKineticBg` — kaya visual sesuai cerita, bukan tempel aset acak.
-5. **Word-Locked Timing (`scripts/verify_sync.py`):**
+1. Untuk aksi fisik, tunjukkan pemicu dan respons benda. Biarkan bukti diam saat perlu dibaca. Jangan mengganti aksi dengan goyangan seluruh gambar.
+2. Gunakan jeda antarelemen jika urutannya penting. Gerakan serentak bisa menyatakan hubungan setara atau sinkron. Pilih tempo dari ucapan dan sifat benda. Hindari urutan tag, judul, ikon dan kesimpulan yang berulang.
+3. Tentukan apa yang harus diikuti mata saat masuk dan keluar. Pertahankan posisi objek yang sama ketika adegan berlanjut. Untuk kembali ke ekspresi, potongan langsung sering cukup.
+4. Bangun komposisi dari ruang kosong dan arah pandang. Hindari latar buram, lapisan ekstra, judul dan efek pegas otomatis. Setiap lapisan harus membantu pembacaan atau kedalaman.
+5. **Untuk overlay Remotion berbasis project.json saja**
    - Kunci `overlay.startSec = triggerWord.startSec - 0.08` persis pada kata pemicu di `words.json`.
    - WAJIB jalankan `python scripts/verify_sync.py projects/<slug>/project.json` sebelum render final dan audit kolom `BEFORE / DURING / AFTER`.
    - Durasi cutaway full-screen ideal **`2.5–4.5 detik`** agar wajah & ekspresi pembicara tetap mendominasi `70–80%` durasi klip.

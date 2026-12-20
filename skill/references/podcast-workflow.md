@@ -2,7 +2,45 @@
 
 Berlaku saat mengolah rekaman percakapan, termasuk saat agen masuk dari salah satu skill khusus. Arahan eksplisit pengguna tentang format, gaya, suara dan watermark tetap diutamakan. Gunakan [panduan utama](../SKILL.md) untuk intake, persetujuan dan keluaran. Terapkan [penyutradaraan](creative-review.md), [desain adaptif](adaptive-design.md), [panggung](stage.md) dan [produksi](production-v2.md) dari checkout yang sama.
 
+Sebelum mengirim klip, ikuti [pemeriksaan akhir mandiri](clip-review.md#sebelum-menyerahkan-hasil) untuk setiap file.
+
+## Keputusan editorial sebelum memilih mesin
+
+Terapkan pada setiap klip baru, juga saat pengguna hanya memberi tautan atau meminta mode otomatis. Ikuti arahan pengguna dan batas teknis renderer. Jika contoh gaya menentukan tampilan yang bertentangan dengan makna dialog, utamakan konteks. Jangan meminta pengguna memilih mesin, menyusun storyboard atau menemukan cacat produksi.
+
+**Baca sumber.** Petakan topik dari keseluruhan sumber yang tersedia. Untuk setiap kandidat, dengarkan pertukaran sebelum dan sesudahnya dan lihat gestur, arah pandang, jeda serta respons. Perluas jendela sampai jelas siapa yang dirujuk, apa yang sedang dijawab dan apakah ada koreksi setelahnya. Jangan menyimpulkan dari kata kunci, judul video atau transkrip otomatis saja. Jika sumber terbatas, nyatakan batas yang memengaruhi penilaian.
+
+**Rumuskan inti.** Catat di catatan proyek yang sama untuk setiap klip, dengan waktu atau kutipan pendek sebagai bukti. Apa yang awalnya dipahami penonton? Apa yang mengubah pemahaman itu? Apa yang akhirnya dikatakan pembicara? Bagian mana yang harus tetap memperlihatkan wajah atau didengar utuh? Untuk cerita tanpa perubahan, catat alasan momen itu layak ditonton. Jangan merekayasa kejutan. Periksa nama, negasi, waktu, angka, pembicara dan atribusi dari audio. Tunda pemilihan visual jika salah satunya mengubah makna dan belum jelas.
+
+**Uji keputusan dengan contoh berlawanan.** Baca kalimat lengkap. Tentukan apakah ucapan itu fakta, kutipan pihak lain, penyangkalan, kemungkinan, candaan, atau perasaan. Contoh berikut untuk menguji penalaran, bukan resep desain.
+
+| Ucapan dalam konteks | Yang harus dipahami | Kesalahan yang harus dicegah |
+|---|---|---|
+| “Kalau nggak dapat tim di sini, mungkin ke Malaysia” | Malaysia salah satu opsi. Perlihatkan alternatif saat disebut bila geografi membantu. | Menggambar perjalanan atau transfer yang sudah terjadi. |
+| “Dikira udah tanda tangan, padahal harga aja belum deal” | Kabar mendahului kesepakatan. Biarkan garis tanda tangan kosong saat rumor menyebar. | Menampilkan kontrak sah atau angka rekaan. |
+| “Dia balik, tapi saya takut dia pergi lagi” | Rasa takut mengubah makna kepulangan. Beri ruang untuk jeda dan ekspresi. | Memasang selebrasi begitu kata “balik” terdengar. |
+| “Dua orang ini cocok” | Bila keselarasan yang dibahas, dua gerakan yang awalnya berbeda dapat menyatu. | Menolak metafora hanya karena abstrak, atau membuat grafik yang menyerupai statistik tanpa data. |
+| “Dua orang ini cocok?” lalu lawan bicara membantah | Tunggu jawaban sebelum memberi kesan setuju. | Memakai koreografi yang sama dengan pernyataan afirmatif. |
+
+**Putuskan fungsi setiap sisipan.** Tulis satu kalimat tentang apa yang akan lebih mudah dipahami atau dirasakan penonton, pemicu tepatnya, perubahan di layar dan titik kembali ke pembicara. Bandingkan dengan mempertahankan footage. Jika wajah sudah paling kuat, pertahankan wajah. Jika informasi sulit dipahami tanpa ilustrasi, upayakan desain khusus meski belum ada di katalog. Jangan memilih wajah hanya karena pembuatan aset sulit.
+
+**Tolak desain generik sebelum produksi.** Tutup judul dan logo. Apakah aksi, hubungan, perubahan atau emosi masih bisa dijelaskan? Untuk tipografi yang memang menyampaikan makna, uji hierarki dan waktu penekanan terhadap ujaran. Bayangkan memindahkan desain ke klip lain dan mengganti nama. Jika semuanya tetap cocok, rancang ulang mekanismenya. Jika menghapus grafis memperjelas adegan, hapus. Pertahankan elemen identitas kanal. Jangan mengacak gaya, memaksa semua klip terlihat bertolak belakang, atau memindahkan efek ke detik lain sekadar mengecoh pemeriksaan.
+
+## Revisi dari versi yang dipilih
+
+Mulai dari hasil yang dirujuk pengguna, termasuk bila versinya lebih lama. Pisahkan keputusan tentang adegan, judul, transisi, kamera, subtitle dan suara. Catat bagian yang dipertahankan, bagian yang dikritik dan pengecualian per klip. Revisi hanya bagian yang diminta atau yang terbukti mengganggu bagian itu. Jika pemeriksa menemukan judul berulang, ubah judulnya dan pertahankan koreografi yang sudah disukai. Jangan menghapus teknik lama saat menambah alternatif.
+
+Saat pilihan sisipan sudah jelas, salin bidang yang disetujui dari scenes versi acuan ke preserveScenes di setiap clip sebelum mengedit. Gunakan daftar berurutan, misalnya `"preserveScenes":[{"effect":"video","src":"rumor.mp4","style":"rumor","join":"blur"}]`. Daftar kosong menjaga klip tetap tanpa sisipan. Sertakan start dan end jika waktunya juga dikunci. Simpan aset versi lama tanpa menimpanya. Perbarui acuan hanya jika pengguna mengubah pilihannya. Pemeriksaan membandingkan bidang di plan, jadi tetap bandingkan gambar pada waktu yang sama, terutama jika berkas diganti dengan nama sama.
+
+### Acuan kreatif RRQ untuk proyek BD
+
+Gunakan revisi empetalk-rrq-bd-revisi sebagai titik awal bentuk animasi. Pertahankan penyebaran rumor yang menyambung ke pena, ekspresi Pak AP pada Vyn, papan strategi yang disensor dan dua gelombang yang akhirnya selaras. Untuk pilihan negara pakai atlas dari rrq-bd-editorial, hindari globe. Hindari mengulang judul tengah bergaris yang sebelumnya dikritik. Ini preferensi proyek, bukan template semua pengguna atau penilaian bahwa hasilnya sudah final.
+
+Dengan PYTHONPATH menunjuk scripts, jalankan dari folder keluaran baru `python -m scene_examples.rrq rumor`, `python -m scene_examples.rrq rahasia`, atau `python -m scene_examples.rrq duet`. Rumor memakai mesin GLSL stage3d. Untuk negara gunakan `python -m scene_examples.atlas`. Contoh desk, veil dan arena tetap tersedia sebagai alternatif untuk permintaan lain.
+
 ## Rancang seluruh klip
+
+Gunakan [panduan gerak dan rujukan implementasi](animation-sources.md) untuk menentukan urutan, jeda, arah dan hubungan antarlapisan. Bandingkan design.jpg dan composite.jpg setelah render untuk melihat dampak subtitle serta watermark. Keduanya melengkapi pemeriksaan MP4.
 
 1. Baca konteks sebelum dan sesudah topik. Ambil frame sebelum, saat, dan sesudah perubahan dialog. Catat arah pandang dan gestur, panas dingin cahaya, titik kontras, ruang kosong, logo, subtitle serta perpindahan kamera. Bandingkan dua sketsa pada frame itu. Jika sebuah gambar bisa pindah ke klip lain hanya dengan mengganti nama, desain ulang.
 2. Pilih cara bercerita. Pertimbangkan tipografi editorial, kolase dokumenter, objek sinematik, tipografi spasial, papan taktik, ilustrasi, atlas, paralaks fotografi, proses prosedural, sketsa tangan, komposit lingkungan, kalimat kinetik, ekspresi tanpa sisipan dan metafora. Boleh menggabungkan atau mencipta cara baru. Sesuaikan bentuk dengan perubahan cerita. Jangan mengundi gaya atau mengejar kuota.

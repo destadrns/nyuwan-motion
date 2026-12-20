@@ -61,6 +61,7 @@ class Proof:
         self.frames = {}
         self.log = []
         self.tiles = []
+        self.composites = []
         for e in sorted(beats + scenes, key=lambda e: e["start"]):
             if e.get("kind") == "ink":
                 continue
@@ -80,17 +81,19 @@ class Proof:
             entry["samples"].append(capture(frame, source))
             self.tiles.append(cv.resize(frame, (135, 240), interpolation=cv.INTER_AREA))
 
-    def sheet(self, path):
-        if self.tiles:
-            cv.imwrite(
-                str(path),
-                np.vstack(
-                    [
-                        np.hstack(self.tiles[j : j + 5])
-                        for j in range(0, len(self.tiles), 5)
-                    ]
-                ),
+    def record_composite(self, i, frame):
+        if i in self.frames:
+            self.composites.append(
+                cv.resize(frame, (225, 400), interpolation=cv.INTER_AREA)
             )
+
+    def sheet(self, path, composite=False):
+        tiles = self.composites if composite else self.tiles
+        if tiles:
+            tiles = tiles + [np.zeros_like(tiles[0]) for _ in range(-len(tiles) % 5)]
+            rows = [np.hstack(tiles[j : j + 5]) for j in range(0, len(tiles), 5)]
+            if not cv.imwrite(str(path), np.vstack(rows)):
+                raise OSError(f"Could not write proof sheet {path}")
 
 
 def audit_reports(paths):

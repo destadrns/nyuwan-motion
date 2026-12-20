@@ -487,6 +487,10 @@ def render(clip, base, work, logo, codec, preview, used, library):
     review = opportunities(words, subs, clip["scenes"], used)
     review.update(proposals=proposals, direction=brief)
     beats = (brief or {}).get("beats", [])
+    # A title keeps one timing reference even if a caption changes underneath it.
+    cue_rows = {b["start"]: next((row for row in subs if
+                row["times"][0] - 0.02 <= b["start"] < row["end"]), None)
+                for b in beats if b["kind"] in ("headline", "echo")}
     art = (brief or {}).get("art")
     mixed = bool(clip.get("mix"))
     foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"]), work/"foley.wav")
@@ -629,7 +633,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             placements[key] = shot_type.stage(frame,beat,split,clearance,matte,previous)
                             if split and norm(active)!=norm(beat.get("kicker","")+beat.get("label",beat["anchor"])):
                                 placements[key].update(y=732,height=104)
-                        paint_type(frame,beat,t,color,split,matte,clearance,placements[key])
+                        paint_type(frame,beat,t,color,split,matte,clearance,placements[key],
+                                   row=cue_rows[beat["start"]])
                     else:
                         paint_accent(frame,beat,t,color,split,active,matte)
                 proof.record(i,frame,baseline)
@@ -655,6 +660,7 @@ def render(clip, base, work, logo, codec, preview, used, library):
                     put(frame, 36, 228, head)
                 if logo:
                     put(frame, *logo)
+                proof.record_composite(i,frame)
                 proc.stdin.write(frame.data)
         finally:
             v.release()
@@ -666,6 +672,7 @@ def render(clip, base, work, logo, codec, preview, used, library):
             raise RuntimeError(f"Encoder failed: {code}")
         result, signature = audit(path, track, clip, locked, jumps, flags, subs, preview)
         proof.sheet(work/("retry-design.jpg" if retry else "design.jpg"))
+        proof.sheet(work/("retry-composite.jpg" if retry else "composite.jpg"), composite=True)
         result["visualProof"] = proof.log
         result["placements"] = list(placements.values())
         result["matteReview"] = matte_review
@@ -721,6 +728,7 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 candidate.replace(path)
                 if (work / "retry-design.jpg").exists():
                     (work / "retry-design.jpg").replace(work / "design.jpg")
+                    (work / "retry-composite.jpg").replace(work / "composite.jpg")
                 if (work / "retry-motion.jpg").exists():
                     (work / "retry-motion.jpg").replace(work / "motion-review.jpg")
                 backup.unlink()

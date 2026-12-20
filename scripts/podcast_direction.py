@@ -137,6 +137,15 @@ def validate(direction, rows, duration, scenes):
             raise ValueError("Keep protected reactions free of graphics")
     for beat in beats:
         a, b = beat["start"], beat["end"]
+        if "trajectory" in beat:
+            points = beat["trajectory"]
+            if (beat["kind"] not in ("route","flight") or "photo" in beat
+                    or not isinstance(points,list) or not 2 <= len(points) <= 256
+                    or any(not isinstance(p,list) or len(p)!=2
+                           or not all(type(v) in (int,float) for v in p)
+                           or not (125 <= p[0] <= 955 and 260 <= p[1] <= 490) for p in points)
+                    or all(p==points[0] for p in points)):
+                raise ValueError("Use a moving trajectory within the portrait overlay safe area")
         if "sound" in beat and beat["sound"] not in ("air","tap","rotor"):
             raise ValueError("Use air, tap or rotor or supply a licensed mix")
         if beat.get("sound")=="rotor" and beat["kind"]!="flight":
