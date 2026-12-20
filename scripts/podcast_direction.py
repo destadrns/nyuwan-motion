@@ -152,6 +152,10 @@ def validate(direction, rows, duration, scenes):
         if not last <= a < b <= duration or b-a < .3 or not math.isfinite(b):
             raise ValueError("Order beats and allow reading time inside the edit")
         last = b
+        if "layout" in beat:
+            from shot_type import FACES
+            if beat["kind"] not in ("headline","echo") or beat["layout"] not in FACES:
+                raise ValueError("Invalid typographic layout")
         if beat["kind"] not in KINDS or not beat.get("reason"):
             raise ValueError("Explain each supported motion choice")
         if not isinstance(beat.get("behind",False),bool):

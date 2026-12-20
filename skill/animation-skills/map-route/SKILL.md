@@ -3,7 +3,7 @@ name: map-route
 description: Makes a 3D map animation for a reel. A clean white city with parks and a river, a coloured route that draws itself from start to destination while the camera follows, a red pin that drops with a bounce, an ETA card that counts down and a destination card. Use when the user runs /map-route or asks for an animated route, a "from A to B" map, a journey or a commute animation.
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
 
 # /map-route
 

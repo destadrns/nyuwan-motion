@@ -3,7 +3,7 @@ name: graph
 description: Makes a minimal line-graph animation for a reel. A smooth black line draws itself on white (or white on black) while one big number counts up with the tip, then lands on the final value. Use when the user runs /graph or asks for a growth chart, a "0 to 100K" number animation or an animated stat.
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../../skill/references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../../skill/references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
 
 # /graph
 

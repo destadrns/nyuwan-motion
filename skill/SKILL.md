@@ -8,7 +8,7 @@ description: >-
   siap upload. Gunakan untuk potong podcast/YouTube, Faceless Explainer, atau Code Lyric.
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](./references/podcast-workflow.md). Tinjau semua plan bersamaan, termasuk saat render dilakukan terpisah.
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](./references/podcast-workflow.md). Tinjau semua plan bersamaan, termasuk saat render dilakukan terpisah. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
 
 # Nyuwanlex: intake → pilih momen/ide → rencana motion → render MP4 30 fps
 

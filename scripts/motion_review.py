@@ -27,7 +27,21 @@ def blockers(brief, structure, comparisons):
 
 def review_batch(plans):
     used, history = set(), []
-    return [row for path in plans for row in review(path, used, history)]
+    from shot_type import treatment
+    batch = [row for path in plans for row in review(path, used, history)]
+    seen = {}
+    for row in batch:
+        for b in row["direction"].get("beats", []):
+            if b["kind"] not in ("headline","echo"):
+                continue
+            design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
+            prior = seen.setdefault(design,row)
+            if prior is not row:
+                for one,other in ((prior,row),(row,prior)):
+                    message = f"Repeated title treatment with {other['name']}. Recompose around the shot."
+                    if message not in one["blockers"]:
+                        one["blockers"].append(message)
+    return batch
 
 # Ordered anchors. Require both sides, not a standalone noun.
 CUES = {

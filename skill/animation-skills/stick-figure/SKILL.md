@@ -3,7 +3,7 @@ name: stick-figure
 description: Makes a code-animated stick-figure explainer reel (9:16, 30 to 45 s) from a question or topic. A bright cartoon world with thick outlines, stick people with big white heads and faces, constant camera motion, whip transitions, 1 to 2 word captions, a playful underscore and cartoon sound effects, all generated in code and timed to the voiceover word by word. Use when the user runs /stick-figure or asks for a stick-figure, stickman or cartoon "what if" explainer.
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
 
 # /stick-figure
 

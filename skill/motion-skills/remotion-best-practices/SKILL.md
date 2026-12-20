@@ -4,7 +4,7 @@ description: Router for all Remotion skills
 version: 4.0.549
 ---
 
-**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial.
+**Podcast Nyuwanlex.** Sebelum memilih gaya atau merender klip percakapan, ikuti [alur produksi dan pemeriksaan batch](../../references/podcast-workflow.md). Gunakan panduan ini untuk teknik khusus setelah keputusan editorial. Rancang dari frame sumber. Bandingkan design.jpg dan visualProof lintas klip sebelum menyerahkan hasil.
 
 ## Preserve user changes
 

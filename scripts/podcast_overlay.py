@@ -106,7 +106,6 @@ def underline(text, anchor):
 def paint(frame, beat, now, accent, split=False, caption="", matte=None):
     kind = beat["kind"]
     text = beat.get("label",beat["anchor"])
-    sub = beat.get("kicker","")
     sec, left = now-beat["start"], beat["end"]-now
     alpha = ease(sec/.19)*ease(left/.22)
     if alpha <= 0:
@@ -114,17 +113,16 @@ def paint(frame, beat, now, accent, split=False, caption="", matte=None):
     u = ease(sec/.4)
     v = ease((sec-.12)/.48)
     # Work in a narrow strip; never apply a global zoom to the host.
-    middle = kind=="echo" and split
-    bottom = kind=="ink" or (kind=="echo" and not split)
-    top,h = (740,440) if middle else (1050,480) if bottom else (0,615)
+    bottom = kind=="ink"
+    top,h = (1050,480) if bottom else (0,615)
     if kind=="ink" and split:
         top -= 345
     layer = Image.new("RGBA",(1080,h))
     d = ImageDraw.Draw(layer)
-    if kind=="headline":
-        word(layer,sub,157,58,620,WHITE,u)
-        word(layer,text,293 if sub else 259,248,925,accent,v)
-    elif kind=="location":
+    if kind in ("headline","echo"):
+        from shot_type import paint as paint_type
+        return paint_type(frame,beat,now,accent,split,matte)
+    if kind=="location":
         # A contour drawn from left to right, followed by the place name.
         ridge=[(132,334),(194,275),(226,293),(302,208),(331,239),(356,225),(450,332)]
         pts=[(x+(a-x)*k/12,y+(b-y)*k/12) for (x,y),(a,b) in zip(ridge,ridge[1:]) for k in range(12)]
@@ -133,14 +131,6 @@ def paint(frame, beat, now, accent, split=False, caption="", matte=None):
         x,y=302,188
         word(layer,text,293,84,472,WHITE,v,716)
         d.ellipse((x-9,y-9,x+9,y+9),fill=accent)
-    elif kind=="echo":
-        word(layer,text,206 if middle else 76,173 if middle else 114,792,accent,u)
-        for s in (-1,1):
-            w=lettering(text.upper(),173 if middle else 114,792,accent).width/2+24
-            for j in (-1,0,1):
-                x=540+s*w
-                y=(206 if middle else 76)+j*22
-                d.line((x,y,x+s*v*(46-abs(j)*10),y+v*j*19),fill=WHITE,width=6)
     elif kind=="ink":
         mark=underline(caption,beat["anchor"]) if caption else None
         if not mark:
@@ -163,9 +153,9 @@ def paint(frame, beat, now, accent, split=False, caption="", matte=None):
     pixels=np.asarray(layer)
     cover=pixels[:,:,3].astype("f")/255
     shade=np.linspace(0,1,h,dtype="f")
-    shade=(.78*np.sin(pi*shade)**2 if middle else .12*np.sin(pi*shade)**2 if bottom
+    shade=(.12*np.sin(pi*shade)**2 if bottom
            else .9*(1-shade**3)**2)[:,None]
-    if beat.get("behind") and not bottom and not middle:
+    if beat.get("behind") and not bottom:
         mask=matte[:h] if matte is not None else subject(frame,h)
         cover*=1-mask
         shade=shade*(1-mask)

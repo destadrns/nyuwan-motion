@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from podcast_overlay import ROOT, WHITE, ease, face, subject
 from v2_captions import subtitle_font
 import creative_render as creative
+from shot_type import paint as paint_type
 
 
 @lru_cache(32)
@@ -189,35 +190,3 @@ def merge(frame,bg,layer,alpha,behind,matte=None,fog=None):
         if behind:
             alpha = alpha * (1-subject(frame,h)[:,:,None])
     frame[:h] = (frame[:h]*(1-alpha)+target[:,:,2::-1]*alpha).astype("uint8")
-
-
-def paint_type(frame,beat,now,color,split,matte=None,clearance=0):
-    sec,left = now-beat["start"],beat["end"]-now
-    echo = beat["kind"]=="echo"
-    h = 540 if echo else 760
-    layer = Image.new("RGBA",(1080,h))
-    d = ImageDraw.Draw(layer)
-    alpha = ease(sec/.14)*ease(left/.19)
-    label = beat.get("label",beat["anchor"]).upper()
-    if echo:
-        center = 960 if split else 1180
-        roi = frame[center-h//2:center+h//2]
-        shade = .92*np.sin(np.linspace(0,pi,h,dtype="f"))[:,None,None]**2
-        bg = (roi*(1-shade)+np.float32([39,24,11])*shade).astype("uint8")
-        reveal(layer,display(label,780,146,color),270,ease(sec/.24))
-        merge(roi,bg,layer,alpha,False)
-    else:
-        bg = cv.resize(cv.GaussianBlur(cv.resize(frame[:h],(108,76)),(0,0),3),(1080,h))
-        bg = cv.addWeighted(bg,.21,np.full_like(bg,(44,30,15)),.85,0)
-        bottom = min(350,clearance+10) if clearance else 350
-        kicker_y = min(107,bottom//3)
-        if beat.get("kicker"):
-            line = "  ".join(beat["kicker"])
-            font = face(min(47,int(47*570/max(1,face(47).getlength(line)))))
-            d.text((540,kicker_y),line,anchor="mm",fill=WHITE,font=font)
-            start = font.getlength(line)/2+26
-            for sign in (-1,1):
-                d.line((540+sign*start,kicker_y,540+sign*(start+85*ease(sec/.5)),kicker_y),fill=color,width=3)
-        tile = display(label,850,min(175,bottom-kicker_y-40),color)
-        reveal(layer,tile,bottom-tile.height//2,ease((sec-.07)/.45))
-        merge(frame,bg,layer,transition(h,sec,left),beat.get("behind",False),matte)

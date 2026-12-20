@@ -11,6 +11,8 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 import video_matte
+import shot_type
+import motion_proof
 import creative_render
 from photo_editorial import paint_photo, paint_type, prepare_photo
 from adaptive import SPORTS, compose, readable, stack
@@ -505,6 +507,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
     save(work / "camera.json", poses.round(6).tolist())
 
     def encode(path, retry):
+        proof = motion_proof.Proof(beats,clip["scenes"])
+        placements = {}
+        previous = None
         matte_review = []
         masks = {}
         clearance = 0
@@ -610,15 +615,26 @@ def render(clip, base, work, logo, codec, preview, used, library):
                     caption_shade(frame,split)
                 while idx + 1 < len(subs) and subs[idx + 1]["times"][0] <= t + 0.02:
                     idx += 1
+                baseline = None
+                if i in proof.frames and proof.frames[i]["type"]=="type":
+                    baseline = cv.resize(frame,(108,192),interpolation=cv.INTER_AREA)
                 if beat:
                     active = subs[idx]["text"] if idx >= 0 and t < subs[idx]["end"] else ""
                     color = brief.get("accent","#ffcc53")
                     if "photo" in beat:
                         paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
-                    elif beat.get("display"):
-                        paint_type(frame,beat,t,color,split,matte,clearance)
+                    elif beat["kind"] in ("headline","echo"):
+                        key = (beat["start"],split)
+                        if key not in placements:
+                            placements[key] = shot_type.stage(frame,beat,split,clearance,matte,previous)
+                            if split and norm(active)!=norm(beat.get("kicker","")+beat.get("label",beat["anchor"])):
+                                placements[key].update(y=732,height=104)
+                        paint_type(frame,beat,t,color,split,matte,clearance,placements[key])
                     else:
                         paint_accent(frame,beat,t,color,split,active,matte)
+                proof.record(i,frame,baseline)
+                if i+1 in accents and i not in accents:
+                    previous = frame.copy()
                 if idx >= 0 and t < subs[idx]["end"] and not (
                     beat and beat["kind"] in ("echo","headline","location")
                     and norm(subs[idx]["text"]) in (
@@ -649,6 +665,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
         if code:
             raise RuntimeError(f"Encoder failed: {code}")
         result, signature = audit(path, track, clip, locked, jumps, flags, subs, preview)
+        proof.sheet(work/("retry-design.jpg" if retry else "design.jpg"))
+        result["visualProof"] = proof.log
+        result["placements"] = list(placements.values())
         result["matteReview"] = matte_review
         return result, signature
 
@@ -700,6 +719,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 new["inspectFaceEdges"]
             ) < set(edges):
                 candidate.replace(path)
+                if (work / "retry-design.jpg").exists():
+                    (work / "retry-design.jpg").replace(work / "design.jpg")
                 if (work / "retry-motion.jpg").exists():
                     (work / "retry-motion.jpg").replace(work / "motion-review.jpg")
                 backup.unlink()
@@ -956,7 +977,13 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
                 if credit.get(key):
                     used.add(credit[key])
         used.update(item["effects"])
+        duplicates = []
         for prev, other in zip(report["clips"], fingerprints):
+            matches = motion_proof.compare(prev.get("visualProof",[]),item.get("visualProof",[]))
+            if matches:
+                item.setdefault("designReview",[]).append(dict(other=prev["name"],matches=matches))
+                if any(m["block"] for m in matches):
+                    duplicates.append("Repeated rendered design with "+prev["name"])
             length = min(len(other), len(sig))
             same_pattern = bool(item["effects"]) and item["motionStyles"] == prev["motionStyles"]
             similar = float(np.mean(abs(sig[:length] - other[:length]))) < 12
@@ -977,7 +1004,7 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
                 print(f"Review {name} frame {check['start']}: kept footage, {check['issues'][:3]}",flush=True)
         comparisons = [dict(clip=p["pair"][0],reasons=p["repeatedDirection"])
                        for p in report["reviewPairs"] if p["pair"][1]==name]
-        problems = blockers(item["direction"] or {},item["composition"],comparisons)
+        problems = duplicates + blockers(item["direction"] or {},item["composition"],comparisons)
         if any(m["issues"] for m in item.get("matteReview",[])):
             problems.append("Foreground mask skipped. Repair framing or replace the affected beat.")
         if problems:
