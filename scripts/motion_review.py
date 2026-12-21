@@ -33,13 +33,18 @@ def review_batch(plans):
     seen = {}
     for row in batch:
         for b in row["direction"].get("beats", []):
-            if b["kind"] not in ("headline","echo"):
+            if b["kind"]=="surround":
+                design = ("surround",b["mode"])
+                label = "speaker motion"
+            elif b["kind"] in ("headline","echo"):
+                design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
+                label = "title treatment"
+            else:
                 continue
-            design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
             prior = seen.setdefault(design,row)
             if prior is not row:
                 for one,other in ((prior,row),(row,prior)):
-                    message = f"Repeated title treatment with {other['name']}. Recompose around the shot."
+                    message = f"Repeated {label} with {other['name']}. Recompose around the shot."
                     if message not in one["blockers"]:
                         one["blockers"].append(message)
     return batch
@@ -159,7 +164,14 @@ def review(plan, used=None, history=None):
         words, rows = field("words"), field("captions")
         info = opportunities(words, rows, scenes, used)
         brief = clip.get("direction") or {}
-        styles.extend(b["kind"] for b in brief.get("beats", []))
+        beats = brief.get("beats", [])
+        styles.extend("surround-"+b["mode"] if b["kind"]=="surround" else b["kind"] for b in beats)
+        occupied = [(e["start"],e["end"]) for e in scenes+beats] + list(brief.get("quiet",[]))
+        for cue in info["candidates"]:
+            cue["inspectOnSpeaker"] = [
+                t for t in cue["anchors"] if not any(a<t+1.2 and b>t for a,b in occupied)
+            ]
+        info["liveReview"] = [b["mode"] for b in beats if b["kind"]=="surround"]
         if not rows and words:
             rows = [dict(text=" ".join(w["word"] for w in words),
                          times=[w["startSec"] for w in words],

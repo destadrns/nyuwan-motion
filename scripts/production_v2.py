@@ -11,6 +11,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 import video_matte
+import subject_motion
 import shot_type
 import motion_proof
 import creative_render
@@ -607,9 +608,15 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             if any(j in panels or (retry and wider[j]) for j in range(i,end)):
                                 raise ValueError("preserve split or wider framing")
                             height = 1320 if "photo" in beat else 760 if beat.get("display") else 615
+                            cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
+                            live = beat["kind"]=="surround"
                             masks, quality = video_matte.check(
-                                shots(), set(track["cuts"]) | set(track.get("speakerCuts", [])),
-                                model=video_matte.session(clip.get("online", True)), height=height)
+                                shots(), cuts, model=video_matte.session(clip.get("online", True)),
+                                height=subject_motion.HEIGHT if live else height,
+                                min_headroom=0 if live else 198)
+                            if live and not quality["issues"]:
+                                trajectory, info = subject_motion.track(masks,beat["mode"],beat.get("label"),cuts)
+                                quality["placement"]=info
                         except Exception as error:
                             quality = dict(issues=[[i,str(error)]])
                         finally:
@@ -633,7 +640,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 if beat:
                     active = subs[idx]["text"] if idx >= 0 and t < subs[idx]["end"] else ""
                     color = brief.get("accent","#ffcc53")
-                    if "photo" in beat:
+                    if beat["kind"]=="surround":
+                        subject_motion.paint(frame,beat,t,matte,trajectory[i],color)
+                    elif "photo" in beat:
                         paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
                     elif beat["kind"] in ("headline","echo"):
                         key = (beat["start"],split)

@@ -18,7 +18,7 @@ PATTERNS = [
     ("choice", r"\b(?:pilih|mending|antara)\b.{2,110}?\b(atau)\b", "ink"),
     ("scale", r"\b(?:biaya|harganya|sebanyak|total|sekitar)\b.{0,90}?\b(\d+ (?:ribu|juta|persen|miliar))\b", "headline"),
 ]
-KINDS = {"headline", "echo", "route", "ink", "location", "flight"}
+KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround"}
 
 
 def propose(rows, used=()):
@@ -175,6 +175,11 @@ def validate(direction, rows, duration, scenes):
                 raise ValueError("Match echo to the full timed caption and emphasize its final phrase")
         if beat["kind"] not in KINDS or not beat.get("reason"):
             raise ValueError("Explain each supported motion choice")
+        if beat["kind"]=="surround":
+            import subject_motion
+            subject_motion.validate(beat)
+            if beat.get("label") and norm(beat["label"]) not in [norm(w) for w in beat["anchor"].split()]:
+                raise ValueError("Use a spoken anchor word for the surround label")
         if not isinstance(beat.get("behind",False),bool):
             raise ValueError("behind must be boolean")
         if "keep" in beat and (not beat.get("behind") or not isinstance(beat["keep"],list)
@@ -212,7 +217,7 @@ def validate(direction, rows, duration, scenes):
 
 def composition(direction, scenes, duration):
     # Ignore palette, decorative style names, asset filenames and subject labels.
-    spans = [(b["start"], b["end"], b["kind"]) for b in direction.get("beats", [])]
+    spans = [(b["start"], b["end"], "surround-"+b["mode"] if b["kind"]=="surround" else b["kind"]) for b in direction.get("beats", [])]
     spans += [(s["start"], s["end"], s.get("style") if s["effect"]=="editorial"
                else "cutaway" if s["effect"] in ("video","photo") else s["effect"]) for s in scenes]
     return [dict(kind=k, at=round(a/duration,3), span=round((b-a)/duration,3))

@@ -2,6 +2,8 @@
 
 ## Peta dialog ke adegan
 
+Mulai dengan [gerak di sekitar pembicara](production-v2.md#gerak-di-sekitar-pembicara). Untuk setiap klip, cari ucapan yang menjadi lebih jelas ketika geraknya berbagi ruang dengan wajah, tatapan atau gestur. Uji di footage asli sebelum memutuskan perlu pindah scene. Jika semua gerak ada di cutaway, tinjau ulang bagian yang masih menampilkan pembicara. Pertahankan sisipan yang sudah disukai dan momen hening yang disengaja.
+
 Terapkan [penyatuan footage dan motion](production-v2.md#penyatuan-footage-dan-motion) pada shot yang dipilih. Periksa juga peralihan dari adegan sebelumnya dan ke reaksi sesudahnya. Jika semua aksen dalam batch memakai struktur atau tempo sama, perbaiki mekanismenya sebelum mengubah palet.
 
 1. Dengarkan keseluruhan potongan dan konteks sekitar. Tandai detik saat penonton mendapat informasi baru. Bandingkan dua cara memperlihatkan hubungan itu di shot asli. Misalnya, ketika dua informasi yang semula dianggap sama ternyata berbeda, pisahkan dua lintasan saat kata koreksi terdengar. Jika persoalannya siapa menghubungi siapa, percabangan lebih informatif. Tahan nama penerima kedua sampai disebut. Jangan mengarang nominal.

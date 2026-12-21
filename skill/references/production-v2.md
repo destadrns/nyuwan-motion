@@ -14,6 +14,26 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasuk jika menjalankan plan lama. Mode preview tetap tersedia untuk menguji alternatif.
 
+## Gerak di sekitar pembicara
+
+Periksa awal, tengah dan ujung shot vertikal setelah tracking. Cari ruang di sisi tatapan dan kontur yang bisa menyembunyikan sebagian gerak. Bandingkan dengan sisipan terpisah. Utamakan shot asli saat ekspresi atau demonstrasi tangan menyampaikan bagian cerita. Gunakan cutaway bila detail perlu satu layar penuh. Sisakan tawa dan jawaban emosional tanpa dekorasi. Periksa `inspectOnSpeaker` pada kandidat preflight dan cari juga peluang di luar pola bahasa. Waktu itu hanya saran untuk diperiksa di footage.
+
+Contoh entri `direction.beats` saat dua keterangan ternyata bertentangan
+
+```json
+{"kind":"surround","mode":"split","behind":true,"start":3.05,"end":6.55,"anchor":"beda banget","label":"beda","reason":"Dua jalur memisah dari belakang kepala saat narasumber mengoreksi cerita."}
+```
+
+Pasangkan di `direction.story` sesuai indeks aktual
+
+```json
+{"beat":0,"quote":"beda banget","choice":"Pisahkan garis sambil menjaga gestur membandingkan.","alternative":"Diagram layar penuh akan menutup gerakan tangannya."}
+```
+
+Gunakan `split` untuk perbedaan, `return` untuk perjalanan bolak-balik, `thread` untuk jahitan, `focus` untuk bingkai kamera dan `daylight` untuk kemunculan cahaya pagi. Pilih dari aksi yang terdengar. Jangan menyimpulkan perjalanan pulang hanya karena ada nama kota. Jika mekanismenya berbeda, gambar aksi baru di `scripts/subject_motion.py`, daftarkan di MODES dan uji kompositnya. Hindari mengulang pola dengan ganti warna. Bandingkan `liveReview` di seluruh batch.
+
+Mulai dekat kata pemicu, beri sedikitnya 1,2 detik di satu shot tunggal. Hanya split dan return menerima label opsional satu kata dari anchor hingga 14 karakter. Hilangkan label ketika ruang atas sempit. Mesin mengunci sisi sepanjang shot, meredam gerak kecil dan memakai mask tiap frame. Periksa `matteReview` dan lima fase di `composite.jpg`, lalu tonton kecepatan asli. Periksa rambut, jari, logo, subtitle, titik balik dan tepi layar. Jika mask gagal, pindahkan waktu atau ubah komposisi. Jangan mematikan mask atau memaksa grafis melintasi cut.
+
 Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python scripts/motion_review.py --check dengan path plan sebelum render. Perintah lokal ini hanya membaca data. Kandidat membutuhkan penilaian agen. Renderer juga mencatat motion-review.json setelah pemilihan adegan, termasuk ketika scenes kosong. Effect editorial mendukung ink-trail, wipe, relay dan fork secara native. Nama teknik lain di daftar kandidat adalah arahan kreatif. Gunakan integrasi video atau custom yang sesuai.
 
 Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.

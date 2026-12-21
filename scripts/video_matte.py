@@ -29,7 +29,7 @@ def stability(gray, matte, previous):
     return float(np.mean(stable & (cv.absdiff(alpha,matte)>64)))
 
 
-def check(frames, cuts, model=None, height=1920):
+def check(frames, cuts, model=None, height=1920, min_headroom=198):
     model = session() if model is None else model
     names = [i.name for i in model.get_inputs()]
     previous = None
@@ -61,7 +61,7 @@ def check(frames, cuts, model=None, height=1920):
         else:
             clearance = min(clearance,int(rows[0])*6)
         packed[index] = cv.imencode(".png",alpha,[cv.IMWRITE_PNG_COMPRESSION,1])[1]
-    if clearance < 198:
+    if clearance < min_headroom:
         issues.append([None,"insufficient headroom"])
     return packed,dict(frames=len(packed),headroom=clearance,maxDrift=round(worst,6),issues=issues)
 

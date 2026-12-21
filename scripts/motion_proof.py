@@ -66,7 +66,7 @@ class Proof:
             if e.get("kind") == "ink":
                 continue
             entry = dict(
-                type="type" if e.get("kind") in ("headline", "echo") else "scene",
+                type="type" if e.get("kind") in ("headline", "echo", "surround") else "scene",
                 start=e["start"],
                 samples=[],
             )
