@@ -96,6 +96,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
         sys.executable, "-m", "yt_dlp",
         *(["--js-runtimes", "node"] if shutil.which("node") else []),
         "--skip-download", "--no-simulate",
+        *(["--get-comments", "--extractor-args", "youtube:max_comments=200"] if getattr(args, "comments", False) else []),
         "--write-sub", "--write-auto-sub",
         "--sub-langs", args.sub_langs,
         "--sub-format", "vtt",
@@ -119,7 +120,12 @@ def cmd_scan(args: argparse.Namespace) -> None:
         if len(peaks) >= 8:
             break
     subs = sorted(str(p) for p in out_dir.glob(f"{vid}*.vtt"))
+    comment_times = []
+    for comment in info.get("comments") or []:
+        stamps = re.findall(r"(?<![\d:])(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?![\d:])", comment.get("text") or "")
+        comment_times.extend(int(h or 0)*3600 + int(m)*60 + int(s) for h, m, s in set(stamps))
     summary = {
+        "commentTimes": comment_times,
         "id": vid,
         "title": info.get("title"),
         "durationSec": info.get("duration"),
@@ -962,6 +968,7 @@ def main() -> None:
     p_scan.add_argument("url")
     p_scan.add_argument("output_dir", nargs="?", default="raw")
     p_scan.add_argument("--sub-langs", default="id,id-orig,en,en-orig")
+    p_scan.add_argument("--comments", action="store_true", help="Collect public timestamp mentions")
     p_scan.set_defaults(func=cmd_scan)
 
     p_dl = sub.add_parser("download")

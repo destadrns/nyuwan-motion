@@ -121,6 +121,11 @@ def publish(folder):
                     shutil.copyfile(dest, backup)
                 copy.replace(dest)
                 changed.append((dest, backup))
+            ranges = [dict(name=name, start=row["sourceHook"], end=row["sourcePayoffEnd"])
+                      for name, row in rows.items()]
+            receipt = staged / "published.json"
+            receipt.write_text(json.dumps(ranges, indent=2), encoding="utf-8")
+            receipt.replace(folder / receipt.name)
         except BaseException:
             for dest, backup in reversed(changed):
                 if backup.exists():

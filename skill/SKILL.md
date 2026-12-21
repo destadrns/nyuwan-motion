@@ -122,7 +122,7 @@ Jika user belum memberi semua info, tanyakan singkat (pakai `ask_question` atau 
 
 ### Jalur 2A — Video panjang atau file lokal
 
-Ikuti [seleksi momen](references/moments.md). Untuk setiap kandidat tampilkan timestamp dan durasi, hook asli dan waktunya, payoff dan waktu selesainya, alasan berpotensi dibagikan, dan keputusan visual. Minta pilihan nomor kecuali pengguna meminta langsung jalan. Mode otomatis mengambil sebanyak yang diminta dari kandidat layak, maksimal lima per gelombang. Jika kurang, laporkan kekurangannya dan alasan. Jangan mengisi kuota dengan potongan lemah.
+Ikuti [seleksi momen](references/moments.md). Untuk pencarian bebas jalankan scripts/discover_moments.py pada transkrip utuh sebelum melihat klip lama. Tinjau temuan terhadap audio dan gambar lalu jalankan scripts/rank_moments.py. Untuk setiap kandidat tampilkan timestamp dan durasi, hook asli dan waktunya, payoff dan waktu selesainya, alasan berpotensi dibagikan, dan keputusan visual. Minta pilihan nomor kecuali pengguna meminta langsung jalan. Mode otomatis mengambil sebanyak yang diminta dari kandidat layak, maksimal lima per gelombang. Jika kurang, laporkan kekurangannya dan alasan. Jangan mengisi kuota dengan potongan lemah.
 
 ### Jalur 2B — Belum Punya Video (Butuh Ide Konten `FacelessExplainer` / `TalkingHead`)
 Berikan tepat **10 ide konten bernomor** sesuai niche user (masing-masing: Judul, Hook Line, Payoff, Visual Beat, dan rekomendasi format `FacelessExplainer` / `TalkingHead`). Minta user pilih nomor → bantu susun skrip (target ~3.5 kata/detik) + minta upload rekaman/voiceover → lanjut Tahap 3.
