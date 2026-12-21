@@ -16,6 +16,31 @@ Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasu
 
 ## Gerak di sekitar pembicara
 
+### Kombinasi dan revisi
+
+Setiap pembaruan memperluas pilihan agen. Pertahankan kemampuan lama dan uji bersama fitur baru. Nilai tiap ucapan dari tiga kemungkinan sekaligus. Gestur atau tatapan yang bermakna layak tetap terlihat, aksi yang memerlukan ruang bisa memakai adegan penuh, dan reaksi yang sudah kuat perlu jeda bersih. Dalam satu cerita, pindahkan perhatian dari tangan ke benda di cutaway, lalu kembali ke ekspresi saat respons terdengar jika urutan itu mendukung isi. Variasikan urutan antarklip. Jangan memaksakan ketiganya atau otomatis mengarahkan semua dialog ke efek terbaru.
+
+Saat revisi, salin keputusan yang disukai dari plan sebelumnya ke `clip.retainMotion` sebelum mengubah plan. Masukkan parameter penting seperti study, mode, sumber, label atau waktu jika perlu dikunci. Preflight mengecek nilai dan urutan sambil memberi ruang untuk sisipan baru. `preserveScenes` tetap tersedia untuk jumlah scene yang harus persis sama. Contoh dua keputusan terlindungi
+
+```json
+{"retainMotion":[{"kind":"surround","mode":"sunrise","anchor":"pagi"},{"effect":"video","study":{"name":"morning"}}]}
+```
+
+### Interaksi dengan tangan
+
+1. Agen meninjau crop akhir 1080 × 1920, 30 fps tanpa efek. Jalankan `python scripts/gesture_light.py preview.mp4 5.34 1 tangan.jpg` di folder kerja dengan path skrip yang sesuai. Angka pertama adalah detik awal, kedua jarak frame. Gunakan jarak 1 untuk gerak cepat. Setiap titik kisi berjarak 120 piksel dari pojok kiri atas tiap gambar.
+2. Agen pilih sendiri titik jari yang sama saat mulai, bergerak, mencapai puncak dan berhenti. Ukur ulang setelah perubahan framing. Simpan `gesture` pada beat surround sebagai deretan [detik edit, x, y] sebanyak 2–64 titik, berjarak 1–12 frame. Gunakan contoh ini hanya untuk struktur data.
+
+```json
+{"kind":"surround","mode":"sunrise","anchor":"pagi","behind":true,"start":3.56,"end":7.39,"gesture":[[5.4,875,1450],[5.5,916,1410],[5.57,914,1215],[5.63,852,1100],[5.8,854,1145]],"reason":"Telapak naik saat membahas cahaya pagi. Matahari bergerak mengikuti kenaikan itu."}
+```
+
+3. Pada semua mode surround, kecepatan mengatur pantulan cahaya di sekitar tangan. Pada sunrise, jarak perpindahan menggerakkan matahari dengan jeda 90 ms. Renderer memeriksa kontak dengan mask tubuh. Agen tetap memastikan titik itu benar-benar jari. Jika tertutup, berganti kamera, diam atau tidak terkait ucapan, akhiri interaksi. Jangan meminta pengguna menentukan koordinat.
+4. Gambar subjek sesuai cerita. Beri siluet utama, detail material, lapisan dekat dan jauh dengan laju berbeda serta satu sumber cahaya yang konsisten. Contoh sunrise memakai piringan, awan, tiga lapis bukit dan sinar menyebar. Pertahankan daylight untuk versi ringan. Untuk topik lain buat mekanisme sesuai aksi, misalnya gerak tangan membuka lipatan pola. Jangan gunakan matahari sebagai efek serbaguna.
+5. Tonton saat kontak dan pelepasan pada kecepatan asli. Periksa tepi jari, rambut, subtitle dan arah cahaya di kedua sisi perpindahan scene. Cek `matteReview` dan `gestureSamples`. Uji ulang setelah revisi.
+
+### Penempatan
+
 Periksa awal, tengah dan ujung shot vertikal setelah tracking. Cari ruang di sisi tatapan dan kontur yang bisa menyembunyikan sebagian gerak. Bandingkan dengan sisipan terpisah. Utamakan shot asli saat ekspresi atau demonstrasi tangan menyampaikan bagian cerita. Gunakan cutaway bila detail perlu satu layar penuh. Sisakan tawa dan jawaban emosional tanpa dekorasi. Periksa `inspectOnSpeaker` pada kandidat preflight dan cari juga peluang di luar pola bahasa. Waktu itu hanya saran untuk diperiksa di footage.
 
 Contoh entri `direction.beats` saat dua keterangan ternyata bertentangan

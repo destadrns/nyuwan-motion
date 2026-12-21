@@ -137,6 +137,8 @@ def validate(direction, rows, duration, scenes):
             raise ValueError("Keep protected reactions free of graphics")
     for beat in beats:
         a, b = beat["start"], beat["end"]
+        if "gesture" in beat and beat["kind"]!="surround":
+            raise ValueError("A hand gesture requires a masked surround shot")
         if "trajectory" in beat:
             points = beat["trajectory"]
             if (beat["kind"] not in ("route","flight") or "photo" in beat

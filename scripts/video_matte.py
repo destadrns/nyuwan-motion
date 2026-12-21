@@ -29,7 +29,7 @@ def stability(gray, matte, previous):
     return float(np.mean(stable & (cv.absdiff(alpha,matte)>64)))
 
 
-def check(frames, cuts, model=None, height=1920, min_headroom=198):
+def check(frames, cuts, model=None, height=1920, min_headroom=198, hand_window=None):
     model = session() if model is None else model
     names = [i.name for i in model.get_inputs()]
     previous = None
@@ -50,8 +50,11 @@ def check(frames, cuts, model=None, height=1920, min_headroom=198):
         gray = cv.resize(cv.cvtColor(rgb,cv.COLOR_BGR2GRAY),(180,320))
         small = cv.resize(alpha,(180,320))
         limit = (height+5)//6
-        drift = stability(gray[:limit],small[:limit],previous)
-        previous = gray[:limit],small[:limit]
+        prior = None if previous is None else (previous[0][:limit],previous[1][:limit])
+        drift = stability(gray[:limit],small[:limit],prior)
+        if hand_window and hand_window[0] <= index <= hand_window[1]:
+            drift = max(drift, stability(gray,small,previous))
+        previous = gray,small
         worst = max(worst,drift)
         rows = np.flatnonzero((small>128).sum(axis=1)>=5)
         if not len(rows) or not .025 < np.mean(small>128) < .94:

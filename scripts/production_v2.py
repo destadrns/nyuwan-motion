@@ -12,6 +12,7 @@ import cv2 as cv
 import numpy as np
 import video_matte
 import subject_motion
+import gesture_light
 import shot_type
 import motion_proof
 import creative_render
@@ -610,12 +611,17 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             height = 1320 if "photo" in beat else 760 if beat.get("display") else 615
                             cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
                             live = beat["kind"]=="surround"
+                            gesture = beat.get("gesture")
+                            hand_window = (round(gesture[0][0]*FPS),round(gesture[-1][0]*FPS)+3) if gesture else None
                             masks, quality = video_matte.check(
                                 shots(), cuts, model=video_matte.session(clip.get("online", True)),
-                                height=subject_motion.HEIGHT if live else height,
+                                height=subject_motion.HEIGHT if live else height,hand_window=hand_window,
                                 min_headroom=0 if live else 198)
                             if live and not quality["issues"]:
                                 trajectory, info = subject_motion.track(masks,beat["mode"],beat.get("label"),cuts)
+                                if "gesture" in beat:
+                                    gesture_light.verify(masks,beat["gesture"])
+                                    info["gestureSamples"]=len(beat["gesture"])
                                 quality["placement"]=info
                         except Exception as error:
                             quality = dict(issues=[[i,str(error)]])

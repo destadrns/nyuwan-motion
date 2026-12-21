@@ -145,6 +145,24 @@ def preserved_scenes(clip):
     return problems
 
 
+def retained_motion(clip):
+    """Keep approved beats and inserts in story order, allowing new material between them."""
+    expected = clip.get("retainMotion", [])
+    if not isinstance(expected, list):
+        raise ValueError("retainMotion needs a list of approved actions")
+    events = clip.get("scenes", []) + (clip.get("direction") or {}).get("beats", [])
+    remaining = iter(sorted(events, key=lambda event: event["start"]))
+    for i, ref in enumerate(expected):
+        if not isinstance(ref, dict) or not (
+            ref.get("kind") and ref.get("anchor") and (ref["kind"]!="surround" or ref.get("mode"))
+            or ref.get("effect") and (ref.get("src") or ref.get("style") or ref.get("study"))
+        ):
+            raise ValueError("Identify retained motion by kind and anchor or by effect and source/design")
+        if not any(all(k in event and event[k]==v for k,v in ref.items()) for event in remaining):
+            return [f"Restore approved motion {i+1} in story order before adding new motion."]
+    return []
+
+
 def review(plan, used=None, history=None):
     used = set() if used is None else used
     history = [] if history is None else history
@@ -183,7 +201,7 @@ def review(plan, used=None, history=None):
                    if (issues := repetition(prior, structure))]
         history.append((clip["name"],structure))
         clips.append(dict(name=clip["name"], styles=styles,
-                          blockers=preserved_scenes(clip)+blockers(brief,structure,similar)+coverage(clip,rows),
+                          blockers=preserved_scenes(clip)+retained_motion(clip)+blockers(brief,structure,similar)+coverage(clip,rows),
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
                           proposals=propose(rows,used), compare=similar,

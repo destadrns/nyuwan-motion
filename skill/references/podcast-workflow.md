@@ -2,6 +2,8 @@
 
 ## Peta dialog ke adegan
 
+Untuk tiap revisi buka plan sebelumnya. Pertahankan pilihan yang disukai lewat [kombinasi dan revisi](production-v2.md#kombinasi-dan-revisi). Tinjau [interaksi tangan dan cahaya](production-v2.md#interaksi-dengan-tangan) saat gestur ikut menjelaskan dialog. Jika sebuah mekanisme perlu terlihat penuh, sisakan ruang waktunya untuk cutaway. Periksa alur gabungan di MP4 bersuara.
+
 Mulai dengan [gerak di sekitar pembicara](production-v2.md#gerak-di-sekitar-pembicara). Untuk setiap klip, cari ucapan yang menjadi lebih jelas ketika geraknya berbagi ruang dengan wajah, tatapan atau gestur. Uji di footage asli sebelum memutuskan perlu pindah scene. Jika semua gerak ada di cutaway, tinjau ulang bagian yang masih menampilkan pembicara. Pertahankan sisipan yang sudah disukai dan momen hening yang disengaja.
 
 Terapkan [penyatuan footage dan motion](production-v2.md#penyatuan-footage-dan-motion) pada shot yang dipilih. Periksa juga peralihan dari adegan sebelumnya dan ke reaksi sesudahnya. Jika semua aksen dalam batch memakai struktur atau tempo sama, perbaiki mekanismenya sebelum mengubah palet.

@@ -5,12 +5,15 @@ import cv2 as cv
 import numpy as np
 from PIL import Image, ImageDraw, ImageColor
 from scene_studio import font, smooth
+import gesture_light
 
 HEIGHT = 1080
-MODES = {"split", "daylight", "thread", "return", "focus"}
+MODES = {"split", "daylight", "thread", "return", "focus", "sunrise"}
 
 
 def validate(beat):
+    if "gesture" in beat:
+        gesture_light.validate(beat)
     if beat.get("mode") not in MODES or beat.get("behind") is not True:
         raise ValueError("Surround needs a supported mode and behind=true")
     if beat["end"] - beat["start"] < 1.2 or any(
@@ -107,7 +110,17 @@ def paint(frame, beat, t, matte, pose, color):
     image = Image.new("RGBA", (1080, HEIGHT))
     d = ImageDraw.Draw(image)
     accent = ink
-    if mode == "daylight":
+    lift = smooth(u / 0.8)
+    pulse = 0
+    if "gesture" in beat:
+        tip, lift, pulse = gesture_light.sample(beat["gesture"], t)
+        gesture_light.spill(frame, matte, tip, pulse, ink, strength)
+    if mode == "sunrise":
+        x = x0 - side * 32 * (1 - smooth(u / 0.6))
+        y = 534 - 145 * smooth(u / 0.54) - 112 * lift
+        radius = min(97, min(x, 1080 - x) * 0.56)
+        gesture_light.dawn(d, x, y, radius, side, u, lift, ink)
+    elif mode == "daylight":
         # A low morning sun rises from behind the hair into the larger opening.
         k = smooth(u / 0.78)
         x = cx + (x0 - cx) * (0.36 + 0.64 * k)
@@ -206,6 +219,9 @@ def paint(frame, beat, t, matte, pose, color):
         d.text((x, y), label, font=face, fill=white, anchor="mm", stroke_width=1)
     pix = np.asarray(image)
     a = pix[:, :, 3].astype("f") / 255
+    if mode == "sunrise":
+        a *= np.clip((825 - np.arange(HEIGHT, dtype="f")) / 182, 0, 1)[:, None]
+        a *= np.clip((330 - np.abs(np.arange(1080, dtype="f") - x)) / 108, 0, 1)
     # Diffuse light on the set only. Preserve the speaker, including fine hair.
     glow = cv.GaussianBlur(
         cv.resize(a, (180, 180), interpolation=cv.INTER_AREA), (0, 0), 4
@@ -224,5 +240,9 @@ def paint(frame, beat, t, matte, pose, color):
         + np.array([15, 10, 8], dtype="f")
         + glow * np.array(accent[::-1], dtype="f") * 0.85
     )
+    if mode == "sunrise":
+        bg += gesture_light.sunlight(x, y, lift) * np.array([38, 112, 212], dtype="f")
+    if pulse:
+        bg += glow * np.array(ink[::-1], dtype="f") * pulse
     bg = bg * (1 - a[:, :, None]) + pix[:, :, 2::-1] * a[:, :, None]
     roi[:] = np.clip(base + (bg - base) * alpha, 0, 255).astype("uint8")
