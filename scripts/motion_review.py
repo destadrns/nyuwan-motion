@@ -6,6 +6,7 @@ from pathlib import Path
 
 from v2_captions import norm
 from story_plan import SENSITIVE
+from story_coverage import coverage
 from podcast_direction import apply_art, propose, composition, repetition
 
 
@@ -170,7 +171,7 @@ def review(plan, used=None, history=None):
                    if (issues := repetition(prior, structure))]
         history.append((clip["name"],structure))
         clips.append(dict(name=clip["name"], styles=styles,
-                          blockers=preserved_scenes(clip)+blockers(brief,structure,similar),
+                          blockers=preserved_scenes(clip)+blockers(brief,structure,similar)+coverage(clip,rows),
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
                           proposals=propose(rows,used), compare=similar,

@@ -482,6 +482,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
     if brief is not None:
         direction.validate(brief, subs, n/FPS, clip["scenes"])
         clip = dict(clip, direction=brief)
+    if any("study" in s for s in clip["scenes"]):
+        from scene_examples.studies import materialize
+        clip = dict(clip, scenes=materialize(clip["scenes"],work))
     save(work / "scenes.json", clip["scenes"])
     table = events(clip, n, base)
     review = opportunities(words, subs, clip["scenes"], used)
@@ -576,6 +579,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
                         original = frame
                         frame = effect(e, (i - a) / max(1, b - a - 1), frame, asset)
                         if e["effect"]=="video":
+                            if e.get("composite"):
+                                from scene_examples.studies import composite
+                                frame = composite(original,frame,e["composite"],(i-a)/max(1,b-a-1))
                             mode = e.get("join","blur" if art and b-a>=30 else "cut")
                             frame = creative_render.join_shot(original,frame,mode,(i-a)/FPS,
                                                               (b-1-i)/FPS if b<n else 1.)

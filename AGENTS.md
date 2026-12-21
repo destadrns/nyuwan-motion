@@ -1,5 +1,7 @@
 # Instruksi produksi klip Nyuwanlex
 
+- Untuk setiap podcast, ikuti [peta dialog ke adegan](skill/references/podcast-workflow.md#peta-dialog-ke-adegan). Agen menulis keputusan yang terhubung ke ucapan, mengerjakan adegan, memeriksa hasil di atas footage, lalu merevisi sendiri sebelum publikasi. Uji seluruh plan bersama meski encode terpisah.
+
 - Ikuti alur [Nyuwanlex](skill/SKILL.md) dan [pemeriksaan akhir klip](skill/references/clip-review.md).
 - Ketuntasan cerita wajib untuk setiap kandidat dan MP4. Catat pemicu dan payoff beserta timestamp sumber. Jika hook membuka pertanyaan atau konflik, cari jawabannya atau dampak akhirnya dari percakapan yang sama sebelum mengunci potongan.
 - Kalau jawabannya muncul belakangan, lanjutkan sampai selesai. Pangkas selingan untuk mengejar target durasi sambil menjaga konteks dan sambungan dialog. Jika batas durasi yang diminta tetap tidak muat, cari momen utuh lain atau jelaskan pilihannya kepada pengguna. Kalau payoff belum ada di sumber yang tersedia, jangan nyatakan momen terpilih selesai.

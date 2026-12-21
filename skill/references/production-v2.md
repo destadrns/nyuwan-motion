@@ -6,6 +6,8 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 ## Default adaptif
 
+Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasuk jika menjalankan plan lama. Mode preview tetap tersedia untuk menguji alternatif.
+
 Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python scripts/motion_review.py --check dengan path plan sebelum render. Perintah lokal ini hanya membaca data. Kandidat membutuhkan penilaian agen. Renderer juga mencatat motion-review.json setelah pemilihan adegan, termasuk ketika scenes kosong. Effect editorial mendukung ink-trail, wipe, relay dan fork secara native. Nama teknik lain di daftar kandidat adalah arahan kreatif. Gunakan integrasi video atau custom yang sesuai.
 
 Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
@@ -105,3 +107,34 @@ Baca review.json dan periksa review.jpg tiap klip. Nomor frame dibagi 30 menghas
 - inspectTransitions menandai perubahan gambar tajam termasuk cut yang disengaja. inspectFastCaptions menandai frasa di bawah 650 ms atau di atas 25 karakter per detik. Perhatikan patahan tepat satu frame.
 - reviewPairs menandai dua klip dengan urutan efek sama atau komposisi piksel mirip. Bandingkan cerita dan tempo, revisi jika adegan bisa saling ditukar. Deteksi otomatis tidak memastikan kualitas editorial.
 - Render ulang setelah koreksi lalu ulangi audit MP4 akhir. Jangan unggah folder kerja, track, transkrip atau input bersama output publik.
+
+## Studi gerak portabel
+
+Gunakan satu `study` hanya bila aksi benar-benar sesuai. Mesin membuat aset di folder kerja baru dari kode Python bawaan dan font repo. Agen menentukan waktu dari audio. Master lama yang berisi dialog panjang memerlukan peta cerita. Berikut contoh bagian plan untuk dialog 48 detik. Gabungkan dengan source, captions, watermark batch dan direction.art milik shot itu.
+
+```json
+{
+  "direction": {
+    "intent": "Bandingkan waktu menyiapkan alat dengan hasil akhirnya",
+    "tone": "tenang",
+    "protect": "Tahan reaksi saat durasi dihitung",
+    "beats": [],
+    "quiet": [[43,48]],
+    "story": [
+      {"quote":"jam delapan", "scene":0, "choice":"Putar kedua jarum mengikuti jam yang disebut", "alternative":"Tumpukan angka membocorkan durasi"},
+      {"quote":"dua jam", "quiet":0, "choice":"Pertahankan jeda setelah hitungan", "alternative":"Hindari mengulang dial saat lawan bicara bereaksi"}
+    ]
+  },
+  "scenes": [
+    {"effect":"video","start":12,"end":16,"style":"elapsed-time","reason":"Kedua waktu disebut berurutan","craft":"Jarum jam dan menit bergerak bersama","join":"blur","study":{"name":"dial","start":8,"end":10,"turn":0.25,"settle":0.8}}
+  ]
+}
+```
+
+Di tingkat scene, start/end dalam detik klip. Di dalam dial, start/end berupa jam bulat yang diucapkan pada hari yang sama. turn, settle dan second adalah fraksi durasi adegan. Jangan memasukkan src pada study. Untuk video orisinal lain gunakan src seperti biasa. Gunakan composite bernilai lower bila wajah perlu tetap terlihat di bagian atas, iris bila perlu membuka kembali ke footage. Hindari lower pada shot terbelah. Cek tinggi wajah dan posisi tulisan.
+
+- divergence dengan word singkat dan turn memisahkan dua sinyal. branches memakai origin, left, right dan second untuk hubungan dua arah.
+- dial menggerakkan dua jarum. morning memperlihatkan ponsel dan cahaya jendela. Gunakan hanya untuk proses itu.
+- aperture dengan phrase membuka bilah lensa. Gunakan bersama composite iris. tailoring menyusun pola blazer, lapisan kain, jahitan dan kancing.
+- commute dengan origin menunjukkan pulang pergi tanpa mereka-reka destinasi. Untuk negara nyata gunakan atlas dan batas geografis terverifikasi. road memperlihatkan kontak ban dengan jalan dan suspensi.
+- Lihat kode di scripts/scene_examples/editorial.py dan physical.py. Jika satu saja bagian penting tidak cocok, bangun adegan baru memakai scene_studio.film, aset berlisensi atau mesin yang sesuai. Jangan memaksakan studi menjadi template. Pelajari perubahan bentuk, kedalaman, urutan pengungkapan, jeda dan pengembalian fokus. Untuk hasil yang disukai, pertahankan field study dan composite dalam preserveScenes bersama effect dan style.
