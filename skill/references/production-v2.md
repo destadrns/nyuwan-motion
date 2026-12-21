@@ -14,6 +14,8 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 ### Analisis tangan dan kritik visual
 
+Mesin membandingkan dua posisi subtitle terhadap lintasan tangan lalu mengunci posisi terpilih selama frasa utuh. Periksa `raisedCaptionRows` di combination.json, terutama saat pindah ke cutaway. Panel terpisah mempertahankan posisi khusus. Jika kedua posisi sempit, sesuaikan crop atau pemenggalan subtitle dan periksa lagi.
+
 1. Buat plan dasar berisi watermark, nama, sumber, potongan, kamera, panel dan caption bertiming. Dari root jalankan `python scripts/production_v2.py plan.json projects/slug/render-work/scout1 --scout`. Gunakan folder baru tiap percobaan. Tahap ini tidak memerlukan adegan atau story. Instal requirements-v2.txt pada lingkungan baru. Model MediaPipe diunduh dengan verifikasi SHA-256 sekali, tanpa mengirim footage.
 2. Baca `<nama>/gestures.json` dan lihat `hands.jpg` jika tersedia. Lingkaran menandai pangkal telunjuk pada crop. Mesin mengambil sampel tiap enam frame. Tinjau juga bagian yang luput, gerakan cepat dan tangan di panel secara manual. Jangan menafsirkan semua gerakan sebagai demonstrasi. Periksa kata, kontak dan hasilnya bersama. Ulangi scout saat kamera berubah.
 3. Jika aksi diperagakan, pertahankan tangan di layar saat kontak. Pilih surround dengan `"gesture":"auto"` agar gerak terukur mengatur cahaya dan ilustrasi. Untuk benda di luar katalog, agen menggambar PNG RGBA asli dengan detail material, sisi terang dan bayangan pada latar transparan. Gunakan mode object dengan nama file relatif terhadap plan, pusat putar di tengah aset, sudut `turn` dalam derajat. Contoh struktur untuk pemutar volume

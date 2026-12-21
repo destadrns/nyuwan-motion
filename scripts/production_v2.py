@@ -500,6 +500,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         direction.validate(brief, subs, n/FPS, clip["scenes"])
         clip = dict(clip, direction=brief)
     critique=gesture_review.critique(brief or {},clip["scenes"],hands)
+    beats = (brief or {}).get("beats", [])
+    lanes = gesture_review.caption_lanes(subs,beats)
+    critique["raisedCaptionRows"]=sorted(lanes)
     save(work/"combination.json",critique)
     if critique["issues"] and not preview:
         raise MotionRequired(" ".join(critique["issues"])+f" See {work}")
@@ -510,7 +513,6 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     table = events(clip, n, base)
     review = opportunities(words, subs, clip["scenes"], used)
     review.update(proposals=proposals, direction=brief)
-    beats = (brief or {}).get("beats", [])
     props={b["start"]:subject_motion.load_prop(base/b["prop"]) for b in beats if b.get("mode")=="object" and b["kind"]=="surround"}
     # A title keeps one timing reference even if a caption changes underneath it.
     cue_rows = {b["start"]: next((row for row in subs if
@@ -701,7 +703,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         t,
                         keys,
                         x=66,
-                        y=845 if split else 1190,
+                        y=845 if split else lanes.get(idx,1190),
                         max_size=60,
                     )
                 if head and not split and t < 2.35:

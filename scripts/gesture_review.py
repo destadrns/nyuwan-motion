@@ -202,6 +202,24 @@ def critique(brief, scenes, found):
     )
 
 
+def caption_lanes(rows, beats):
+    """Keep a whole phrase in one lane when a demonstrated hand crosses the text."""
+    lanes = {}
+    for beat in beats:
+        hand = beat.get("gesture")
+        if not hand:
+            continue
+        # Compare the two chest-level lanes. Keep the original on ties.
+        def risk(top):
+            return sum(1 for _, x, y in hand if 20 < x < 1060 and top-72 <= y <= top+264)
+        if risk(1190) <= risk(1004):
+            continue
+        for index, row in enumerate(rows):
+            if row["times"][0] < beat["end"] and row["end"] > beat["start"]:
+                lanes[index] = 1004
+    return lanes
+
+
 def evidence(before, after, matte):
     """Count visible new bright marks outside the silhouette and changes inside it."""
     diff = cv.absdiff(before, after).max(axis=2)

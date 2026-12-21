@@ -9,6 +9,13 @@ import subject_motion as sm
 
 
 class HandReview(unittest.TestCase):
+    def test_caption_moves_by_phrase_only_when_clearer(self):
+        rows = [dict(times=[0], end=.7), dict(times=[.7], end=1.5), dict(times=[1.5], end=2)]
+        beat = dict(start=.6, end=1.3, gesture=[[.6,425,1430],[1.1,450,1300]])
+        self.assertEqual(g.caption_lanes(rows,[beat]),{0:1004,1:1004})
+        beat["gesture"] = [[.6,425,1000],[1.1,450,1140]]
+        self.assertEqual(g.caption_lanes(rows,[beat]),{})
+
     def setUp(self):
         rows = [dict(text="Tarik seperti ini", times=[0.1, 0.3, 0.5], end=1)]
         self.samples = [(i, [(210 + i * 5, 930)]) for i in range(0, 36, 6)]
