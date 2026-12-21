@@ -1,5 +1,11 @@
 # Produksi adaptif Nyuwanlex
 
+## Detail gambar podcast
+
+Gunakan media_prep.py download dengan batas default 2160p. Cek resolusi asli dengan ffprobe. Pertahankan tinggi sumber semaksimal mungkin dan hindari encode perantara tambahan. Jika crop vertikal membutuhkan pembesaran di atas 2×, bandingkan framing penuh dengan framing lebih lebar memakai inset_crop sebelum mengunci shot. Jaga wajah, teks bawaan, dan ruang subtitle. Hindari zoom tambahan jika detail wajah mulai pecah.
+
+Renderer memakai interpolasi bikubik dan penajaman ringan pada footage yang diperbesar lebih dari 1,25× sebelum grafis. Master memakai x264 CRF 13 atau NVENC CQ 15. Bandingkan mata, rambut dan tepi kacamata pada skala asli serta saat bergerak. Periksa halo dan noise. Bitrate mengikuti isi gambar.
+
 Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
 Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui. Tahap pemilihan topik, persetujuan momen, rencana gerak, penawaran watermark dan paket upload tetap mengikuti SKILL.md. Jangan menyimpan logo, handle atau media pribadi di Git. Jangan memakai file proyek pengguna lain sebagai dependensi.

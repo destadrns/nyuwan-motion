@@ -111,7 +111,7 @@ def prepare(clip, base, edit):
             "-preset",
             "veryfast",
             "-crf",
-            "15",
+            "12",
             "-c:a",
             "aac",
             "-b:a",
@@ -151,7 +151,7 @@ def prepare(clip, base, edit):
         "-preset",
         "veryfast",
         "-crf",
-        "15",
+        "12",
         "-c:a",
         "aac",
         "-b:a",
@@ -392,9 +392,9 @@ def encoder(edit, path, clip, base, codec, preview):
         codec,
     ]
     args += (
-        ["-preset", "veryfast", "-crf", "16"]
+        ["-preset", "veryfast" if preview else "fast", "-crf", "16" if preview else "13"]
         if codec == "libx264"
-        else ["-preset", "p5", "-cq", "18", "-b:v", "0"]
+        else ["-preset", "p5", "-cq", "18" if preview else "15", "-b:v", "0"]
     )
     if preview:
         args += ["-vf", "scale=540:960"]
@@ -768,7 +768,7 @@ def inset_crop(frame, x):
     h, w = frame.shape[:2]
     width = min(w, round(h * 0.72))
     left = int(np.clip(x * w - width / 2, 0, w - width))
-    tile = cv.resize(frame[:, left : left + width], (1080, round(1080 * h / width)))
+    tile = cv.resize(frame[:, left : left + width], (1080, round(1080 * h / width)), interpolation=cv.INTER_CUBIC)
     if len(tile) >= 1920:
         return crop(frame, x, 0.5, 1)
     canvas = cv.resize(
