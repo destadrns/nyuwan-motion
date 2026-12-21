@@ -49,7 +49,13 @@ python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-a
 python -m unittest discover -s tests
 ```
 
-Renderer menyiapkan YuNet dan model masking saat diperlukan serta memeriksa SHA-256. Untuk rencana dengan `"online": false`, jalankan perintah YuNet di atas saat terhubung dan `python scripts/video_matte.py` jika menggunakan masking.
+### Memperbarui animasi podcast
+
+Setelah `git pull --ff-only`, pasang kembali dependensi di lingkungan Python yang dipakai agen. Gunakan `python -m pip install -r requirements-v2.txt` untuk renderer ringan atau `python -m pip install -r requirements.txt` untuk instalasi lengkap. Versi ini memakai MediaPipe dan OpenCV Contrib. Gunakan virtual environment baru jika instalasi lama masih memakai paket opencv-python. Jika skill terpasang sebagai salinan, sinkronkan kembali folder `skill/` melalui installer. Junction atau symlink mengikuti perubahan repo secara langsung.
+
+Ikuti [analisis tangan dan kritik visual](skill/references/production-v2.md#analisis-tangan-dan-kritik-visual). Jalankan `--scout` pada plan awal, periksa gestur di crop akhir, lalu hubungkan gerak objek dengan ucapan dan adegan sisipan. Mesin memilih posisi subtitle per frasa untuk mengurangi benturan dengan tangan. Aset khusus dan watermark tiap proyek tetap milik pengguna.
+
+Renderer memeriksa SHA-256 model YuNet, Hand Landmarker dan masking. Sebelum bekerja offline, jalankan perintah YuNet di atas, `python scripts/video_matte.py` dan satu kali `--scout` dengan akses jaringan aktif. Setelah itu gunakan `"online": false`. Deteksi tangan berjalan lokal.
 
 ## Ringkasan
 
