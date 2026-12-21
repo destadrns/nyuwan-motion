@@ -21,7 +21,7 @@ from motion_review import opportunities, blockers, review_batch
 from editorial_motion import editorial, validate_editorial
 from story_motion import ACTIONS, scene, translation_only, validate_layers
 from sports_scenes import DURATIONS, paint
-from media_prep import cmd_smart_crop
+from media_prep import cmd_smart_crop, check_work_path
 from v2_captions import (
     align,
     caption,
@@ -915,6 +915,13 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
 
 
 def run(plan, output, codec="libx264", preview=False, peers=()):
+    output = output.resolve()
+    check_work_path(output)
+    projects = Path(__file__).resolve().parents[1] / "projects"
+    if output.is_relative_to(projects) and (
+        output.parent.name != "render-work" or output.parent.parent.parent != projects
+    ):
+        raise ValueError("Expected projects/<video-slug>/render-work/<run>")
     plan = plan.resolve()
     base = plan.parent
     config = read(plan)
@@ -1042,6 +1049,9 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
                 encoding="utf8",
             )
         print("Preview" if preview else "Encoded; review visuals and audio",name,flush=True)
+    if not preview and output.parent.name == "render-work":
+        from publish import prepare_review
+        prepare_review(output)
     return report
 
 
@@ -1059,6 +1069,10 @@ if __name__ == "__main__":
         "--preview", action="store_true", help="Encode 540x960 review copies"
     )
     args = parser.parse_args()
+    if args.output.resolve().parent.name != "render-work" or (
+        args.output.resolve().parent.parent.parent != Path(__file__).resolve().parents[1] / "projects"
+    ):
+        parser.error("Use projects/<video-slug>/render-work/<run> for renders and audits")
     try:
         run(args.plan, args.output, args.encoder, args.preview, args.peers)
     except MotionRequired as error:

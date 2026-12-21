@@ -64,3 +64,22 @@ Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir d
 - Periksa awal, tengah dan akhir setiap sisipan. Hapus label otomatis seperti “Ilustrasi / Makam”, “Ilustrasi / Lapisan Dinding” dan “Simulasi Hujan” dari komposisi, lalu render ulang. Jangan menutupi label dengan blur atau memotong frame. Jika pembicara mengucapkan kata tersebut, pertahankan di subtitle.
 - Tolak pengulangan latar, partikel, kartu ilustrasi, ikon generik dan urutan sisipan yang identik. Adegan kedua harus memberi informasi baru. Tidak ada kuota cutaway.
 - Decode MP4 tiap klip. Tinjau perpindahan kamera dan transisi dalam gerak, dengarkan awal, sambungan dan akhir. Periksa sampel berurutan di sekitar tiap anomali, termasuk frame sebelum dan sesudah. Bandingkan satu batch berdampingan. Catat timestamp, masalah, perubahan dan hasil uji ulang di folder proyek. Jika hanya memeriksa sampel, nyatakan batas pemeriksaan dengan jujur.
+
+## Publikasi
+
+Gunakan satu run baru untuk setiap versi dan satu sumber per run. Simpan preview, pembanding, still, catatan, ranking dan audit di render-work/. Hanya master MP4 batch ini yang boleh berada langsung di direktori run final. V2 membuat payoff.json otomatis. Untuk Remotion, ASS atau renderer khusus buat formulir setelah encode dengan perintah berikut.
+
+```sh
+python scripts/publish.py projects/<video-slug>/render-work/final-01 --prepare
+```
+
+Tonton tiap master dengan audio pada kecepatan normal. Bandingkan penutup MP4 dengan sumber hingga melewati jawaban dan reaksi. Isi payoff.json per nama klip setelah pemeriksaan. Pertahankan sha256 dan cuts dari renderer. Semua waktu dalam detik.
+
+- sourceOffset adalah posisi awal file input dalam video asli, nol untuk sumber penuh. Untuk beberapa potongan isi cuts sebagai pasangan awal dan akhir relatif ke file input sesuai urutan edit. Gunakan rentang asli juga untuk edit yang sudah dirangkai sebelumnya.
+- Isi hook dan payoff dari sumber, sourceHook dan sourcePayoffEnd sebagai waktu absolut pemicu dan akhir respons lengkap. Isi mp4Hook dan mp4PayoffEnd dari hasil encode. Catat kata terakhir atau reaksi yang terlihat dan terdengar di observedEnding. Untuk cerita tanpa pertanyaan gunakan gagasan awal dan kesimpulan. Untuk karya orisinal gunakan timeline narasi.
+- Set watchedWithAudio dan resolved ke true hanya setelah benar-benar diperiksa dan tuntas. Jika tak dapat meninjau, laporkan batasnya dan simpan di render-work. Jika jawaban terpotong, revisi dan ulangi di run baru. Jangan menyalin pengesahan versi lama.
+- Sesudah semua klip lolos, jalankan perintah berikut. Publikasi memeriksa bukti, waktu, sidik file dan decode, lalu menyimpan versi sebelumnya di run dan mengganti MP4 final. Jangan menyalin manual ke output.
+
+```sh
+python scripts/publish.py projects/<video-slug>/render-work/final-01
+```

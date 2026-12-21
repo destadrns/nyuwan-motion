@@ -34,7 +34,7 @@ llama-server -m Qwen3-4B-Q4_K_M.gguf --host 127.0.0.1 --port 18647 -c 8192 --rea
 ```powershell
 $env:NYUWANLEX_MOTION_PORT="18647"
 python scripts/demo_v4.py projects/demo-v4
-python scripts/production_v2.py projects/demo-v4/plan.json output/demo-v4
+python scripts/production_v2.py projects/demo-v4/plan.json projects/demo-v4/render-work/demo-v4
 ```
 
 Gunakan hanya server lokal tepercaya. Variabel lingkungan mengaktifkan pengiriman maksimal 2400 karakter dialog ke loopback, juga ketika online false menonaktifkan Openverse. Tanpa variabel ini tidak ada panggilan model. Bobot dan server tidak disertakan. Model menentukan bahan, bentuk, sambungan dan gerak dari dialog. Renderer menghitung lintasan dan mencoba satu revisi jika hasil tidak valid. Jika model gagal, koneksi terputus, atau bentuk terlalu rumit, agen menyelesaikan gambar lewat permintaan internal. Jangan menganggap keberhasilan teknis membuktikan kemiripan gambar.

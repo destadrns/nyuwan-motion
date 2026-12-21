@@ -24,8 +24,8 @@ Contoh Carry — mobil diam di antara mobil dealer. Saat gigi masuk, bodi menuki
 [carry.tsx](../examples/carry.tsx) berisi dua komposisi vertikal 30 fps. Jalankan dari root Nyuwanlex yang dependensinya sudah terpasang. Pilih nama keluaran baru jika sudah ada file pengguna.
 
 ```sh
-npx remotion render skill/examples/carry.tsx First output/carry-first.mp4 --muted
-npx remotion render skill/examples/carry.tsx Jump output/carry-jump.mp4 --muted
+npx remotion render skill/examples/carry.tsx First projects/demo/render-work/carry-first.mp4 --muted
+npx remotion render skill/examples/carry.tsx Jump projects/demo/render-work/carry-jump.mp4 --muted
 ```
 
 **First** berlangsung 3 detik. Mobil muncul dan melambat. **Jump** berlangsung 3,6 detik. Pemicu contoh berada pada frame 43. Ubah prop `cueSec` dengan waktu kata kunci dikurangi waktu mulai sisipan. Jika pemicu terlalu dekat akhir, majukan awal aksinya hanya bila audio mendukung, atau ubah batas sisipan agar reaksi sempat selesai.

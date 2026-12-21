@@ -14,7 +14,7 @@ Reusable [Remotion](https://remotion.dev) components for kinetic-text social ree
 - **Ambient helpers** — `Backdrop` (navy gradient + film grain), `DriftGlow` (slow-drifting background glow), `IntroZoom` (subtle punch-in on the first frames), `ProgressBar`, `StepDots`.
 - **Audio helpers** — `RiserSound`, `CameraFlashSound`, `BackgroundSong`: thin wrappers around Remotion's `<Audio>` that take a file in `/public` as a prop. No audio files are bundled — bring your own (see below).
 
-See [`src/DemoReel.tsx`](src/DemoReel.tsx) for a full composition wired together, and [`src/shared.tsx`](src/shared.tsx) for the components themselves.
+See `src/DemoReel.tsx` for a full composition wired together, and `src/shared.tsx` for the components themselves.
 
 ## Commands
 
@@ -36,4 +36,4 @@ This kit intentionally ships with zero bundled media assets. Sound-effect and mu
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see LICENSE.

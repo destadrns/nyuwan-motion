@@ -3,6 +3,7 @@ import argparse
 import functools
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -124,6 +125,7 @@ def cmd_scan(args: argparse.Namespace) -> None:
         "durationSec": info.get("duration"),
         "chapters": info.get("chapters") or [],
         "heatmapPeaks": peaks,
+        "heatmap": heatmap,  # Keep adjacent peaks and quiet chapters for editorial review.
         "subtitles": subs,
     }
     scan_path = out_dir / f"{vid}.scan.json"
@@ -915,25 +917,37 @@ def cmd_slowmo(args: argparse.Namespace) -> None:
 
 
 def cmd_cleanup(args: argparse.Namespace) -> None:
-    """Remove temporary build-* dirs and (with --raw) large raw downloads to free disk space."""
+    """Remove only disposable files belonging to one source."""
+    slug = args.video_slug
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", slug):
+        raise ValueError("Use a single video slug")
+    raw = ROOT / "raw" / slug
+    work = ROOT / "projects" / slug / "render-work"
+    if raw.resolve() != raw or work.resolve() != work:
+        raise ValueError("Refusing redirected project paths")
+    removed = []
     freed = 0
-    removed: list[str] = []
-    for p in ROOT.glob("build-*"):
-        if p.is_dir():
-            freed += sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
-            shutil.rmtree(p, ignore_errors=True)
-            removed.append(str(p.relative_to(ROOT)))
-    if args.raw or args.all_raw:
-        raw_dir = ROOT / "raw"
-        if raw_dir.exists():
-            pats = ("*.mp4", "*.m4a", "*.webm", "*.mkv", "*.pcm", "*.part") if args.all_raw else ("*.m4a", "*_raw.mp4", "*.pcm", "*.part")
-            for pat in pats:
-                for f in raw_dir.glob(pat):
-                    if f.is_file():
-                        freed += f.stat().st_size
-                        f.unlink(missing_ok=True)
-                        removed.append(str(f.relative_to(ROOT)))
-    print(json.dumps({"removed": removed, "freedMB": round(freed / (1024 * 1024), 2)}, indent=2))
+    for folder in work.glob("build-*"):
+        if folder.is_dir() and folder.resolve() == folder:
+            freed += sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+            shutil.rmtree(folder)
+            removed.append(str(folder.relative_to(ROOT)))
+    if args.raw or args.all_raw or args.new_link:
+        patterns = ["*.m4a", "*_raw.mp4", "*.pcm", "*.part"]
+        if args.all_raw:
+            patterns.extend(["*.mp4", "*.webm", "*.mkv"])
+        for pattern in patterns:
+            for file in raw.glob(pattern):
+                if file.is_file() and file.resolve() == file:
+                    freed += file.stat().st_size
+                    file.unlink()
+                    removed.append(str(file.relative_to(ROOT)))
+    print(json.dumps({"removed": removed, "freedMB": round(freed / 1048576, 2)}))
+
+
+def check_work_path(path):
+    if Path(path).resolve().is_relative_to(ROOT / "output"):
+        raise ValueError("Use projects/<video-slug>/render-work/<run> and publish.py after review")
 
 
 def main() -> None:
@@ -1028,11 +1042,16 @@ def main() -> None:
     p_sm.set_defaults(func=cmd_slowmo)
 
     p_clean = sub.add_parser("cleanup")
-    p_clean.add_argument("--raw", action="store_true", help="Remove large raw/*.m4a, *_raw.mp4, *.pcm files")
-    p_clean.add_argument("--all-raw", action="store_true", help="Remove ALL raw video/audio files in raw/ (keeps transcripts)")
+    p_clean.add_argument("--video-slug", required=True)
+    p_clean.add_argument("--raw", action="store_true", help="Remove temporary media for this source")
+    p_clean.add_argument("--all-raw", action="store_true", help="Remove this source's raw media")
+    p_clean.add_argument("--new-link", action="store_true", help="Same scoped cleanup as --raw")
     p_clean.set_defaults(func=cmd_cleanup)
 
     args = parser.parse_args()
+    for field in ("output", "output_dir", "track_json"):
+        if getattr(args, field, None):
+            check_work_path(getattr(args, field))
     args.func(args)
 
 

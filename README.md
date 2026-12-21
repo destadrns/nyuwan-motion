@@ -27,6 +27,10 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ## Nyuwanlex — produksi adaptif
 
+Ikuti [pencarian momen](skill/references/moments.md). Render di projects/<video-slug>/render-work/<run> baru. Setelah memeriksa MP4 bersuara, ikuti [prosedur publikasi](skill/references/clip-review.md#publikasi). Hanya scripts/publish.py menulis ke output/. Untuk render.bat gunakan argumen slug sumber, misalnya render.bat rrq-hoshi-pak-ap. Satu daftar untuk satu sumber.
+
+Gunakan python scripts/verify_stack.py --profile v2 untuk input lokal siap edit, studio untuk transkripsi dan pengunduhan, cutout untuk make_prop.py atau segment_person.py yang membutuhkan rembg.
+
 Untuk podcast, mulai dari [alur produksi dan pemeriksaan batch](skill/references/podcast-workflow.md). Jalankan `python scripts/motion_review.py --check plan.json` sebelum render. Periksa `preflight.json` dan `review.json`. Jika `revision-required.json` muncul, perbaiki rencana atau framing sebelum menyerahkan hasil.
 
 [Animasi di luar katalog](skill/references/motion-v4.md) aktif di renderer biasa. Agen yang mengikuti skill menggambar objek dan gerak sendiri bila tak ada kecocokan. Untuk benda sederhana, model lokal opsional bisa menyusun animasi dari dialog. Tanpa model atau jika hasilnya gagal, CLI menulis permintaan internal yang harus diselesaikan agen sebelum pengiriman. Ikuti panduan V4 untuk menjalankan `scripts/demo_v4.py` dan menguji kedua jalur.
@@ -41,7 +45,7 @@ Uji cepat di virtual environment Python 3.10+ dengan FFmpeg dan ffprobe di PATH.
 python -m pip install -r requirements-v2.txt
 python scripts/setup_bins.py --yunet-only
 python scripts/demo_adaptive.py projects/demo-auto
-python scripts/production_v2.py projects/demo-auto/adaptive.json output/demo-auto
+python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto
 python -m unittest discover -s tests
 ```
 

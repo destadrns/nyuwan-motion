@@ -1,4 +1,5 @@
 """Self-check for Nyuwanlex local stack (Python AI/CV libs, GPU/CPU, FFmpeg, standalone binaries)."""
+import argparse
 import importlib
 import platform
 import subprocess
@@ -8,15 +9,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CORE_MODULES = [
     "torch", "ctranslate2", "faster_whisper", "whisper", "stable_whisper",
-    "cv2", "norfair", "pysubs2", "av", "rembg", "onnxruntime", "yt_dlp", "soundfile",
+    "cv2", "norfair", "pysubs2", "av", "onnxruntime", "yt_dlp", "soundfile",
     "pooch", "moderngl", "scipy", "PIL",
 ]
 OPT_MODULES = ["pyannote.audio", "demucs", "supervision"]
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--profile", choices=["studio", "v2", "cutout"], default="studio")
+    profile = parser.parse_args().profile
+    modules = CORE_MODULES
+    if profile == "v2":
+        modules = ["av", "numpy", "scipy", "cv2", "PIL", "moderngl", "onnxruntime", "pooch", "soundfile"]
+    elif profile == "cutout":
+        modules = [*modules, "rembg"]
     failed = []
-    for mod in CORE_MODULES:
+    for mod in modules:
         try:
             m = importlib.import_module(mod)
             ver = getattr(m, "__version__", "ok")
@@ -25,7 +34,7 @@ def main() -> None:
             print(f"[ERR] py:{mod:16s} {exc}")
             failed.append(mod)
 
-    for mod in OPT_MODULES:
+    for mod in (OPT_MODULES if profile == "studio" else []):
         try:
             m = importlib.import_module(mod)
             ver = getattr(m, "__version__", "ok")
@@ -33,7 +42,7 @@ def main() -> None:
         except Exception:
             print(f"[OPT] opt:{mod:15s} not installed (optional)")
 
-    if not failed:
+    if not failed and profile != "v2":
         import ctranslate2  # type: ignore
         import torch  # type: ignore
 
@@ -42,6 +51,7 @@ def main() -> None:
         ct2_cuda = ctranslate2.get_cuda_device_count()
         print(f"[GPU] torch.cuda={cuda_ok} ({gpu_name}) | ctranslate2_gpus={ct2_cuda}")
 
+    subprocess.run(["ffprobe", "-version"], stdout=subprocess.DEVNULL, check=True)
     enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
     flt = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
     nvenc_ok = "h264_nvenc" in enc

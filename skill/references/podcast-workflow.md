@@ -8,6 +8,8 @@ Sebelum mengirim klip, ikuti [pemeriksaan akhir mandiri](clip-review.md#sebelum-
 
 Terapkan pada setiap klip baru, juga saat pengguna hanya memberi tautan atau meminta mode otomatis. Ikuti arahan pengguna dan batas teknis renderer. Jika contoh gaya menentukan tampilan yang bertentangan dengan makna dialog, utamakan konteks. Jangan meminta pengguna memilih mesin, menyusun storyboard atau menemukan cacat produksi.
 
+Ikuti [pencarian dan pemeringkatan momen](moments.md) untuk seleksi dan [publikasi](clip-review.md#publikasi) untuk setiap hasil.
+
 **Baca sumber.** Petakan topik dari keseluruhan sumber yang tersedia. Untuk setiap kandidat, dengarkan pertukaran sebelum dan sesudahnya dan lihat gestur, arah pandang, jeda serta respons. Perluas jendela sampai jelas siapa yang dirujuk, apa yang sedang dijawab dan apakah ada koreksi setelahnya. Jangan menyimpulkan dari kata kunci, judul video atau transkrip otomatis saja. Jika sumber terbatas, nyatakan batas yang memengaruhi penilaian.
 
 **Rumuskan inti.** Catat di catatan proyek yang sama untuk setiap klip, dengan waktu atau kutipan pendek sebagai bukti. Apa yang awalnya dipahami penonton? Apa yang mengubah pemahaman itu? Apa yang akhirnya dikatakan pembicara? Bagian mana yang harus tetap memperlihatkan wajah atau didengar utuh? Untuk cerita tanpa perubahan, catat alasan momen itu layak ditonton. Jangan merekayasa kejutan. Periksa nama, negasi, waktu, angka, pembicara dan atribusi dari audio. Tunda pemilihan visual jika salah satunya mengubah makna dan belum jelas.
@@ -69,8 +71,8 @@ Utamakan satu plan berisi seluruh klip. Jika sumber file terpisah, sertakan semu
 
 ```sh
 python scripts/motion_review.py --check plan-a.json plan-b.json
-python scripts/production_v2.py plan-a.json output/a --peers plan-b.json
-python scripts/production_v2.py plan-b.json output/b --peers plan-a.json
+python scripts/production_v2.py plan-a.json projects/cerita/render-work/a --peers plan-b.json
+python scripts/production_v2.py plan-b.json projects/cerita/render-work/b --peers plan-a.json
 ```
 
 Kode keluar 2 pada --check atau revision-required.json berarti revisi wajib. Baca blockers dan compare di preflight.json. Jika seluruh aksen hanya pengulangan ink, rancang ulang hubungannya dengan ucapan. Pada pengakuan personal yang sengaja minim gerak, jelaskan ekspresi spesifik di direction.restraint dan lindungi waktunya di direction.quiet. Alasan ini tidak membebaskan pengulangan antarvideo. Jangan mengubah warna, nama efek atau menambah aksen acak untuk melewati pemeriksaan.

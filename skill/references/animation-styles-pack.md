@@ -74,7 +74,7 @@ Untuk membuat klip podcast/YouTube terasa jauh lebih hidup, berwarna, dan tidak 
 ### Utilitas Helper Bersama (`animations/kit/anim.py`)
 ```bash
 # Buat contact sheet 6 frame dengan garis merah safe-zone Instagram/Reels
-python animations/kit/anim.py sheet output/anim.mp4 output/anim.sheet.jpg 6
+python animations/kit/anim.py sheet projects/demo/render-work/anim.mp4 projects/demo/render-work/anim.sheet.jpg 6
 # Ambil 1 still PNG/JPG pada detik tertentu
-python animations/kit/anim.py still output/anim.mp4 2.5 output/still.jpg
+python animations/kit/anim.py still projects/demo/render-work/anim.mp4 2.5 projects/demo/render-work/still.jpg
 ```

@@ -4,10 +4,12 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
+from media_prep import check_work_path
 from tempfile import TemporaryDirectory
 
 
 def compare(before, after, destination):
+    check_work_path(destination)
     if destination.exists():
         raise FileExistsError(destination)
     clips = json.loads((after / "review.json").read_text(encoding="utf8"))["clips"]

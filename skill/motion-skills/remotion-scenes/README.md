@@ -5,7 +5,7 @@
 Ready-to-use animation components inspired by After Effects and professional video editing.
 
 [![Live Preview](https://img.shields.io/badge/Live-Preview-6366f1?style=for-the-badge)](https://lifeprompt-team.github.io/remotion-scenes/)
-[![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](./LICENSE)
+[![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](https://github.com/lifeprompt-team/remotion-scenes/blob/HEAD/LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/lifeprompt-team/remotion-scenes?style=for-the-badge)](https://github.com/lifeprompt-team/remotion-scenes)
 
 ## ✨ Live Demo
@@ -45,22 +45,22 @@ npx degit lifeprompt-team/remotion-scenes/src/scenes/ParticleAnimations my-parti
 
 | Category | Count | Description |
 |----------|-------|-------------|
-| [TextAnimations](./src/scenes/TextAnimations) | 12 | Kinetic typography, glitch, neon, typewriter |
-| [ShapeAnimations](./src/scenes/ShapeAnimations) | 10 | Geometric animations, morphing, 3D cube |
-| [TransitionAnimations](./src/scenes/TransitionAnimations) | 10 | Blinds, circle wipe, liquid morph |
-| [DataAnimations](./src/scenes/DataAnimations) | 8 | Charts, gauges, stats cards |
-| [EffectAnimations](./src/scenes/EffectAnimations) | 10 | Film grain, VHS, chromatic aberration |
-| [UIAnimations](./src/scenes/UIAnimations) | 10 | Buttons, modals, toasts, forms |
-| [LogoAnimations](./src/scenes/LogoAnimations) | 10 | Logo reveals, stroke, 3D rotate |
-| [BackgroundAnimations](./src/scenes/BackgroundAnimations) | 10 | Gradients, aurora, mesh, grid |
-| [ParticleAnimations](./src/scenes/ParticleAnimations) | 10 | Confetti, snow, fireworks, sakura |
-| [CinematicAnimations](./src/scenes/CinematicAnimations) | 10 | Epic, horror, romance, sci-fi titles |
-| [LayoutAnimations](./src/scenes/LayoutAnimations) | 12 | Asymmetric, split, off-grid layouts |
-| [DemoAnimations](./src/scenes/DemoAnimations) | 12 | UI interactions, cursor, scroll |
-| [ListAnimations](./src/scenes/ListAnimations) | 12 | Feature lists, timelines, comparisons |
-| [ThemeAnimations](./src/scenes/ThemeAnimations) | 33 | Design themes: cyberpunk, minimalist, Y2K, etc. |
-| [RollerAnimations](./src/scenes/RollerAnimations) | 22 | Text rollers, slot machines, countdowns |
-| [LiquidAnimations](./src/scenes/LiquidAnimations) | 10 | Ink splash, blob, fluid waves |
+| TextAnimations | 12 | Kinetic typography, glitch, neon, typewriter |
+| ShapeAnimations | 10 | Geometric animations, morphing, 3D cube |
+| TransitionAnimations | 10 | Blinds, circle wipe, liquid morph |
+| DataAnimations | 8 | Charts, gauges, stats cards |
+| EffectAnimations | 10 | Film grain, VHS, chromatic aberration |
+| UIAnimations | 10 | Buttons, modals, toasts, forms |
+| LogoAnimations | 10 | Logo reveals, stroke, 3D rotate |
+| BackgroundAnimations | 10 | Gradients, aurora, mesh, grid |
+| ParticleAnimations | 10 | Confetti, snow, fireworks, sakura |
+| CinematicAnimations | 10 | Epic, horror, romance, sci-fi titles |
+| LayoutAnimations | 12 | Asymmetric, split, off-grid layouts |
+| DemoAnimations | 12 | UI interactions, cursor, scroll |
+| ListAnimations | 12 | Feature lists, timelines, comparisons |
+| ThemeAnimations | 33 | Design themes: cyberpunk, minimalist, Y2K, etc. |
+| RollerAnimations | 22 | Text rollers, slot machines, countdowns |
+| LiquidAnimations | 10 | Ink splash, blob, fluid waves |
 
 **Total: 201 scenes**
 

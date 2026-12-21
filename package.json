@@ -5,9 +5,9 @@
   "description": "Nyuwanlex: Local 9:16 AI short-form video clipping & living motion-graphics studio for YouTube Shorts, TikTok, and Facebook Reels",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render:talking": "remotion render src/index.ts TalkingHead output/demo-talking-head.mp4 --props=projects/demo/talking-head.json",
-    "render:explainer": "remotion render src/index.ts FacelessExplainer output/demo-faceless-explainer.mp4 --props=projects/demo/faceless-explainer.json",
-    "render:lyric": "remotion render src/index.ts CodeLyric output/demo-code-lyric.mp4 --props=projects/demo/code-lyric.json",
+    "render:talking": "remotion render src/index.ts TalkingHead projects/demo/render-work/demo-talking-head.mp4 --props=projects/demo/talking-head.json",
+    "render:explainer": "remotion render src/index.ts FacelessExplainer projects/demo/render-work/demo-faceless-explainer.mp4 --props=projects/demo/faceless-explainer.json",
+    "render:lyric": "remotion render src/index.ts CodeLyric projects/demo/render-work/demo-code-lyric.mp4 --props=projects/demo/code-lyric.json",
     "typecheck": "tsc --noEmit",
     "sfx": "python scripts/generate_sfx.py",
     "setup:bins": "python scripts/setup_bins.py",

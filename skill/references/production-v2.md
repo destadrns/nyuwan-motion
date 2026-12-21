@@ -8,7 +8,7 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python scripts/motion_review.py --check dengan path plan sebelum render. Perintah lokal ini hanya membaca data. Kandidat membutuhkan penilaian agen. Renderer juga mencatat motion-review.json setelah pemilihan adegan, termasuk ketika scenes kosong. Effect editorial mendukung ink-trail, wipe, relay dan fork secara native. Nama teknik lain di daftar kandidat adalah arahan kreatif. Gunakan integrasi video atau custom yang sesuai.
 
-Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json output/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
+Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
 
 - Baca [visual lintas topik](story-visuals.md). Tanpa scenes atau visuals, renderer memilih dari transkrip, aset lokal, aksi prosedural dan gambar Openverse. Untuk topik baru, ikuti [prosedur animasi orisinal](motion-v4.md). Selesaikan semua motion-request.json tanpa meminta arahan pengguna. scenes eksplisit didahulukan. Opsi online false menonaktifkan pencarian. Lima efek khusus olahraga tetap tersedia melalui spinning-kick, ringside, punch-bag, hand-mic dan flag-walk.
 - YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split dan override, renderer mencoba sekali dengan crop lebih lebar dan mempertahankan revisi hanya jika daftar frame bermasalah berkurang tanpa temuan baru. Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
@@ -24,7 +24,7 @@ Gunakan Python 3.10+ dalam venv, FFmpeg dengan libx264 dan ffprobe di PATH. Jalu
 python -m pip install -r requirements-v2.txt
 python scripts/setup_bins.py --yunet-only
 python scripts/demo_v2.py projects/smoke --gpu
-python scripts/production_v2.py projects/smoke/plan.json output/smoke
+python scripts/production_v2.py projects/smoke/plan.json projects/smoke/render-work/smoke
 python -m unittest discover -s tests
 ```
 
@@ -84,18 +84,18 @@ Contoh `scripts/demo_reviewed_edit.py` membuat dua insert orisinal 30 fps dari n
 
 ```bash
 python scripts/demo_reviewed_edit.py projects/demo-revisi
-python scripts/production_v2.py projects/demo-revisi/plan.json output/demo-revisi
+python scripts/production_v2.py projects/demo-revisi/plan.json projects/demo-revisi/render-work/demo-revisi
 ```
 
 ## Preview, perbaikan dan delivery
 
 ```bash
-python scripts/production_v2.py projects/cerita/plan.json output/cerita-review --preview
-python scripts/production_v2.py projects/cerita/plan.json output/cerita-final
-python scripts/compare_v2.py output/cerita-review output/cerita-final output/perbandingan.mp4
+python scripts/production_v2.py projects/cerita/plan.json projects/cerita/render-work/preview-01 --preview
+python scripts/production_v2.py projects/cerita/plan.json projects/cerita/render-work/final-01
+python scripts/compare_v2.py projects/cerita/render-work/preview-01 projects/cerita/render-work/final-01 projects/cerita/render-work/perbandingan.mp4
 ```
 
-Pilih direktori baru setiap kali. Preview 540×960 memakai timing sama dengan final 1080×1920, 30 fps. Perbandingan menempatkan versi awal di kiri dan revisi di kanan menggunakan audio revisi. Gunakan nama klip dan waktu edit yang sama.
+Pilih direktori kerja baru untuk setiap render. Setelah MP4 final lolos review, ikuti [publikasi](clip-review.md#publikasi) ke folder sumber yang sama, `output/<video-slug>/`. Semua klip dari tautan itu berbagi folder tersebut. Simpan versi MP4 sebelumnya di `render-work/` saat menerbitkan revisi. Preview 540×960 memakai timing sama dengan final 1080×1920, 30 fps. Perbandingan menempatkan versi awal di kiri dan revisi di kanan menggunakan audio revisi. Gunakan nama klip dan waktu edit yang sama.
 
 Baca review.json dan periksa review.jpg tiap klip. Nomor frame dibagi 30 menghasilkan detik. Lihat video bergerak sebelum dan sesudah titik yang ditandai sesuai clip-review.md.
 

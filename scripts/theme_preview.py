@@ -36,7 +36,7 @@ def main() -> None:
     parser.add_argument("--preset", choices=list(PRESETS.keys()))
     parser.add_argument("--bg", help="Custom dark hex background e.g. #09080E")
     parser.add_argument("--accent", help="Custom bright hex accent e.g. #A78BFA")
-    parser.add_argument("--out", default="output/theme-preview.html")
+    parser.add_argument("--out", default="projects/demo/render-work/theme-preview.html")
     args = parser.parse_args()
 
     if args.list_presets:
@@ -78,6 +78,8 @@ def main() -> None:
   </div>
 </body></html>"""
     out_path = Path(args.out)
+    from media_prep import check_work_path
+    check_work_path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")
     print(f"Wrote 1-frame preview: {out_path}")
