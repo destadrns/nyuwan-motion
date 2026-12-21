@@ -12,9 +12,23 @@ MODES = {"split", "daylight", "thread", "return", "focus", "sunrise"}
 
 
 def validate(beat):
-    if "gesture" in beat:
+    if "gesture" in beat and beat["gesture"] != "auto":
         gesture_light.validate(beat)
-    if beat.get("mode") not in MODES or beat.get("behind") is not True:
+    if beat.get("mode") == "object":
+        if (
+            not isinstance(beat.get("prop"), str)
+            or not beat["prop"].lower().endswith(".png")
+            or "gesture" not in beat
+        ):
+            raise ValueError("Use a transparent local PNG prop and a measured gesture")
+        if (
+            type(beat.get("turn", 0)) not in (float, int)
+            or not -180 <= beat.get("turn", 0) <= 180
+        ):
+            raise ValueError("turn must be in degrees within +/-180")
+    elif "prop" in beat or "turn" in beat:
+        raise ValueError("Use object mode for a gesture-driven prop")
+    if beat.get("mode") not in MODES | {"object"} or beat.get("behind") is not True:
         raise ValueError("Surround needs a supported mode and behind=true")
     if beat["end"] - beat["start"] < 1.2 or any(
         k in beat for k in ("photo", "layout", "kicker")
@@ -92,7 +106,21 @@ def circle(d, x, y, r, c):
     d.ellipse((x - r, y - r, x + r, y + r), fill=c)
 
 
-def paint(frame, beat, t, matte, pose, color):
+def load_prop(path):
+    with Image.open(path, formats=["PNG"]) as im:
+        if (
+            max(im.size) > 4096
+            or im.mode != "RGBA"
+            or im.getchannel("A").getextrema() != (0, 255)
+        ):
+            raise ValueError(
+                "Prop needs transparent background and opaque detail, up to 4096px"
+            )
+        im.thumbnail((600, 600), Image.Resampling.LANCZOS)
+        return im.copy()
+
+
+def paint(frame, beat, t, matte, pose, color, prop=None):
     if matte is None:
         raise ValueError("Never draw over an unsegmented subject")
     l, r, top, side = pose
@@ -115,7 +143,24 @@ def paint(frame, beat, t, matte, pose, color):
     if "gesture" in beat:
         tip, lift, pulse = gesture_light.sample(beat["gesture"], t)
         gesture_light.spill(frame, matte, tip, pulse, ink, strength)
-    if mode == "sunrise":
+    if mode == "object":
+        size = int(
+            min(388, 1.84 * min(x0, 1080 - x0)) * (0.89 + 0.11 * smooth(u / 0.26))
+        )
+        sprite = prop.rotate(
+            -lift * beat.get("turn", 0), Image.Resampling.BICUBIC, expand=True
+        )
+        scale = size / max(prop.size)
+        sprite = sprite.resize(
+            tuple(max(1, round(s * scale)) for s in sprite.size),
+            Image.Resampling.LANCZOS,
+        )
+        x = x0 - side * 32 * (1 - smooth(u / 0.31))
+        y = max(350, cy) + 78 * (1 - lift)
+        image.alpha_composite(
+            sprite, (round(x - sprite.width / 2), round(y - sprite.height / 2))
+        )
+    elif mode == "sunrise":
         x = x0 - side * 32 * (1 - smooth(u / 0.6))
         y = 534 - 145 * smooth(u / 0.54) - 112 * lift
         radius = min(97, min(x, 1080 - x) * 0.56)

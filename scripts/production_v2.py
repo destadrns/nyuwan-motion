@@ -13,6 +13,7 @@ import numpy as np
 import video_matte
 import subject_motion
 import gesture_light
+import gesture_review
 import shot_type
 import motion_proof
 import creative_render
@@ -405,7 +406,7 @@ def encoder(edit, path, clip, base, codec, preview):
     )
 
 
-def render(clip, base, work, logo, codec, preview, used, library):
+def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
     from setup_bins import ensure_yunet
@@ -467,6 +468,19 @@ def render(clip, base, work, logo, codec, preview, used, library):
         subs = align(words, clip.get("phrases"))
         if clip.get("autoCaptions", True):
             subs = readable(subs, words, n / FPS)
+    hands=[]
+    if scout or subs:
+        try:
+            hands=gesture_review.scan(edit,poses,panels,set(boundaries),subs,work,clip.get("online",True))
+        except (ImportError,FileNotFoundError) as err:
+            if scout or any(b.get("gesture")=="auto" for b in (clip.get("direction") or {}).get("beats",[])):
+                raise MotionRequired(f"Install requirements-v2.txt and run --scout online once. {err}") from err
+            save(work/"manual-hand-review.json",dict(reason=str(err),review="Check hand action on the final crop manually."))
+            print(f"Hand detector unavailable. Inspect crop manually: {err}",flush=True)
+        save(work/"gestures.json",hands)
+        if scout:
+            print(f"{work}: {len(hands)} hand tracks. Review gestures.json and hands.jpg when present.")
+            return
     proposals = direction.propose(subs, used)
     dialogue = words or [
         dict(word=word, startSec=t, endSec=end)
@@ -482,8 +496,13 @@ def render(clip, base, work, logo, codec, preview, used, library):
         )
         clip = dict(clip, scenes=scenes)
     if brief is not None:
+        gesture_review.resolve(brief,hands)
         direction.validate(brief, subs, n/FPS, clip["scenes"])
         clip = dict(clip, direction=brief)
+    critique=gesture_review.critique(brief or {},clip["scenes"],hands)
+    save(work/"combination.json",critique)
+    if critique["issues"] and not preview:
+        raise MotionRequired(" ".join(critique["issues"])+f" See {work}")
     if any("study" in s for s in clip["scenes"]):
         from scene_examples.studies import materialize
         clip = dict(clip, scenes=materialize(clip["scenes"],work))
@@ -492,6 +511,7 @@ def render(clip, base, work, logo, codec, preview, used, library):
     review = opportunities(words, subs, clip["scenes"], used)
     review.update(proposals=proposals, direction=brief)
     beats = (brief or {}).get("beats", [])
+    props={b["start"]:subject_motion.load_prop(base/b["prop"]) for b in beats if b.get("mode")=="object" and b["kind"]=="surround"}
     # A title keeps one timing reference even if a caption changes underneath it.
     cue_rows = {b["start"]: next((row for row in subs if
                 row["times"][0] - 0.02 <= b["start"] < row["end"]), None)
@@ -647,7 +667,12 @@ def render(clip, base, work, logo, codec, preview, used, library):
                     active = subs[idx]["text"] if idx >= 0 and t < subs[idx]["end"] else ""
                     color = brief.get("accent","#ffcc53")
                     if beat["kind"]=="surround":
-                        subject_motion.paint(frame,beat,t,matte,trajectory[i],color)
+                        if baseline is not None:
+                            original_live=frame.copy()
+                        subject_motion.paint(frame,beat,t,matte,trajectory[i],color,props.get(beat["start"]))
+                        if baseline is not None:
+                            check=gesture_review.evidence(original_live,frame,matte)
+                            matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
                     elif "photo" in beat:
                         paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
                     elif beat["kind"] in ("headline","echo"):
@@ -698,7 +723,11 @@ def render(clip, base, work, logo, codec, preview, used, library):
         proof.sheet(work/("retry-composite.jpg" if retry else "composite.jpg"), composite=True)
         result["visualProof"] = proof.log
         result["placements"] = list(placements.values())
+        for check in matte_review:
+            if "placement" in check:
+                check["issues"].extend([check["start"],msg] for msg in gesture_review.inspect(check.get("visibility",[])))
         result["matteReview"] = matte_review
+        result["combination"]=critique
         return result, signature
 
     path = work / "render.mp4"
@@ -937,7 +966,7 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     }, np.array(signature)
 
 
-def run(plan, output, codec="libx264", preview=False, peers=()):
+def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
     output = output.resolve()
     check_work_path(output)
     projects = Path(__file__).resolve().parents[1] / "projects"
@@ -968,6 +997,11 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
     ):
         raise ValueError("Choose distinct, safe clip names")
     output.mkdir(parents=True, exist_ok=False)
+    if scout:
+        for clip in clips:
+            clip.setdefault("online",config.get("online",True))
+            render(clip,base,output/clip["name"],logo,codec,False,set(),None,scout=True)
+        return
     group = list(dict.fromkeys([*(p.resolve() for p in peers),plan]))
     preflight = review_batch(group)
     save(output / "preflight.json",preflight)
@@ -1081,6 +1115,7 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
+    parser.add_argument("--scout",action="store_true",help="Measure hands on cropped footage before authoring scenes")
     parser.add_argument("--peers",type=Path,nargs="+",default=[],help="Other plans from this batch")
     parser.add_argument(
         "output", type=Path, help="New directory for outputs and review files"
@@ -1097,6 +1132,6 @@ if __name__ == "__main__":
     ):
         parser.error("Use projects/<video-slug>/render-work/<run> for renders and audits")
     try:
-        run(args.plan, args.output, args.encoder, args.preview, args.peers)
+        run(args.plan, args.output, args.encoder, args.preview, args.peers,args.scout)
     except MotionRequired as error:
         parser.exit(2, f"{error}\n")

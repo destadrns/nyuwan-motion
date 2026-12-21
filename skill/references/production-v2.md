@@ -12,6 +12,20 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 ## Default adaptif
 
+### Analisis tangan dan kritik visual
+
+1. Buat plan dasar berisi watermark, nama, sumber, potongan, kamera, panel dan caption bertiming. Dari root jalankan `python scripts/production_v2.py plan.json projects/slug/render-work/scout1 --scout`. Gunakan folder baru tiap percobaan. Tahap ini tidak memerlukan adegan atau story. Instal requirements-v2.txt pada lingkungan baru. Model MediaPipe diunduh dengan verifikasi SHA-256 sekali, tanpa mengirim footage.
+2. Baca `<nama>/gestures.json` dan lihat `hands.jpg` jika tersedia. Lingkaran menandai pangkal telunjuk pada crop. Mesin mengambil sampel tiap enam frame. Tinjau juga bagian yang luput, gerakan cepat dan tangan di panel secara manual. Jangan menafsirkan semua gerakan sebagai demonstrasi. Periksa kata, kontak dan hasilnya bersama. Ulangi scout saat kamera berubah.
+3. Jika aksi diperagakan, pertahankan tangan di layar saat kontak. Pilih surround dengan `"gesture":"auto"` agar gerak terukur mengatur cahaya dan ilustrasi. Untuk benda di luar katalog, agen menggambar PNG RGBA asli dengan detail material, sisi terang dan bayangan pada latar transparan. Gunakan mode object dengan nama file relatif terhadap plan, pusat putar di tengah aset, sudut `turn` dalam derajat. Contoh struktur untuk pemutar volume
+
+```json
+{"kind":"surround","mode":"object","prop":"volume.png","turn":64,"gesture":"auto","behind":true,"anchor":"putar","start":2.1,"end":4.2,"reason":"Skala kenop bergerak mengikuti demonstrasi jari."}
+```
+
+   Gunakan satu shot minimal 1,2 detik. Bandingkan dua tangan jika sama-sama terlihat. Auto memilih lintasan terpanjang menurut jarak perpindahan di dalam beat. Untuk kontak yang lebih tepat ganti auto dengan pengukuran manual di bawah. Untuk gerak kompleks buat mekanisme tersendiri. Jangan mengulang benda berputar di semua topik.
+4. Tunjukkan akibat lewat cutaway orisinal jika memerlukan detail penuh. Selaraskan arah, warna dan keadaan benda pada sambungan. Kembalikan reaksi tanpa menutupi ekspresi. Kaitkan tiap keputusan dengan quote dan indeks di story. Pemeriksaan master mengulang deteksi dan menulis combination.json. Jika sebuah usulan keliru, dokumentasikan bukti dengan `direction.gestureReview` berupa daftar objek `{"at":2.1,"reason":"Tangan lain melintas di depan kamera dan menutup titik kontak."}`. Jelaskan juga jika insert mengganggu cerita. Hormati quiet yang disengaja. Hindari alasan generik untuk melewati pemeriksaan.
+5. Buka composite.jpg dan MP4 bersuara. Periksa saat tangan diam, bergerak dan berhenti. Cocokkan gerak objek dengan jari, periksa apakah siluet terbaca, apakah cahaya bocor ke wajah dan apakah sambungan ke adegan penuh menjelaskan akibat. Periksa `matteReview.visibility`, `combination`, `motionReview`, pending.json dan revision-required.json. Jika salah, revisi sendiri, ulangi render dan periksa ulang. Pemeriksaan piksel hanya mengukur keterlihatan dan perlindungan subjek, keputusan artistik tetap milik agen.
+
 Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasuk jika menjalankan plan lama. Mode preview tetap tersedia untuk menguji alternatif.
 
 ## Gerak di sekitar pembicara

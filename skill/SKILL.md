@@ -10,6 +10,8 @@ description: >-
 
 ## Urutan produksi
 
+**Podcast dan demo.** Jalankan [analisis tangan dan kritik visual](references/production-v2.md#analisis-tangan-dan-kritik-visual) pada crop awal. Agen memeriksa peluang, membuat objek yang sesuai, menghubungkan gestur dengan akibat dan memeriksa hasil render sendiri. Penuhi alur ini juga saat diminta bekerja mandiri.
+
 **Aturan lintas pembaruan.** Setiap fitur menambah pilihan. Pertahankan kemampuan lama dan keputusan yang telah disetujui. Ikuti [kombinasi dan revisi](references/production-v2.md#kombinasi-dan-revisi) pada setiap plan. Bandingkan gerak di footage, pergantian scene dan jeda reaksi per ucapan. Jika tangan menjelaskan aksi, agen sendiri [mengukur gestur](references/production-v2.md#interaksi-dengan-tangan) pada crop akhir, menggambar ilustrasi sesuai materi dan memeriksa cahaya serta kontak. Pakai `retainMotion` untuk melindungi pilihan lama saat menambah adegan.
 
 Untuk podcast, gunakan [penyatuan footage dan motion](references/production-v2.md#penyatuan-footage-dan-motion) bersama peta dialog. Agen memilih aksen dari kata yang benar-benar terdengar, membandingkan dua komposisi di frame asli dan memeriksa perpindahan masuk serta keluar sebelum menyerahkan hasil.

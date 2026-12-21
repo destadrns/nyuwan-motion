@@ -1,5 +1,7 @@
 # Instruksi produksi klip Nyuwanlex
 
+- Untuk setiap podcast termasuk demo, jalankan [analisis tangan dan kritik visual](skill/references/production-v2.md#analisis-tangan-dan-kritik-visual) dengan `production_v2.py --scout` pada plan awal. Buka hands.jpg dan gestures.json sebelum mendesain. Jika gerakan menjelaskan aksi, ilustrasikan mekanismenya mengikuti tangan di footage asli, perlihatkan akibatnya lewat adegan terpisah jika membantu, lalu beri ruang untuk respons. Periksa kombinasi dan revisi sendiri sebelum menyerahkan hasil.
+
 - Setiap pengembangan motion menambah pilihan dan menjaga kemampuan sebelumnya. Ikuti [kombinasi dan revisi](skill/references/production-v2.md#kombinasi-dan-revisi). Uji jalur lama, fitur baru dan plan gabungan. Pertahankan adegan yang disukai saat menambahkan gerak di sekitar pembicara, dan sebaliknya. Agen mengukur sendiri gestur pada framing akhir bila relevan.
 
 - Untuk setiap podcast, ikuti [peta dialog ke adegan](skill/references/podcast-workflow.md#peta-dialog-ke-adegan). Agen menulis keputusan yang terhubung ke ucapan, mengerjakan adegan, memeriksa hasil di atas footage, lalu merevisi sendiri sebelum publikasi. Uji seluruh plan bersama meski encode terpisah.

@@ -34,7 +34,7 @@ def review_batch(plans):
     for row in batch:
         for b in row["direction"].get("beats", []):
             if b["kind"]=="surround":
-                design = ("surround",b["mode"])
+                design = ("surround",b["mode"],b.get("prop"))
                 label = "speaker motion"
             elif b["kind"] in ("headline","echo"):
                 design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
@@ -190,6 +190,8 @@ def review(plan, used=None, history=None):
                 t for t in cue["anchors"] if not any(a<t+1.2 and b>t for a,b in occupied)
             ]
         info["liveReview"] = [b["mode"] for b in beats if b["kind"]=="surround"]
+        from gesture_review import ACTION
+        info["inspectGesture"] = [dict(at=r["times"][0],quote=r["text"]) for r in rows if ACTION.search(r["text"])]
         if not rows and words:
             rows = [dict(text=" ".join(w["word"] for w in words),
                          times=[w["startSec"] for w in words],
