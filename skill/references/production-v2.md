@@ -132,7 +132,7 @@ Gunakan satu `study` hanya bila aksi benar-benar sesuai. Mesin membuat aset di f
     ]
   },
   "scenes": [
-    {"effect":"video","start":12,"end":16,"style":"elapsed-time","reason":"Kedua waktu disebut berurutan","craft":"Jarum jam dan menit bergerak bersama","join":"blur","study":{"name":"dial","start":8,"end":10,"turn":0.25,"settle":0.8}}
+    {"effect":"video","start":12,"end":16,"style":"elapsed-time","reason":"Kedua waktu disebut berurutan","craft":"Jarum jam dan menit bergerak bersama","study":{"name":"dial","start":8,"end":10,"turn":0.25,"settle":0.8}}
   ]
 }
 ```
@@ -144,3 +144,13 @@ Di tingkat scene, start/end dalam detik klip. Di dalam dial, start/end berupa ja
 - aperture dengan phrase membuka bilah lensa. Gunakan bersama composite iris. tailoring menyusun pola blazer, lapisan kain, jahitan dan kancing.
 - commute dengan origin menunjukkan pulang pergi tanpa mereka-reka destinasi. Untuk negara nyata gunakan atlas dan batas geografis terverifikasi. road memperlihatkan kontak ban dengan jalan dan suspensi.
 - Lihat kode di scripts/scene_examples/editorial.py dan physical.py. Jika satu saja bagian penting tidak cocok, bangun adegan baru memakai scene_studio.film, aset berlisensi atau mesin yang sesuai. Jangan memaksakan studi menjadi template. Pelajari perubahan bentuk, kedalaman, urutan pengungkapan, jeda dan pengembalian fokus. Untuk hasil yang disukai, pertahankan field study dan composite dalam preserveScenes bersama effect dan style.
+
+## Penyatuan footage dan motion
+
+Ikuti [alur podcast](podcast-workflow.md). Ukur jeda, arah cahaya dan posisi wajah pada footage sebenarnya. Cari satu hubungan yang berubah saat pembicara bicara. Saat mengerjakan topik baru, terapkan prinsip berikut juga pada karya di luar katalog.
+
+- **Kata yang mengubah makna.** Pilih satu baris pendek yang sungguh memerlukan penekanan. Gunakan echo dengan label persis sama seperti caption, waktu mulai dan akhir sama, serta emphasis berisi frasa terakhir termasuk tanda baca. Contohnya untuk caption “sekitar empat jam” gunakan `"emphasis":"empat jam"`. Akhiran muncul pada onset kata pertama dalam frasa itu. Pilih aside untuk gaya majalah, press untuk angka ringkas, dialogue untuk percakapan atau focus untuk istilah penting. Uji keterbacaan dengan baju terang, warna kulit, watermark, dan shot sebelum pergantian. Jangan menyusun semua kalimat dengan judul bertingkat.
+- **Batas otomatis.** Echo dua kata yang cocok dengan caption bisa bertingkat tanpa field tambahan. Untuk lebih dari dua kata, tentukan emphasis sendiri. Gunakan maksimal tujuh kata, durasi minimal 0,95 detik dan sisa minimal 0,42 detik setelah onset penekanan. Jika kondisi ruang atau waktu tidak sesuai, gunakan bentuk ringkas. Split, matte, kicker dan display false mempertahankan penempatan lama. Jangan membocorkan punchline melalui teks di awal.
+- **Benda dan cahaya.** Material punya respons berbeda. Pada logam, buat pantulan tepi beserta bayangan bidang. Pada kain, kunci serat pada potongan yang dijahit. Pada perjalanan, gerakkan penanda relatif terhadap permukaan dan kunci label ke permukaannya. Gunakan relief skematik hanya untuk konsep pulang pergi. Jangan mengklaim jalur geografis aktual. Untuk perpindahan fisik cepat, periksa sapuan selama sebagian frame mengikuti kecepatan benda. Lihat scene_examples/optics.py dan editorial.py.
+- **Peralihan.** Study berdurasi minimal satu detik otomatis memakai develop bila join belum dipilih. Cahaya gambar menentukan urutan pengungkapan, sementara detail kedua sumber tetap tajam. Gunakan cut untuk lelucon cepat. Hormati join eksplisit dan art.videoJoin, termasuk pada revisi. Composite lower menjaga tekstur footage di balik tinta, cocok untuk garis terang di atas latar gelap. Jangan menaruhnya di wajah rendah. Composite iris memulihkan footage langsung lewat bukaan lensa. Jangan tambahkan blur kedua pada jalan keluar ini.
+- **Bukti.** Bandingkan versi lama dan baru di timestamp yang sama pada awal, perubahan, puncak dan sesudah keluar. Lihat gerak dengan suara normal dan periksa frame sebelum maupun sesudah pergantian. Catat apa yang makin jelas atau justru hilang di motion-notes.md. Jika animasi merusak ekspresi, makna atau kontras, susun ulang sebelum publikasi. Jangan menimpa master untuk uji gaya.

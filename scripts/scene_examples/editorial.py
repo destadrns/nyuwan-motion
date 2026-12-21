@@ -4,9 +4,11 @@ Coordinates are 1080 x 1920, leaving the lower third for live captions.
 
 from functools import lru_cache
 from math import cos, sin, pi
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scene_examples.materials import stock, dot, txt
 from scene_studio import smooth, font
+from scene_examples.optics import clock as dial, rim, halo
 
 
 @lru_cache(maxsize=5)
@@ -19,13 +21,6 @@ def trace(draw, points, u, color, width):
     if n:
         draw.line(points[: n + 1], color, width, joint="curve")
     return points[n]
-
-
-def halo(im, x, y, r, color):
-    glow = Image.new("RGBA", (270, 480))
-    dot(ImageDraw.Draw(glow), x / 4, y / 4, r / 4, color)
-    glow = glow.filter(ImageFilter.GaussianBlur(r / 7)).resize(im.size)
-    im.paste(glow, mask=glow)
 
 
 def divergence(t, u, *, turn=0.42, word):
@@ -84,45 +79,6 @@ def branches(t, u, *, origin, left, right, second=0.56):
     return im
 
 
-def dial(t, u, *, start, end, turn=0.39, settle=0.78):
-    """Continuous analog time travel from first hour to second, no invented intermediate stops."""
-    im = paper((29, 19, 32), (59, 39, 30)).copy()
-    x, y = 540, 774
-    d = ImageDraw.Draw(im)
-    k = smooth((u - turn) / (settle - turn))
-    hour = start + (end - start) * k
-
-    def pos(h, r):
-        a = h * pi / 6
-        return x + r * sin(a), y - r * cos(a)
-
-    halo(im, *pos(hour, 330), 230, (255, 153, 62, 130))
-    for r, col, w in [(418, "#a67c50", 2), (390, "#edca95", 3), (380, "#8c6a58", 1)]:
-        d.ellipse((x - r, y - r, x + r, y + r), outline=col, width=w)
-    for j in range(60):
-        d.line(
-            [pos(j / 5, 372), pos(j / 5, 338 if j % 5 == 0 else 359)],
-            "#e3c395",
-            4 if j % 5 == 0 else 2,
-        )
-    for i in range(1, 13):
-        txt(im, *pos(i, 296), str(i), 38, "#fbe1bf", "book")
-    d.arc(
-        (x - 381, y - 381, x + 381, y + 381),
-        start * 30 - 90,
-        hour * 30 - 90,
-        "#ffbd61",
-        15,
-    )
-    d.line([pos(hour, -39), pos(hour, 212)], "#fbe8c2", 18)
-    d.line([pos(hour * 12, -50), pos(hour * 12, 270)], "#f6ba70", 7)
-    dot(d, x, y, 20, "#d99e57")
-    dot(d, x, y, 8, "#3c2431")
-    if k in (0, 1):
-        txt(im, 540, 232, f"{round(hour):02d}.00", 74, "#f8d9b2")
-    return im
-
-
 def aperture(t, u, *, phrase):
     """The negative space in a real rotating iris reveals the spoken phrase."""
     im = paper((11, 15, 20), (29, 35, 40)).copy()
@@ -151,9 +107,12 @@ def aperture(t, u, *, phrase):
                 r = radius + (1250 - radius) * v
                 curve.append((x + r * cos(a), y + r * sin(a)))
             points += curve if edge == j else curve[::-1]
-        d.polygon(points, [(28, 37, 44), (35, 44, 52), (32, 41, 49)][j % 3])
+        shade = 0.72 + 0.28 * cos(j * pi / 5 + 0.51 * open_ + 2.2)
+        d.polygon(points, tuple(round(v * shade) for v in (46, 58, 70)))
+        d.line([(px + 3, py + 5) for px, py in points[:61]], "#0c1723", 7)
         d.line(points[:61], "#526069", 3)
-    for r in [475, 482, 505, 598, 622, 735]:
+    rim(im, x, y, 521)
+    for r in [598, 622, 735]:
         d.ellipse(
             (x - r, y - r, x + r, y + r), outline="#111c27", width=12 if r == 598 else 4
         )
@@ -166,6 +125,16 @@ def aperture(t, u, *, phrase):
             3,
         )
     return im
+
+
+@lru_cache(1)
+def fabric():
+    """Static twill in garment coordinates. Patterns stay fixed during the reveal."""
+    y, x = np.ogrid[0:1220, 0:1080]
+    warp = 0.08 * np.sin((x + y) * 1.12) + 0.04 * np.sin((x - y) * 1.67)
+    dist = np.abs(x - 540)
+    fold = 0.17 * np.cos((dist - 0.13 * y) / 38) + 0.10 * np.cos((dist + 0.06 * y) / 18)
+    return (1.02 + warp + fold + (540 - x) / 3400).astype("f")
 
 
 def tailoring(t, u):
@@ -211,11 +180,22 @@ def tailoring(t, u):
             shape([(110, 429), (183, 544), (116, 565), (186, 606), (0, 893)]), "#aa5450"
         )
         q.line(shape([(244, 978), (81, 989)]), "#411e2a", 15)
-        for yy in range(507, 1159, 9):
-            q.line(shape([(12, yy), (52, yy - 13)]), (93, 40, 42), 1)
+        q.line(shape([(240, 967), (84, 978)]), "#b77966", 3)
+        q.line(shape([(179, 545), (112, 566), (180, 608), (0, 893)]), "#d7796b", 3)
         cut = int(417 + 803 * reveal)
-        panel = cloth.crop((0, 0, 1080, cut))
-        im.paste(panel, (0, 0), panel)
+        left = 540 if sign > 0 else 90
+        box = (left, 420, left + 450, max(421, cut))
+        panel = np.array(cloth.crop(box))
+        light = fabric()[420 : box[3], left : left + 450, None]
+        panel[:, :, :3] = np.minimum(panel[:, :, :3] * light, 255)
+        panel = Image.fromarray(panel)
+        shade = (
+            panel.getchannel("A")
+            .filter(ImageFilter.GaussianBlur(12))
+            .point(lambda x: x * 0.34)
+        )
+        im.paste("#361d1a", (left + 7, 435, left + 457, box[3] + 15), shade)
+        im.paste(panel, box, panel)
         path = shape([(110 - 105 * v / 100, 438 + 445 * v / 100) for v in range(101)])
         for j in range(0, int(98 * smooth((u - 0.29) / 0.44)), 4):
             d.line(path[j : j + 3], "#f0b48f", 3)
@@ -229,34 +209,41 @@ def tailoring(t, u):
     return im
 
 
+@lru_cache(1)
+def terrain():
+    """Schematic shaded relief. No invented physical route or destination."""
+    y, x = np.ogrid[-1:1:2016j, -1:1:1176j]
+    h = (
+        np.sin(7 * y + 2 * np.cos(3 * x))
+        + np.cos(5 * x - 3 * y)
+        + 0.35 * np.cos(11 * x + 6 * y)
+    )
+    for n in (15, 29, 51):
+        h += 1.3 / n * np.sin(n * x + 1.5 * np.sin(n * y * 0.43))
+    dy, dx = np.gradient(h)
+    contours = np.exp(-(((h * 6 - np.round(h * 6)) / 0.08) ** 2))
+    v = np.clip(0.41 + 21 * dy + 13 * dx + 0.24 * contours, 0, 1)
+    return Image.fromarray(
+        (np.array([8, 22, 30]) + v[:, :, None] * [42, 85, 79]).astype("uint8")
+    )
+
+
 def commute(t, u, *, origin):
     """A return journey. An open destination avoids inventing a geographic endpoint."""
-    im = paper((10, 34, 37), (23, 48, 46)).copy()
+    dx = round(88 * smooth(u))
+    dy = round(76 * (1 - smooth(u)))
+    im = terrain().crop((dx, dy, dx + 1080, dy + 1920))
     d = ImageDraw.Draw(im)
-    for j in range(39):
-        d.line(
-            [
-                (
-                    x,
-                    j * 53
-                    + 64 * sin(x / 156 + j * 0.18 - u * 0.5)
-                    + 84 * cos(x / 330 + j * 0.07),
-                )
-                for x in range(-10, 1110, 6)
-            ],
-            "#335959",
-            2,
-        )
     path = [
-        (186 + 844 * v / 100, 928 - 294 * v / 100 + 98 * sin(v * pi / 49))
+        (228 - dx + 810 * v / 100, 964 - dy - 294 * v / 100 + 98 * sin(v * pi / 49))
         for v in range(101)
     ]
-    txt(im, 222, 809, origin, 63, "#fff2d1", "book")
+    txt(im, 306 - dx, 862 - dy, origin, 63, "#fff2d1", "book")
     for j in range(0, 100, 3):
         d.line(path[j : j + 2], "#bfcbbc", 4)
     k = smooth(u / 0.51) - smooth((u - 0.53) / 0.41)
     x, y = trace(d, path, k, "#fdb059", 10)
-    dot(d, 186, 928, 17, "#fff2d1")
+    dot(d, *path[0], 17, "#fff2d1")
     halo(im, x, y, 93, (255, 182, 90, 169))
     dot(d, x, y, 22, "#fbbb69")
     dot(d, x, y, 12, "#fff5d7")

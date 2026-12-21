@@ -81,9 +81,14 @@ def composite(source, insert, mode, u):
     h, w = source.shape[:2]
     y, x = np.ogrid[:h, :w]
     if mode == "lower":
-        alpha = np.clip((y.astype("f") / h - 0.30) / 0.16, 0, 1)
-        insert = np.roll(insert, 202, axis=0)
-        insert[:202] = source[:202]
+        # Keep texture and movement behind the ink. Never tint the eyes.
+        shift = round(h * 0.105)
+        insert = np.concatenate((source[:shift], insert[: h - shift]))
+        field = np.clip((y.astype("f") / h - 0.31) / 0.30, 0, 1)
+        field = field * field * (3 - 2 * field)
+        ink = np.clip((insert.max(axis=2).astype("f") - 76) / 85, 0, 1)
+        ink[: round(h * 0.38)] = 0
+        alpha = np.maximum(0.79 * field, ink)
     elif mode == "iris":
         radius = smooth((u - 0.61) / 0.36) * 1.5
         alpha = np.clip(

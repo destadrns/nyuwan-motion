@@ -89,8 +89,8 @@ def apply_art(clip):
     if not isinstance(brief,dict) or not isinstance(brief.get("art"),dict):
         return clip
     art = brief["art"]
-    if art.get("videoJoin","blur") not in ("blur","cut","mist"):
-        raise ValueError("Choose blur, cut or mist for art.videoJoin")
+    if art.get("videoJoin","blur") not in ("blur","cut","mist","develop"):
+        raise ValueError("Choose blur, cut, mist or develop for art.videoJoin")
     if art.get("typeStyle","compact") not in ("compact","display","masked"):
         raise ValueError("Choose compact, display or masked for art.typeStyle")
     result = dict(clip)
@@ -165,6 +165,14 @@ def validate(direction, rows, duration, scenes):
             from shot_type import FACES
             if beat["kind"] not in ("headline","echo") or beat["layout"] not in FACES:
                 raise ValueError("Invalid typographic layout")
+        if "emphasis" in beat:
+            label = beat.get("label",beat["anchor"])
+            stress = beat["emphasis"]
+            if (beat["kind"]!="echo" or not isinstance(stress,str) or not stress.strip()
+                or not label.endswith(" "+stress) or not any(
+                    row["text"]==label and abs(row["times"][0]-a)<.04 and abs(row["end"]-b)<.04
+                    for row in rows)):
+                raise ValueError("Match echo to the full timed caption and emphasize its final phrase")
         if beat["kind"] not in KINDS or not beat.get("reason"):
             raise ValueError("Explain each supported motion choice")
         if not isinstance(beat.get("behind",False),bool):

@@ -10,6 +10,8 @@ description: >-
 
 ## Urutan produksi
 
+Untuk podcast, gunakan [penyatuan footage dan motion](references/production-v2.md#penyatuan-footage-dan-motion) bersama peta dialog. Agen memilih aksen dari kata yang benar-benar terdengar, membandingkan dua komposisi di frame asli dan memeriksa perpindahan masuk serta keluar sebelum menyerahkan hasil.
+
 **Podcast dari tautan apa pun.** Agen menyusun sendiri [peta dialog ke adegan](references/podcast-workflow.md#peta-dialog-ke-adegan) sebelum master. Tulis di `direction.story` dalam plan yang dibaca renderer. Jalankan pemeriksaan seluruh batch, selesaikan sendiri kekurangan visual dan uji pada MP4. Jangan berhenti pada uraian art, garis subtitle atau satu judul. Pakai adegan dari repo atau buat gerak orisinal ketika mekanisme yang diperlukan belum ada. Jangan meminta pengguna menentukan teknik.
 
 1. Ikuti intake di bawah. Untuk podcast baca [alur editorial](references/podcast-workflow.md), lalu [pencarian momen](references/moments.md). Prioritaskan momen yang kuat dan utuh. Gunakan kembali slug video sumber.

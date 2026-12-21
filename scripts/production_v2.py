@@ -582,9 +582,11 @@ def render(clip, base, work, logo, codec, preview, used, library):
                             if e.get("composite"):
                                 from scene_examples.studies import composite
                                 frame = composite(original,frame,e["composite"],(i-a)/max(1,b-a-1))
-                            mode = e.get("join","blur" if art and b-a>=30 else "cut")
+                            mode = e.get("join","develop" if "study" in e and b-a>=30 else "blur" if art and b-a>=30 else "cut")
+                            # A returning iris has already revealed the source.
+                            exiting = e.get("composite")=="iris" and (i-a)/max(1,b-a-1)>.61
                             frame = creative_render.join_shot(original,frame,mode,(i-a)/FPS,
-                                                              (b-1-i)/FPS if b<n else 1.)
+                                                              (b-1-i)/FPS if b<n and not exiting else 1.)
                         if e["effect"] in ("photo", "video"):
                             split = False
                 t = i / FPS
