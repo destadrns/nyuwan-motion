@@ -1,5 +1,23 @@
 # Produksi adaptif Nyuwanlex
 
+## Detail wajah dengan Real-ESRGAN
+
+Untuk render final V2, `aiUpscale` per klip memakai `"auto"` bila tidak diisi. Jika NCNN dan bobot General x4v3 lokal tersedia, proses hanya wajah yang terdeteksi di crop tunggal dengan pembesaran di atas 2×. Panel bertumpuk, preview, inset lebar, sumber di bawah 320 piksel pada sisi pendek, dan frame adegan motion memakai jalur biasa. Gunakan `"off"` untuk HD biasa atau `"on"` untuk meminta kesalahan bila perangkat lunak atau frame yang memenuhi syarat tidak tersedia. `aiGpu` opsional memilih indeks Vulkan sesuai perangkat setempat. Jangan menyalin indeks dari komputer lain.
+
+Pasang NCNN melalui scripts/setup_bins.py. Dengan PyTorch yang mendukung weights_only, unduh [bobot resmi General x4v3](https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth) lalu jalankan `python scripts/convert_general.py path/to/realesr-general-x4v3.pth` sekali. Konverter memeriksa SHA-256 dan menyimpan model di bin/realesrgan/models. Tidak ada unduhan saat render.
+
+Hasil AI dicampur maksimum 48% sebelum subtitle dan watermark. Ini memperkirakan tekstur, bukan bukti detail asli. Periksa mata, rambut, gerak bibir dan kedipan di transisi. Bandingkan dengan versi HD sebelum memilih master. Cek aiDetailFrames di review.json dan ai-frames.json per klip. Proses ini menambah waktu dan ruang kerja disk.
+
+## Podcast empat orang
+
+Hitung seluruh peserta episode, termasuk host dan co-host, meskipun kamera hanya menampilkan dua orang bergantian. Untuk empat peserta, wajib tulis `"speakerCount": 4` di tingkat teratas plan. Renderer V2 menonaktifkan panel otomatis dan panel bertumpuk dari plan lama. Gunakan satu wajah penuh per layar. Ikuti pembicara aktif dan potong ke reaksi tunggal saat relevan. Periksa ulang pergantian kamera, gestur, timecode, subtitle sumber dan akhir respons. Koreksi `camera` per shot jika tracking meleset.
+
+## Detail gambar podcast
+
+Gunakan media_prep.py download dengan batas default 2160p. Cek resolusi asli dengan ffprobe. Pertahankan tinggi sumber semaksimal mungkin dan hindari encode perantara tambahan. Jika crop vertikal membutuhkan pembesaran di atas 2×, bandingkan framing penuh dengan framing lebih lebar memakai inset_crop sebelum mengunci shot. Jaga wajah, teks bawaan, dan ruang subtitle. Hindari zoom tambahan jika detail wajah mulai pecah.
+
+Renderer memakai interpolasi bikubik dan penajaman ringan pada footage yang diperbesar lebih dari 1,25× sebelum grafis. Master memakai x264 CRF 13 atau NVENC CQ 15. Bandingkan mata, rambut dan tepi kacamata pada skala asli serta saat bergerak. Periksa halo dan noise. Bitrate mengikuti isi gambar.
+
 Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
 Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui. Tahap pemilihan topik, persetujuan momen, rencana gerak, penawaran watermark dan paket upload tetap mengikuti SKILL.md. Jangan menyimpan logo, handle atau media pribadi di Git. Jangan memakai file proyek pengguna lain sebagai dependensi.
@@ -14,7 +32,7 @@ Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. 
 - YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split dan override, renderer mencoba sekali dengan crop lebih lebar dan mempertahankan revisi hanya jika daftar frame bermasalah berkurang tanpa temuan baru. Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
 - Subtitle DM Sans hingga 60 px pada kanvas 1080×1920 mengikuti posisi panel. Frasa cepat dapat digabung tanpa membuang kata atau melewati pergantian speaker yang ditandai. Gunakan autoCaptions false untuk mempertahankan pembagian frasa eksplisit.
 - cuts mengacu pada waktu sumber. sourceWords opsional berupa array token sumber atau path JSON dengan key words untuk mendeteksi potongan di tengah kata. words tetap relatif terhadap edit. Durasi audio sumber yang tersedia diperiksa sebelum padding. Audit boundaryReview mencatat frasa awal, akhir dan risiko ujung terlalu rapat. Dengarkan kedua sisi potongan untuk memastikan makna tuntas.
-- Agen menulis `"upload":{"title":"Judul","description":"Deskripsi dan hashtag"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri. Setelah render atau revisi, ikuti [tahap 4.3](../SKILL.md#43-judul-dan-deskripsi-siap-salin-di-chat). Tampilkan upload.title dan upload.description langsung di chat dalam dua blok salin terpisah per klip, meski TXT sudah dibuat.
+- Agen menulis `"upload":{"title":"Judul","description":"#Tokoh #Acara #Topik #PodcastIndonesia #Caclips"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri. Setelah render atau revisi, ikuti [tahap 4.3](../SKILL.md#43-judul-dan-hashtag-siap-salin-di-chat). Tampilkan upload.title dan upload.description langsung di chat dalam satu blok salin per klip, meski TXT sudah dibuat.
 
 ## Persiapan
 

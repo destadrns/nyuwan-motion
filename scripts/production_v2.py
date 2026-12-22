@@ -10,6 +10,7 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+import ai_detail
 import video_matte
 import shot_type
 import motion_proof
@@ -111,7 +112,7 @@ def prepare(clip, base, edit):
             "-preset",
             "veryfast",
             "-crf",
-            "15",
+            "12",
             "-c:a",
             "aac",
             "-b:a",
@@ -151,7 +152,7 @@ def prepare(clip, base, edit):
         "-preset",
         "veryfast",
         "-crf",
-        "15",
+        "12",
         "-c:a",
         "aac",
         "-b:a",
@@ -392,9 +393,9 @@ def encoder(edit, path, clip, base, codec, preview):
         codec,
     ]
     args += (
-        ["-preset", "veryfast", "-crf", "16"]
+        ["-preset", "veryfast" if preview else "fast", "-crf", "16" if preview else "13"]
         if codec == "libx264"
-        else ["-preset", "p5", "-cq", "18", "-b:v", "0"]
+        else ["-preset", "p5", "-cq", "18" if preview else "15", "-b:v", "0"]
     )
     if preview:
         args += ["-vf", "scale=540:960"]
@@ -509,6 +510,10 @@ def render(clip, base, work, logo, codec, preview, used, library):
     head = caption(title, keys, title=True) if title else None
     save(work / "captions.json", subs)
     save(work / "camera.json", poses.round(6).tolist())
+    ai = ai_detail.prepare(edit, work, track, poses, panels, table,
+                           "off" if preview else clip.get("aiUpscale", "auto"),
+                           clip.get("aiGpu"))
+    save(work / "ai-frames.json", ai)
 
     def encode(path, retry):
         proof = motion_proof.Proof(beats,clip["scenes"])
@@ -534,6 +539,8 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 if retry and wider[i]:
                     frame = inset_crop(im, x)
                     split = False
+                elif i in ai:
+                    ai_detail.blend(frame, im.shape, poses[i], work, i, ai[i])
                 if art:
                     creative_render.grade(frame,art)
                 if i in table:
@@ -674,6 +681,7 @@ def render(clip, base, work, logo, codec, preview, used, library):
         proof.sheet(work/("retry-design.jpg" if retry else "design.jpg"))
         proof.sheet(work/("retry-composite.jpg" if retry else "composite.jpg"), composite=True)
         result["visualProof"] = proof.log
+        result["aiDetailFrames"] = sum(not retry or not wider[i] for i in ai)
         result["placements"] = list(placements.values())
         result["matteReview"] = matte_review
         return result, signature
@@ -745,6 +753,9 @@ def render(clip, base, work, logo, codec, preview, used, library):
                 candidate.unlink()
                 (work / "retry-motion.jpg").unlink(missing_ok=True)
             report["initialFaceEdges"] = edges
+    # Retain coordinates for review, but release large tiles after any retry.
+    for index in ai:
+        (work / "ai-detail" / f"{index:06}.png").unlink(missing_ok=True)
     report["motionCandidates"] = len(review["candidates"])
     report["direction"] = brief
     report["composition"] = direction.composition(brief or {}, clip["scenes"], n/FPS)
@@ -762,7 +773,7 @@ def inset_crop(frame, x):
     h, w = frame.shape[:2]
     width = min(w, round(h * 0.72))
     left = int(np.clip(x * w - width / 2, 0, w - width))
-    tile = cv.resize(frame[:, left : left + width], (1080, round(1080 * h / width)))
+    tile = cv.resize(frame[:, left : left + width], (1080, round(1080 * h / width)), interpolation=cv.INTER_CUBIC)
     if len(tile) >= 1920:
         return crop(frame, x, 0.5, 1)
     canvas = cv.resize(
@@ -914,6 +925,13 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     }, np.array(signature)
 
 
+def podcast_layout(config, clip):
+    """A four-person episode may show only one pair in each source shot."""
+    if config.get("speakerCount") == 4:
+        return {**clip, "autoSplit": False, "panels": []}
+    return clip
+
+
 def run(plan, output, codec="libx264", preview=False, peers=()):
     output = output.resolve()
     check_work_path(output)
@@ -928,7 +946,7 @@ def run(plan, output, codec="libx264", preview=False, peers=()):
     if "watermark" not in config:
         raise ValueError("Ask the user for watermark src, text, or explicit null")
     logo = watermark(config["watermark"], base)
-    clips = config["clips"]
+    clips = [podcast_layout(config, clip) for clip in config["clips"]]
     if not 1 <= len(clips) <= 5:
         raise ValueError("Expected 1 to 5 clips")
     for clip in clips:

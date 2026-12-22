@@ -319,14 +319,19 @@ def watermark(spec, base):
                 raise ValueError("Watermark width must be 1..200 pixels")
             img.thumbnail((width, 100), Image.Resampling.LANCZOS)
     else:
-        img = Image.new("RGBA", (500, 82))
-        d = ImageDraw.Draw(img)
-        if font(39).getlength(spec["text"]) > 490:
+        size = int(spec.get("fontSize", 39))
+        if not 8 <= size <= 200:
+            raise ValueError("Invalid watermark fontSize")
+        fnt = font(size)
+        text_w = fnt.getlength(spec["text"])
+        if text_w > 1000:
             raise ValueError("Watermark text too long")
+        img = Image.new("RGBA", (int(text_w) + 16, size * 2 + 8))
+        d = ImageDraw.Draw(img)
         d.text(
-            (3, 41),
+            (8, img.height // 2),
             spec["text"],
-            font=font(39),
+            font=fnt,
             fill="white",
             anchor="lm",
             stroke_width=2,
@@ -341,5 +346,9 @@ def watermark(spec, base):
         "top-left": (64, 92),
         "top-center": ((1080 - img.width) // 2, 92),
         "above-caption": ((1080 - img.width) // 2, 1150 - img.height),
+        # Remotion WatermarkOverlay 'center': horizontally centered, top at
+        # y=1085 on the 1080x1920 canvas (slightly below middle, above the
+        # caption zone at y~1215-1375).
+        "center": ((1080 - img.width) // 2, 1085),
     }[spec.get("position", "top-left")]
     return x, y, overlay(img)

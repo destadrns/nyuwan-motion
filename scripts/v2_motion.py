@@ -278,13 +278,18 @@ def crop(frame, x=0.5, y=0.5, zoom=1):
     scale = min(w / 1080, h / 1920) / zoom
     left = max(0, min(w - 1080 * scale, x * w - 540 * scale))
     top = max(0, min(h - 1920 * scale, y * h - 960 * scale))
-    return cv.warpAffine(
+    tile = cv.warpAffine(
         frame,
         np.array([[scale, 0, left], [0, scale, top]]),
         (1080, 1920),
-        flags=cv.INTER_LINEAR | cv.WARP_INVERSE_MAP,
+        flags=cv.INTER_CUBIC | cv.WARP_INVERSE_MAP,
         borderMode=cv.BORDER_REPLICATE,
     )
+    # Restore local contrast only on enlarged footage, before text and graphics.
+    if scale < 0.8:
+        soft = cv.GaussianBlur(tile, (7, 7), min(2.0, 0.75 / scale))
+        cv.addWeighted(tile, 1.42, soft, -0.42, 0, dst=tile)
+    return tile
 
 
 EFFECTS = {"fold", "mercury", "plaster", "mist", "rain", "annotate", "photo", "video"}

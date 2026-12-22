@@ -1,5 +1,7 @@
 # Instruksi produksi klip Nyuwanlex
 
+- Podcast empat orang memakai satu pembicara per layar, tanpa panel atas-bawah. Cantumkan `"speakerCount": 4` di root plan V2 meskipun setiap shot hanya berisi sepasang peserta. Pindah ke reaksi tunggal bila mendukung dialog.
+
 - Ikuti alur [Nyuwanlex](skill/SKILL.md) dan [pemeriksaan akhir klip](skill/references/clip-review.md).
 - Ketuntasan cerita wajib untuk setiap kandidat dan MP4. Catat pemicu dan payoff beserta timestamp sumber. Jika hook membuka pertanyaan atau konflik, cari jawabannya atau dampak akhirnya dari percakapan yang sama sebelum mengunci potongan.
 - Kalau jawabannya muncul belakangan, lanjutkan sampai selesai. Pangkas selingan untuk mengejar target durasi sambil menjaga konteks dan sambungan dialog. Jika batas durasi yang diminta tetap tidak muat, cari momen utuh lain atau jelaskan pilihannya kepada pengguna. Kalau payoff belum ada di sumber yang tersedia, jangan nyatakan momen terpilih selesai.

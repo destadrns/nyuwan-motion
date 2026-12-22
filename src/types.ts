@@ -262,6 +262,12 @@ export interface OverlayBeat {
     | 'adaptive-story-quote'
     | 'adaptive-process-flow'
     | 'adaptive-meter-shift'
+    | 'adaptive-shutter-freeze'
+    | 'adaptive-road-reenactment'
+    | 'adaptive-absurd-filmstrip'
+    | 'adaptive-playoff-gate'
+    | 'adaptive-scouting-paper'
+    | 'adaptive-tunnel-fork'
     | 'adaptive-duel-compare'
     | 'adaptive-clip-cutaway'
     | 'adaptive-editorial-stage'
@@ -343,7 +349,7 @@ export interface OverlayBeat {
 export interface WatermarkConfig {
   src?: string;
   text?: string;
-  position?: 'top-left' | 'top-center' | 'above-caption';
+  position?: 'top-left' | 'top-center' | 'above-caption' | 'center';
   opacity?: number;
   size?: number;
   fontSize?: number;

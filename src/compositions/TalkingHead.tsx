@@ -80,6 +80,9 @@ import {
   VoiceWaveWidget,
 } from '../components/AssetLibrary';
 import { Captions } from '../components/Captions';
+import { ShutterFreeze } from '../components/ShutterFreeze';
+import { AbsurdFilmstrip, RoadReenactment } from '../components/StoryBeats07';
+import { PlayoffGate, ScoutingPaper, TunnelFork } from '../components/StoryBeats14';
 import {
   CinemaRackGaugeScene,
   CinemaRadiologyVerdictScene,
@@ -272,6 +275,9 @@ const FULL_STAGE_OVERLAYS = new Set<OverlayBeat['type']>([
   'adaptive-duel-compare',
   'adaptive-clip-cutaway',
   'adaptive-editorial-stage',
+  'adaptive-playoff-gate',
+  'adaptive-scouting-paper',
+  'adaptive-tunnel-fork',
   'living-search-scan',
   'living-rule-breaker',
   'living-lottie-stage',
@@ -404,6 +410,12 @@ export const OverlayCard: React.FC<{
   if (beat.type === 'narrative-journey-path') return <NarrativeJourneyPath beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'narrative-morph-shift') return <NarrativeMorphShift beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'narrative-doc-annotate') return <NarrativeDocAnnotate beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-shutter-freeze') return <ShutterFreeze beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-road-reenactment') return <RoadReenactment beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-absurd-filmstrip') return <AbsurdFilmstrip beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-playoff-gate') return <PlayoffGate beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-scouting-paper') return <ScoutingPaper beat={beat} local={local} total={total} fps={fps} />;
+  if (beat.type === 'adaptive-tunnel-fork') return <TunnelFork beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-word-flash') return <KineticWordFlash beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-rack-focus') return <KineticRackFocus beat={beat} local={local} total={total} fps={fps} />;
   if (beat.type === 'kinetic-editorial-roll') return <KineticEditorialRoll beat={beat} local={local} total={total} fps={fps} />;

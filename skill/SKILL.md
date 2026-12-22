@@ -23,6 +23,7 @@ description: >-
 
 ## Aturan Utama
 - **Desain adaptif sebelum memilih aset.** Baca [panduan desain](./references/adaptive-design.md) sebelum menyusun momen. Petakan perubahan makna sepanjang setiap klip. Untuk bagian yang perlu dijelaskan, bandingkan dua mekanisme berbeda. Pilih sendiri dengan mempertimbangkan ritme, komposisi, material, dan fungsi visual. Satu benda atau satu ilustrasi tidak otomatis memenuhi kebutuhan seluruh klip. Periksa juga peluang animasi proses, hubungan, waktu, skala dan pilihan.
+- **Hindari motion monoton.** Baca [tata bahasa motion adaptif](../ADAPTIVE-MOTION-GRAMMAR.md) untuk peta momen ke konsep visual, pacing dan gate anti-slop. Jika berbeda dengan panduan ini soal encoding, watermark atau format kirim, ikuti panduan ini.
 - **Animasi orisinal otomatis.** Baca [prosedur animasi orisinal](./references/motion-v4.md) sebelum render. Jika topik tidak ada di katalog, agen wajib merancang dan membuat gerak yang menjelaskan ide atau aksi tersebut tanpa menunggu instruksi desain. Jika muncul pending.json, selesaikan setiap motion-request.json sendiri, render ulang ke output baru dan lihat hasilnya sampai layak. Jangan serahkan batch parsial.
 - **Nyuwanlex adaptif.** Untuk podcast atau batch potongan video, gunakan [renderer adaptif](./references/production-v2.md) melalui scripts/production_v2.py setelah intake dan persetujuan momen. Baca sebelum menyusun rencana adegan. Gunakan mesin bawaan untuk crop, caption, preview dan audit. Untuk adegan yang membutuhkan teknik lain, buat insert khusus di Remotion, Blender atau mesin yang cocok dan masukkan sebagai video. Jangan mengganti tracking dengan renderer satu kali. Pertahankan tahap persetujuan pengguna.
 - **Biarkan animasi menjelaskan adegan.** Jangan otomatis menempelkan tulisan “ILUSTRASI”, “SIMULASI”, “REKONSTRUKSI” atau judul teknis serupa pada cutaway. Pertahankan ucapan asli di subtitle, watermark, dan keterangan yang menambah informasi. Jika visual berisiko disangka rekaman asli, pilih gaya yang jelas berbeda atau kembali ke pembicara.
@@ -30,7 +31,7 @@ description: >-
 - **Pilih visual berdasarkan isi percakapan.** Pertahankan wajah untuk reaksi atau jeda penting. Gunakan foto, B-roll atau animasi hanya jika menambah informasi. Tidak ada kuota aset daring atau jumlah sisipan.
   - Cari di katalog lokal dahulu. Untuk bukti faktual, cek konteks, asal, izin dan isi aset sebelum memakainya. Jika objek perlu melakukan aksi khusus, buat sendiri sesuai [Natural Motion](./references/natural-motion.md). Kembali ke pembicara jika sumber tidak memadai.
   - **Tata Letak Bersih & Anti-Bocor:** Jangan menaruh `kinetic-callout`/`hud-tag` menutupi wajah/kepala pembicara, selalu set `"behindHead": []` agar default `Root.tsx` tidak bocor, dan gunakan transisi keluar solid tanpa *ghosting* ([SceneTransition.tsx](../src/components/SceneTransition.tsx)).
-  - **Preferensi Output Tetap:** Folder per video `output/<video-slug>/`, `captionStyle: "calm-clean"` (`DM Sans 550`), `1080×1920 30fps CRF 16 bt709`, dan tampilkan langsung di chat dua blok salin per klip (judul lalu deskripsi) sesuai tahap 4.3 kecuali pengguna meminta format lain.
+  - **Preferensi Output Tetap:** Folder per video `output/<video-slug>/`, `captionStyle: "calm-clean"` (`DM Sans 550`), `1080×1920 30fps bt709` (Remotion CRF 16, master V2 CRF 13), dan tampilkan langsung di chat satu blok salin per klip (judul dan hashtag) sesuai tahap 4.3 kecuali pengguna meminta format lain.
 - **Sebelum menyetujui hasil**, baca [pemeriksaan per klip](./references/clip-review.md). Bandingkan video dengan audio sebelum dan sesudah pergantian pembicara, termasuk saat laporan otomatis kosong. Periksa subtitle pada gambar bergerak.
 - **Kamera tenang.** Mulai dari cameraPush false dan cameraBeats kosong. Pertahankan crop jika pembicara masih nyaman di dalam frame. Jangan ikuti anggukan, gerak tangan, tawa pendengar atau jeda pendek. Periksa smart-crop --dry-run dan lihat sebelum, saat dan sesudah tiap perpindahan. Pada shot statis dengan pembicara jelas, kunci framing per shot jika ASD salah. Zoom hanya saat menambah makna, jangan ditumpuk dengan pan. Tinjau video bergerak pada kecepatan normal.
 - **Shot panel dan koreksi terakhir.** Pada layar ponsel, cek ukuran wajah selama satu giliran penuh. Dekatkan pembicara ketika shot lebar membuat ekspresi sulit terbaca. Tinjau teks akhir terhadap audio, terutama angka, istilah yang salah dengar dan potongan satu kata. Cocokkan aksi, kontak dan akibat pada sisipan dengan ucapan. Ikuti [pemeriksaan per klip](./references/clip-review.md) sebelum menyerahkan hasil.
@@ -41,7 +42,7 @@ description: >-
   - `scripts/media_prep.py smart-crop` kini menjalankan **Non-Causal Per-Shot Active Speaker Solver** secara default:
     1. **Anti-Poster / Objek Dinding Statis (`purgedStaticObjects`):** Mengukur gerak piksel kepala (`head_diffs`) dan variasi posisi sepanjang shot; otomatis membuang false-positive poster, helm, atau objek diam di tepi layar (`< 8.5%` / `> 91.5%`).
     2. **Zero-Lag Frame-0 Speaker Lock:** Melakukan lookahead `0.85s` di awal setiap shot agar sejak frame 0 langsung mengunci pembicara yang sebenarnya (bukan menebak berdasarkan luas kotak).
-    3. **Lip-Motion ASD + Audio RMS + Side-Profile Fallback (`0.36`):** Mengukur gerak bibir/rahang landmark mulut YuNet resolusi penuh + gating audio RMS + histeresis anti-jitter (`hold >= 0.95s`, `sustain >= 0.30s`) + interpolasi gap dua arah dalam shot yang sama.
+    3. **Lip-Motion ASD + Audio RMS + Side-Profile Fallback (`0.36`):** Mengukur gerak bibir/rahang landmark mulut YuNet resolusi penuh + gating audio RMS + histeresis anti-jitter (`hold >= 1.25s`, `sustain >= 0.60s`) + interpolasi gap dua arah dalam shot yang sama.
   - Gunakan `--dry-run` untuk inspeksi `purgedStaticObjects`, `minCenterX..maxCenterX`, dan `speakerSwitches` tanpa render.
 - **Komposisi mengikuti footage dan fokus cerita.**
   - **Uji kecocokan gerak:** tulis aksi utama dalam satu kalimat. Cocokkan efek dengan material dan makna. Untuk hati retak gunakan denyut, belahan yang menjauh, lalu diam. Simpan tuangan dan uap untuk minuman. Ikuti uji tiga fase di [Living Motion Craft](./references/living-motion-craft.md).
@@ -50,9 +51,10 @@ description: >-
   - Foto latar, blur, Lottie, ikon, judul dan tekstur bersifat opsional. Lepas unsur yang tidak menambah makna atau mengalihkan perhatian.
 - **Watermark Transparan Lintas Platform (`WatermarkOverlay.tsx`):**
   - **Referensi Posisi Optimal (YouTube Shorts + TikTok + Facebook Reels Universal Safe Zone `1080×1920`):**
-    - **`top-left` (Default Terbaik):** `x: 64, y: 255` — tepat di bawah header/tab aplikasi, bebas dari rail tombol kanan (`150–205px`), bebas dari teks/caption bawah (`510–672px`), dan tidak menutupi wajah.
-    - **`top-center` (Jika sumber punya logo kiri-atas seperti *"CLOSE THE DOOR"*):** `y: 248`, rata tengah agar tidak bertabrakan dengan logo podcast sumber.
-    - **`above-caption` (Anti-crop ekstra):** `y: 1135`, rata tengah halus di atas zona subtitle.
+    - **`top-left` (default):** `x: 64`, `y: 155` di Remotion dan `y: 92` di V2 — bebas dari rail tombol kanan (`150–205px`), bebas dari teks/caption bawah (`510–672px`), dan tidak menutupi wajah.
+    - **`top-center` (Jika sumber punya logo kiri-atas seperti *"CLOSE THE DOOR"*):** `y: 150` di Remotion dan `y: 92` di V2, rata tengah agar tidak bertabrakan dengan logo podcast sumber.
+    - **`above-caption` (Anti-crop ekstra):** `y: 1135` di Remotion, tepi bawah di `y: 1150` di V2, rata tengah halus di atas zona subtitle.
+    - **`center`:** `y: 1085` di kedua jalur, rata tengah di bawah titik tengah layar dan di atas zona subtitle.
   - **Transparansi & Ukuran Ideal:** `opacity: 0.24` (rentang optimal `0.15–0.30`), lebar `110–140px` (`8–12%` lebar layar), warna putih monokrom + subtle drop shadow agar tetap terbaca di latar gelap maupun terang.
   - Gunakan identitas yang dipilih pengguna saat intake. Jangan mengambil logo proyek lain atau menetapkan nama kanal bawaan. Simpan file watermark di proyek lokal pengguna. Gunakan posisi top-center bila logo sumber memenuhi kiri atas.
 - **Motion Sesuai Alur Cerita (Story-Driven Choreography, BUKAN Tempel Aset Lalu Digoyang):**
@@ -62,7 +64,7 @@ description: >-
   - **FPS Optimal Anti-Pecah:**
     - **Default Podcast / TalkingHead / Edukasi: `30 fps`** (`"fps": 30` di `project.json`) — pada batas bitrate TikTok & FB Reels, `30 fps` memberi **2× data per frame** dibanding `60 fps` sehingga wajah, rambut, dan teks tetap tajam tanpa pecah/macro-blocking (plus render 2× lebih cepat).
     - **Gaming / Sports / Fast Action ONLY: `60 fps`** — hanya bila footage sumber asli 60fps & gerakan cepat, gunakan `CRF 15` (`15–20 Mbps`).
-  - **Master Encoding (`remotion.config.ts`):** H.264 High (`yuv420p`, `--color-space=bt709`), **`CRF 16`** (`10–15 Mbps` @ 30fps), `jpegQuality: 95`, `x264Preset: medium`, audio AAC **`320k`** 48kHz (`-14 LUFS`).
+  - **Master Encoding Remotion (`remotion.config.ts`; V2 memakai CRF 13 atau NVENC CQ 15, audio AAC `256k`):** H.264 High (`yuv420p`, `--color-space=bt709`), **`CRF 16`** (`10–15 Mbps` @ 30fps), `jpegQuality: 95`, `x264Preset: medium`, audio AAC **`320k`** 48kHz (`-14 LUFS`).
 - **Durasi mengikuti aksi dan batas mesin.** Jaga wajah dan respons tetap dominan. Untuk overlay Remotion yang diaudit verify_sync.py, pertahankan batas 4,5 detik dan rasio wajah minimal 70%. Efek editorial Python menerima 1–4,5 detik. Untuk video khusus, sesuaikan dengan aksi lengkap dan dialog. Jangan memotong akibat atau mengulur waktu demi angka.
 - **Suara.** Pertahankan dialog dan ruang hening. BGM opsional. Pilih foley hanya untuk aksi yang terdengar. Gunakan [pustaka suara](./references/sound-design-pack.md) sesuai kebutuhan.
 - **ANTI-SLOP MULTI-CLIP & MAX 5 CLIPS PER BATCH (WAJIB saat diminta `>= 2 clip`):**
@@ -177,18 +179,17 @@ Jika `node_modules` atau `bin/` belum ada, jalankan `npm install` dan `python sc
 
 Render ke run baru, tinjau semua MP4, lalu ikuti [prosedur publikasi](references/clip-review.md#publikasi). Bersihkan hanya sisa sementara milik sumber ini setelah selesai dengan python scripts/media_prep.py cleanup --video-slug <video-slug>. Tambahkan --all-raw hanya atas permintaan eksplisit pengguna untuk menghapus bahan sumber tersebut.
 
-### 4.3 Judul dan deskripsi siap salin di chat
+### 4.3 Judul dan hashtag siap salin di chat
 
-Setelah setiap render atau revisi final, kirim hasil per klip langsung dalam balasan. Tampilkan tautan video bernomor di luar blok. Segera di bawahnya buat dua blok kode berbahasa `text` yang terpisah supaya masing-masing kolom YouTube bisa disalin dengan sekali klik. Ulangi untuk setiap klip. Tabel, tautan folder atau lampiran teks hanya pelengkap. Jangan meminta pengguna membuka berkas untuk menyalin judul dan deskripsi.
+Saat diminta judul atau hashtag, setelah render final, dan setelah revisi final, tampilkan langsung di chat **satu blok kode `text` per klip** kecuali pengguna meminta format lain. Tulis nomor dan topik singkat dengan huruf tebal di luar blok. Saat mengirim video final, jadikan topik tersebut tautan MP4.
 
-**Cek balasan sebelum dikirim.** Untuk N klip final harus ada N tautan MP4 dan 2 × N blok `text` di chat. Lima klip berarti lima pasangan dan sepuluh blok. Jika hanya ada tabel, lampiran, tautan TXT, atau satu blok gabungan, lengkapi balasan dulu. Gunakan isi upload.title dan upload.description dari versi final. Bila hanya ada TXT, baca isinya dan pisahkan judul dari deskripsi. Pertahankan atribusi sumber yang diperlukan di dalam deskripsi.
+Isi blok persis tiga baris. Baris pertama berisi judul menarik sesuai isi klip, maksimal 60 karakter, dengan emoji bila cocok. Kosongkan baris kedua. Baris ketiga berisi 5–7 hashtag dipisahkan spasi. Pilih nama tokoh, acara dan topik yang relevan, gunakan kapitalisasi yang mudah dibaca, lalu akhiri dengan #Caclips untuk kanal Caclips.
 
-1. Blok pertama hanya berisi judul maksimal 60 karakter, satu baris. Hindari label, nomor klip, durasi dan tanda kutip pembungkus.
-2. Blok kedua berisi deskripsi santai yang spesifik ke adegan, pertanyaan yang relevan, satu baris kosong lalu 5–7 hashtag huruf kecil. Jangan masukkan label, penjelasan teknis atau instruksi salin ke dalam blok. Baca ulang per klip agar tidak terdengar seperti templat yang sama.
-3. **ATURAN HASHTAG NYATA (DILARANG NGARANG HASHTAG SENDIRI!):**
-   - **DILARANG KERAS** membuat hashtag karangan/gabungan sendiri yang tidak punya volume pencarian (contoh terlarang: `#MindsetDewasa`, `#BisnisKreatif`, `#TipsSuksesHarian`).
-   - **WAJIB** pakai hashtag **nyata, aktif, & bervolume tinggi** di YouTube Shorts, TikTok, dan Facebook Reels (huruf kecil semua, ambil dari nama tokoh/acara asli video + cek tag video sumber/`search_web` bila niche spesifik):
-     - *Platform/Discovery nyata:* `#shorts`, `#fyp`, `#reels`, `#podcast`, `#podcastindonesia`
-     - *Topik nyata:* `#mindset`, `#motivasi`, `#selfimprovement`, `#mentalhealth`, `#burnout`, `#bisnis`, `#marketing`, `#gaming`, `#film`, `#filmindonesia`, `#musik`, `#komedi`, `#standupcomedy`, `#edukasi`, `#kesehatan`, `#sejarah`, `#olahraga`, `#storytime`
-     - *Nama tokoh/program asli:* hanya nama tokoh/show nyata yang disebut di video (misal `#rezaarap`, `#weirdgenius`, `#marapthon`, `#radityadika`, `#drtirta`, `#deddycorbuzier`, `#andretaulany`).
-4. **Checklist Singkat Upload Anti-Pecah:** ingatkan singkat saat upload via HP (TikTok: matikan *Data Saver* + aktifkan *Allow high-quality uploads*; FB/IG Reels: *Upload at highest quality* via Wi-Fi).
+**2. Mi Instan**
+```text
+Sebulan Makan Mi Instan demi Gaya Hidup? “Ora Masuk!” 💀
+
+#drTirta #SuaraTirta #MiInstan #GayaHidup #PodcastIndonesia #Caclips
+```
+
+Untuk paket baru, isi `upload.title` dengan judul dan `upload.description` dengan baris hashtag saja. Jika memakai paket lama, ambil judul dan hashtag dari sana. Pertahankan atribusi wajib secara terpisah. Jangan sisipkan label, deskripsi, tautan atau instruksi ke dalam blok. Periksa jumlah blok sama dengan jumlah klip. Jika hanya diminta teks siap salin, cukup kirim topik dan bloknya.

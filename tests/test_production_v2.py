@@ -13,6 +13,16 @@ from v2_motion import crop, effect
 
 
 class ProductionTests(unittest.TestCase):
+    def test_four_speakers_override_legacy_panels_only_for_that_episode(self):
+        from production_v2 import podcast_layout
+        clip = dict(autoSplit=True, panels=[{"start": 0}], camera=[{"x": .4}])
+        single = podcast_layout({"speakerCount": 4}, clip)
+        self.assertFalse(single["autoSplit"])
+        self.assertEqual(single["panels"], [])
+        self.assertEqual(single["camera"], clip["camera"])
+        for config in ({}, {"speakerCount": 2}, {"speakerCount": 3}):
+            self.assertEqual(podcast_layout(config, clip)["panels"], [{"start": 0}])
+
     def test_reviewed_panels_use_existing_split_geometry(self):
         track = dict(width=1920, height=1080, frames=60)
         interval = dict(start=0.5, end=1, tiles=[[0, 0, 0.6], [1, 1, 0.6]], reason="reaction")

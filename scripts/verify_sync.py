@@ -49,6 +49,10 @@ FULL_STAGE = {
     "adaptive-duel-compare",
     "adaptive-clip-cutaway",
     "adaptive-editorial-stage",
+    # shutter-freeze, road-reenactment and absurd-filmstrip keep the live face visible.
+    "adaptive-playoff-gate",
+    "adaptive-scouting-paper",
+    "adaptive-tunnel-fork",
     "editorial-paper-quote",
     "editorial-elevation",
     "editorial-rack-dial",

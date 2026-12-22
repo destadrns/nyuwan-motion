@@ -3,6 +3,7 @@ import { Composition } from 'remotion';
 import { CodeLyric } from './compositions/CodeLyric';
 import { FacelessExplainer } from './compositions/FacelessExplainer';
 import { TalkingHead } from './compositions/TalkingHead';
+import { DemoOrganicMotion } from './compositions/DemoOrganicMotion';
 import type {
   CodeLyricProps,
   FacelessExplainerProps,
@@ -112,6 +113,14 @@ export const RemotionRoot: React.FC = () => {
             durationInFrames: Math.max(1, Math.round(props.durationSec * fps)),
           };
         }}
+      />
+      <Composition
+        id="DemoOrganicMotion"
+        component={DemoOrganicMotion}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={360}
       />
       <Composition
         id="FacelessExplainer"

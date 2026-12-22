@@ -7,6 +7,7 @@ from pathlib import Path
 from v2_captions import norm
 from story_plan import SENSITIVE
 from podcast_direction import apply_art, propose, composition, repetition
+from slop_gate import slop_flags
 
 
 def blockers(brief, structure, comparisons):
@@ -26,9 +27,9 @@ def blockers(brief, structure, comparisons):
 
 
 def review_batch(plans):
-    used, history = set(), []
+    used, history, signatures = set(), [], set()
     from shot_type import treatment
-    batch = [row for path in plans for row in review(path, used, history)]
+    batch = [row for path in plans for row in review(path, used, history, signatures=signatures)]
     seen = {}
     for row in batch:
         for b in row["direction"].get("beats", []):
@@ -139,9 +140,10 @@ def preserved_scenes(clip):
     return problems
 
 
-def review(plan, used=None, history=None):
+def review(plan, used=None, history=None, *, signatures=None):
     used = set() if used is None else used
     history = [] if history is None else history
+    signatures = set() if signatures is None else signatures
     clips = []
     for raw in load(plan)["clips"]:
         clip = apply_art(raw)
@@ -157,6 +159,7 @@ def review(plan, used=None, history=None):
         styles = [e.get("style") or e["effect"] for e in scenes]
         words, rows = field("words"), field("captions")
         info = opportunities(words, rows, scenes, used)
+        slop = slop_flags(scenes, words, rows, signatures)
         brief = clip.get("direction") or {}
         styles.extend(b["kind"] for b in brief.get("beats", []))
         if not rows and words:
@@ -171,6 +174,7 @@ def review(plan, used=None, history=None):
         history.append((clip["name"],structure))
         clips.append(dict(name=clip["name"], styles=styles,
                           blockers=preserved_scenes(clip)+blockers(brief,structure,similar),
+                          slop=slop,
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
                           proposals=propose(rows,used), compare=similar,
@@ -183,9 +187,9 @@ def review(plan, used=None, history=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plans", type=Path, nargs="+")
-    parser.add_argument("--check",action="store_true",help="Exit 2 on repetitive plans")
+    parser.add_argument("--check",action="store_true",help="Exit 2 on repetitive plans or unexplained slop flags")
     args = parser.parse_args()
     batch = review_batch(args.plans)
     print(json.dumps(batch, indent=2, ensure_ascii=False))
-    if args.check and any(row["blockers"] for row in batch):
+    if args.check and any(row["blockers"] or any("reason" not in f for f in row["slop"]) for row in batch):
         raise SystemExit(2)

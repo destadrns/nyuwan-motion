@@ -13,10 +13,11 @@ const resolveWatermark = (src?: string) => {
  * Cross-Platform Transparent Watermark Overlay (YouTube Shorts · TikTok · Facebook Reels)
  *
  * Researched Universal Safe-Zone positioning on 1080x1920:
- *   - 'top-left' (default): left 64, top 255 — below app headers/tabs, clear of right action rail (150-205px)
+ *   - 'top-left' (default): left 64, top 155 — clear of right action rail (150-205px)
  *     and bottom captions/handle (510-672px), and never obscures faces.
- *   - 'top-center': centered at top 248 — ideal when source video already has a top-left channel bug.
+ *   - 'top-center': centered at top 150 — ideal when source video already has a top-left channel bug.
  *   - 'above-caption': centered at top 1135 — anti-crop protection subtly sitting above subtitles.
+ *   - 'center': centered at top 1085 — below mid-frame, above subtitles.
  * Opacity defaults to 0.24 (sweet spot 15-30%): visibly protects content without distracting viewers.
  */
 export const WatermarkOverlay: React.FC<{ watermark?: WatermarkConfig }> = ({ watermark }) => {
@@ -28,11 +29,13 @@ export const WatermarkOverlay: React.FC<{ watermark?: WatermarkConfig }> = ({ wa
   const imgUrl = resolveWatermark(watermark.src);
 
   const posStyle: React.CSSProperties =
-    pos === 'top-center'
-      ? { top: 150, left: 0, right: 0, justifyContent: 'center' }
-      : pos === 'above-caption'
-        ? { top: 1135, left: 0, right: 0, justifyContent: 'center' }
-        : { top: 155, left: 64, justifyContent: 'flex-start' };
+    pos === 'center'
+      ? { top: 1085, left: 0, right: 0, justifyContent: 'center' }
+      : pos === 'top-center'
+        ? { top: 150, left: 0, right: 0, justifyContent: 'center' }
+        : pos === 'above-caption'
+          ? { top: 1135, left: 0, right: 0, justifyContent: 'center' }
+          : { top: 155, left: 64, justifyContent: 'flex-start' };
 
   return (
     <div
@@ -74,7 +77,7 @@ export const WatermarkOverlay: React.FC<{ watermark?: WatermarkConfig }> = ({ wa
             textShadow: '0 1px 6px rgba(0,0,0,0.75)',
           }}
         >
-          {!imgUrl && (
+          {!imgUrl && pos !== 'center' && (
             <span
               style={{
                 width: 4,

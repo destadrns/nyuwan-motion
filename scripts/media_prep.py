@@ -142,7 +142,9 @@ def cmd_scan(args: argparse.Namespace) -> None:
 def cmd_download(args: argparse.Namespace) -> None:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    fmt = f"bestvideo[height<={args.max_height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={args.max_height}][ext=mp4]/best"
+    # Keep VP9/AV1 options when higher resolutions are unavailable in MP4.
+    limit = f"[height<={args.max_height}]"
+    fmt = f"bestvideo{limit}+bestaudio[ext=m4a]/bestvideo{limit}+bestaudio/best{limit}"
     out_tpl = str(out_dir / (f"{args.name}.%(ext)s" if args.name else "%(id)s.%(ext)s"))
     cmd = [
         sys.executable, "-m", "yt_dlp",

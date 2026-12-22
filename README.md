@@ -66,7 +66,7 @@ Cukup berikan link YouTube, rekaman podcast, atau skrip — Nyuwanlex mencari mo
 - **Complete Topic Arc (Anti-Nanggung)** — Memotong tepat saat topik mulai dibahas hingga topik benar-benar selesai atau berpindah, bukan asal berhenti di angka 60 detik.
 - **[Creative Direction](skill/references/creative-direction.md)** menjaga identitas channel sambil memeriksa pengulangan ritme, kamera, transisi dan aset. Pilih wajah, ilustrasi berbasis aksi atau bukti visual sesuai cerita. Gunakan `python scripts/verify_sync.py --batch` diikuti jalur project.json tiap klip.
 - **Subtitle Kalem & Borderless** — Tipografi nyaman dibaca di layar ponsel (`DM Sans`, `Lora`, `Plus Jakarta Sans`) tanpa kotak gelap atau outline hitam tebal, aman di dalam **Golden Safe Canvas** lintas platform.
-- **Master Encoding Anti-Pecah + Paket Upload 1x Copy** — Standar `1080×1920` @ `30 fps` default (`CRF 16`, `yuv420p`, `bt709`, audio `320k` AAC `-14 LUFS` via DeepFilterNet3) agar tidak blur saat dikompresi TikTok/Reels/Shorts, lengkap dengan blok copy-paste judul, deskripsi, dan hashtag nyata.
+- **Master Encoding Anti-Pecah + Paket Upload 1x Copy** — Standar `1080×1920` @ `30 fps` default (Remotion `CRF 16` dan audio `320k`, V2 `CRF 13` dan audio `256k`, `yuv420p`, `bt709`, `-14 LUFS`) agar tidak blur saat dikompresi TikTok/Reels/Shorts, lengkap dengan blok copy-paste judul, deskripsi, dan hashtag nyata.
 
 ---
 
