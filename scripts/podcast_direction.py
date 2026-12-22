@@ -18,7 +18,7 @@ PATTERNS = [
     ("choice", r"\b(?:pilih|mending|antara)\b.{2,110}?\b(atau)\b", "ink"),
     ("scale", r"\b(?:biaya|harganya|sebanyak|total|sekitar)\b.{0,90}?\b(\d+ (?:ribu|juta|persen|miliar))\b", "headline"),
 ]
-KINDS = {"headline", "echo", "route", "ink", "location", "flight"}
+KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround"}
 
 
 def propose(rows, used=()):
@@ -89,8 +89,8 @@ def apply_art(clip):
     if not isinstance(brief,dict) or not isinstance(brief.get("art"),dict):
         return clip
     art = brief["art"]
-    if art.get("videoJoin","blur") not in ("blur","cut","mist"):
-        raise ValueError("Choose blur, cut or mist for art.videoJoin")
+    if art.get("videoJoin","blur") not in ("blur","cut","mist","develop"):
+        raise ValueError("Choose blur, cut, mist or develop for art.videoJoin")
     if art.get("typeStyle","compact") not in ("compact","display","masked"):
         raise ValueError("Choose compact, display or masked for art.typeStyle")
     result = dict(clip)
@@ -137,6 +137,8 @@ def validate(direction, rows, duration, scenes):
             raise ValueError("Keep protected reactions free of graphics")
     for beat in beats:
         a, b = beat["start"], beat["end"]
+        if "gesture" in beat and beat["kind"]!="surround":
+            raise ValueError("A hand gesture requires a masked surround shot")
         if "trajectory" in beat:
             points = beat["trajectory"]
             if (beat["kind"] not in ("route","flight") or "photo" in beat
@@ -165,8 +167,21 @@ def validate(direction, rows, duration, scenes):
             from shot_type import FACES
             if beat["kind"] not in ("headline","echo") or beat["layout"] not in FACES:
                 raise ValueError("Invalid typographic layout")
+        if "emphasis" in beat:
+            label = beat.get("label",beat["anchor"])
+            stress = beat["emphasis"]
+            if (beat["kind"]!="echo" or not isinstance(stress,str) or not stress.strip()
+                or not label.endswith(" "+stress) or not any(
+                    row["text"]==label and abs(row["times"][0]-a)<.04 and abs(row["end"]-b)<.04
+                    for row in rows)):
+                raise ValueError("Match echo to the full timed caption and emphasize its final phrase")
         if beat["kind"] not in KINDS or not beat.get("reason"):
             raise ValueError("Explain each supported motion choice")
+        if beat["kind"]=="surround":
+            import subject_motion
+            subject_motion.validate(beat)
+            if beat.get("label") and norm(beat["label"]) not in [norm(w) for w in beat["anchor"].split()]:
+                raise ValueError("Use a spoken anchor word for the surround label")
         if not isinstance(beat.get("behind",False),bool):
             raise ValueError("behind must be boolean")
         if "keep" in beat and (not beat.get("behind") or not isinstance(beat["keep"],list)
@@ -204,7 +219,7 @@ def validate(direction, rows, duration, scenes):
 
 def composition(direction, scenes, duration):
     # Ignore palette, decorative style names, asset filenames and subject labels.
-    spans = [(b["start"], b["end"], b["kind"]) for b in direction.get("beats", [])]
+    spans = [(b["start"], b["end"], "surround-"+b["mode"] if b["kind"]=="surround" else b["kind"]) for b in direction.get("beats", [])]
     spans += [(s["start"], s["end"], s.get("style") if s["effect"]=="editorial"
                else "cutaway" if s["effect"] in ("video","photo") else s["effect"]) for s in scenes]
     return [dict(kind=k, at=round(a/duration,3), span=round((b-a)/duration,3))

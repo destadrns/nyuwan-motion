@@ -6,6 +6,7 @@ from pathlib import Path
 
 from v2_captions import norm
 from story_plan import SENSITIVE
+from story_coverage import coverage
 from podcast_direction import apply_art, propose, composition, repetition
 from slop_gate import slop_flags
 
@@ -33,13 +34,18 @@ def review_batch(plans):
     seen = {}
     for row in batch:
         for b in row["direction"].get("beats", []):
-            if b["kind"] not in ("headline","echo"):
+            if b["kind"]=="surround":
+                design = ("surround",b["mode"],b.get("prop"))
+                label = "speaker motion"
+            elif b["kind"] in ("headline","echo"):
+                design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
+                label = "title treatment"
+            else:
                 continue
-            design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
             prior = seen.setdefault(design,row)
             if prior is not row:
                 for one,other in ((prior,row),(row,prior)):
-                    message = f"Repeated title treatment with {other['name']}. Recompose around the shot."
+                    message = f"Repeated {label} with {other['name']}. Recompose around the shot."
                     if message not in one["blockers"]:
                         one["blockers"].append(message)
     return batch
@@ -140,6 +146,24 @@ def preserved_scenes(clip):
     return problems
 
 
+def retained_motion(clip):
+    """Keep approved beats and inserts in story order, allowing new material between them."""
+    expected = clip.get("retainMotion", [])
+    if not isinstance(expected, list):
+        raise ValueError("retainMotion needs a list of approved actions")
+    events = clip.get("scenes", []) + (clip.get("direction") or {}).get("beats", [])
+    remaining = iter(sorted(events, key=lambda event: event["start"]))
+    for i, ref in enumerate(expected):
+        if not isinstance(ref, dict) or not (
+            ref.get("kind") and ref.get("anchor") and (ref["kind"]!="surround" or ref.get("mode"))
+            or ref.get("effect") and (ref.get("src") or ref.get("style") or ref.get("study"))
+        ):
+            raise ValueError("Identify retained motion by kind and anchor or by effect and source/design")
+        if not any(all(k in event and event[k]==v for k,v in ref.items()) for event in remaining):
+            return [f"Restore approved motion {i+1} in story order before adding new motion."]
+    return []
+
+
 def review(plan, used=None, history=None, *, signatures=None):
     used = set() if used is None else used
     history = [] if history is None else history
@@ -161,7 +185,16 @@ def review(plan, used=None, history=None, *, signatures=None):
         info = opportunities(words, rows, scenes, used)
         slop = slop_flags(scenes, words, rows, signatures)
         brief = clip.get("direction") or {}
-        styles.extend(b["kind"] for b in brief.get("beats", []))
+        beats = brief.get("beats", [])
+        styles.extend("surround-"+b["mode"] if b["kind"]=="surround" else b["kind"] for b in beats)
+        occupied = [(e["start"],e["end"]) for e in scenes+beats] + list(brief.get("quiet",[]))
+        for cue in info["candidates"]:
+            cue["inspectOnSpeaker"] = [
+                t for t in cue["anchors"] if not any(a<t+1.2 and b>t for a,b in occupied)
+            ]
+        info["liveReview"] = [b["mode"] for b in beats if b["kind"]=="surround"]
+        from gesture_review import ACTION
+        info["inspectGesture"] = [dict(at=r["times"][0],quote=r["text"]) for r in rows if ACTION.search(r["text"])]
         if not rows and words:
             rows = [dict(text=" ".join(w["word"] for w in words),
                          times=[w["startSec"] for w in words],
@@ -173,7 +206,7 @@ def review(plan, used=None, history=None, *, signatures=None):
                    if (issues := repetition(prior, structure))]
         history.append((clip["name"],structure))
         clips.append(dict(name=clip["name"], styles=styles,
-                          blockers=preserved_scenes(clip)+blockers(brief,structure,similar),
+                          blockers=preserved_scenes(clip)+retained_motion(clip)+blockers(brief,structure,similar)+coverage(clip,rows),
                           slop=slop,
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],

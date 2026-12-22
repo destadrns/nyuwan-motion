@@ -79,8 +79,8 @@ def curve(shadow):
 def insert_cues(scenes):
     events = []
     for scene in scenes:
-        if scene.get("join") not in (None,"blur","mist","cut"):
-            raise ValueError("Choose blur, mist or cut for insert join")
+        if scene.get("join") not in (None,"blur","mist","cut","develop"):
+            raise ValueError("Choose blur, mist, develop or cut for insert join")
         for cue in scene.get("cues",[]):
             at = float(cue["at"])
             length = float(cue["length"])
@@ -95,6 +95,22 @@ def insert_cues(scenes):
 def join_shot(source, insert, mode, elapsed, left):
     if mode=="cut":
         return insert
+    if mode=="develop":
+        # Develop the brightest ink first. Work at low resolution only for
+        # the feather mask. Both pictures keep their native detail.
+        phase = min(elapsed/.42, left/.32)
+        if phase <= 0:
+            return source
+        if phase >= 1:
+            return insert
+        h,w=source.shape[:2]
+        small=cv.resize(insert,(135,240),interpolation=cv.INTER_AREA)
+        light=cv.GaussianBlur(cv.cvtColor(small,cv.COLOR_BGR2GRAY),(15,15),4)
+        y=np.linspace(0,1,240,dtype='f')[:,None]
+        t=phase*phase*(3-2*phase)
+        weight=np.clip(t*2.5+.45*light.astype('f')/255+1.05*y-1.5,0,1)
+        a=cv.resize(weight*weight*(3-2*weight),(w,h))[:,:,None]
+        return (source*(1-a)+insert*a+.5).astype('uint8')
     if mode=="mist":
         weight = drift(len(insert),elapsed,left)
         return (source*(1-weight)+insert*weight).astype("uint8")

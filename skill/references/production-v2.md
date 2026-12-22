@@ -24,6 +24,69 @@ Jalankan dari root repo. Ini renderer untuk keputusan edit yang sudah disetujui.
 
 ## Default adaptif
 
+### Analisis tangan dan kritik visual
+
+Mesin membandingkan dua posisi subtitle terhadap lintasan tangan lalu mengunci posisi terpilih selama frasa utuh. Periksa `raisedCaptionRows` di combination.json, terutama saat pindah ke cutaway. Panel terpisah mempertahankan posisi khusus. Jika kedua posisi sempit, sesuaikan crop atau pemenggalan subtitle dan periksa lagi.
+
+1. Buat plan dasar berisi watermark, nama, sumber, potongan, kamera, panel dan caption bertiming. Dari root jalankan `python scripts/production_v2.py plan.json projects/slug/render-work/scout1 --scout`. Gunakan folder baru tiap percobaan. Tahap ini tidak memerlukan adegan atau story. Instal requirements-v2.txt pada lingkungan baru. Model MediaPipe diunduh dengan verifikasi SHA-256 sekali, tanpa mengirim footage.
+2. Baca `<nama>/gestures.json` dan lihat `hands.jpg` jika tersedia. Lingkaran menandai pangkal telunjuk pada crop. Mesin mengambil sampel tiap enam frame. Tinjau juga bagian yang luput, gerakan cepat dan tangan di panel secara manual. Jangan menafsirkan semua gerakan sebagai demonstrasi. Periksa kata, kontak dan hasilnya bersama. Ulangi scout saat kamera berubah.
+3. Jika aksi diperagakan, pertahankan tangan di layar saat kontak. Pilih surround dengan `"gesture":"auto"` agar gerak terukur mengatur cahaya dan ilustrasi. Untuk benda di luar katalog, agen menggambar PNG RGBA asli dengan detail material, sisi terang dan bayangan pada latar transparan. Gunakan mode object dengan nama file relatif terhadap plan, pusat putar di tengah aset, sudut `turn` dalam derajat. Contoh struktur untuk pemutar volume
+
+```json
+{"kind":"surround","mode":"object","prop":"volume.png","turn":64,"gesture":"auto","behind":true,"anchor":"putar","start":2.1,"end":4.2,"reason":"Skala kenop bergerak mengikuti demonstrasi jari."}
+```
+
+   Gunakan satu shot minimal 1,2 detik. Bandingkan dua tangan jika sama-sama terlihat. Auto memilih lintasan terpanjang menurut jarak perpindahan di dalam beat. Untuk kontak yang lebih tepat ganti auto dengan pengukuran manual di bawah. Untuk gerak kompleks buat mekanisme tersendiri. Jangan mengulang benda berputar di semua topik.
+4. Tunjukkan akibat lewat cutaway orisinal jika memerlukan detail penuh. Selaraskan arah, warna dan keadaan benda pada sambungan. Kembalikan reaksi tanpa menutupi ekspresi. Kaitkan tiap keputusan dengan quote dan indeks di story. Pemeriksaan master mengulang deteksi dan menulis combination.json. Jika sebuah usulan keliru, dokumentasikan bukti dengan `direction.gestureReview` berupa daftar objek `{"at":2.1,"reason":"Tangan lain melintas di depan kamera dan menutup titik kontak."}`. Jelaskan juga jika insert mengganggu cerita. Hormati quiet yang disengaja. Hindari alasan generik untuk melewati pemeriksaan.
+5. Buka composite.jpg dan MP4 bersuara. Periksa saat tangan diam, bergerak dan berhenti. Cocokkan gerak objek dengan jari, periksa apakah siluet terbaca, apakah cahaya bocor ke wajah dan apakah sambungan ke adegan penuh menjelaskan akibat. Periksa `matteReview.visibility`, `combination`, `motionReview`, pending.json dan revision-required.json. Jika salah, revisi sendiri, ulangi render dan periksa ulang. Pemeriksaan piksel hanya mengukur keterlihatan dan perlindungan subjek, keputusan artistik tetap milik agen.
+
+Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasuk jika menjalankan plan lama. Mode preview tetap tersedia untuk menguji alternatif.
+
+## Gerak di sekitar pembicara
+
+### Kombinasi dan revisi
+
+Setiap pembaruan memperluas pilihan agen. Pertahankan kemampuan lama dan uji bersama fitur baru. Nilai tiap ucapan dari tiga kemungkinan sekaligus. Gestur atau tatapan yang bermakna layak tetap terlihat, aksi yang memerlukan ruang bisa memakai adegan penuh, dan reaksi yang sudah kuat perlu jeda bersih. Dalam satu cerita, pindahkan perhatian dari tangan ke benda di cutaway, lalu kembali ke ekspresi saat respons terdengar jika urutan itu mendukung isi. Variasikan urutan antarklip. Jangan memaksakan ketiganya atau otomatis mengarahkan semua dialog ke efek terbaru.
+
+Saat revisi, salin keputusan yang disukai dari plan sebelumnya ke `clip.retainMotion` sebelum mengubah plan. Masukkan parameter penting seperti study, mode, sumber, label atau waktu jika perlu dikunci. Preflight mengecek nilai dan urutan sambil memberi ruang untuk sisipan baru. `preserveScenes` tetap tersedia untuk jumlah scene yang harus persis sama. Contoh dua keputusan terlindungi
+
+```json
+{"retainMotion":[{"kind":"surround","mode":"sunrise","anchor":"pagi"},{"effect":"video","study":{"name":"morning"}}]}
+```
+
+### Interaksi dengan tangan
+
+1. Agen meninjau crop akhir 1080 × 1920, 30 fps tanpa efek. Jalankan `python scripts/gesture_light.py preview.mp4 5.34 1 tangan.jpg` di folder kerja dengan path skrip yang sesuai. Angka pertama adalah detik awal, kedua jarak frame. Gunakan jarak 1 untuk gerak cepat. Setiap titik kisi berjarak 120 piksel dari pojok kiri atas tiap gambar.
+2. Agen pilih sendiri titik jari yang sama saat mulai, bergerak, mencapai puncak dan berhenti. Ukur ulang setelah perubahan framing. Simpan `gesture` pada beat surround sebagai deretan [detik edit, x, y] sebanyak 2–64 titik, berjarak 1–12 frame. Gunakan contoh ini hanya untuk struktur data.
+
+```json
+{"kind":"surround","mode":"sunrise","anchor":"pagi","behind":true,"start":3.56,"end":7.39,"gesture":[[5.4,875,1450],[5.5,916,1410],[5.57,914,1215],[5.63,852,1100],[5.8,854,1145]],"reason":"Telapak naik saat membahas cahaya pagi. Matahari bergerak mengikuti kenaikan itu."}
+```
+
+3. Pada semua mode surround, kecepatan mengatur pantulan cahaya di sekitar tangan. Pada sunrise, jarak perpindahan menggerakkan matahari dengan jeda 90 ms. Renderer memeriksa kontak dengan mask tubuh. Agen tetap memastikan titik itu benar-benar jari. Jika tertutup, berganti kamera, diam atau tidak terkait ucapan, akhiri interaksi. Jangan meminta pengguna menentukan koordinat.
+4. Gambar subjek sesuai cerita. Beri siluet utama, detail material, lapisan dekat dan jauh dengan laju berbeda serta satu sumber cahaya yang konsisten. Contoh sunrise memakai piringan, awan, tiga lapis bukit dan sinar menyebar. Pertahankan daylight untuk versi ringan. Untuk topik lain buat mekanisme sesuai aksi, misalnya gerak tangan membuka lipatan pola. Jangan gunakan matahari sebagai efek serbaguna.
+5. Tonton saat kontak dan pelepasan pada kecepatan asli. Periksa tepi jari, rambut, subtitle dan arah cahaya di kedua sisi perpindahan scene. Cek `matteReview` dan `gestureSamples`. Uji ulang setelah revisi.
+
+### Penempatan
+
+Periksa awal, tengah dan ujung shot vertikal setelah tracking. Cari ruang di sisi tatapan dan kontur yang bisa menyembunyikan sebagian gerak. Bandingkan dengan sisipan terpisah. Utamakan shot asli saat ekspresi atau demonstrasi tangan menyampaikan bagian cerita. Gunakan cutaway bila detail perlu satu layar penuh. Sisakan tawa dan jawaban emosional tanpa dekorasi. Periksa `inspectOnSpeaker` pada kandidat preflight dan cari juga peluang di luar pola bahasa. Waktu itu hanya saran untuk diperiksa di footage.
+
+Contoh entri `direction.beats` saat dua keterangan ternyata bertentangan
+
+```json
+{"kind":"surround","mode":"split","behind":true,"start":3.05,"end":6.55,"anchor":"beda banget","label":"beda","reason":"Dua jalur memisah dari belakang kepala saat narasumber mengoreksi cerita."}
+```
+
+Pasangkan di `direction.story` sesuai indeks aktual
+
+```json
+{"beat":0,"quote":"beda banget","choice":"Pisahkan garis sambil menjaga gestur membandingkan.","alternative":"Diagram layar penuh akan menutup gerakan tangannya."}
+```
+
+Gunakan `split` untuk perbedaan, `return` untuk perjalanan bolak-balik, `thread` untuk jahitan, `focus` untuk bingkai kamera dan `daylight` untuk kemunculan cahaya pagi. Pilih dari aksi yang terdengar. Jangan menyimpulkan perjalanan pulang hanya karena ada nama kota. Jika mekanismenya berbeda, gambar aksi baru di `scripts/subject_motion.py`, daftarkan di MODES dan uji kompositnya. Hindari mengulang pola dengan ganti warna. Bandingkan `liveReview` di seluruh batch.
+
+Mulai dekat kata pemicu, beri sedikitnya 1,2 detik di satu shot tunggal. Hanya split dan return menerima label opsional satu kata dari anchor hingga 14 karakter. Hilangkan label ketika ruang atas sempit. Mesin mengunci sisi sepanjang shot, meredam gerak kecil dan memakai mask tiap frame. Periksa `matteReview` dan lima fase di `composite.jpg`, lalu tonton kecepatan asli. Periksa rambut, jari, logo, subtitle, titik balik dan tepi layar. Jika mask gagal, pindahkan waktu atau ubah komposisi. Jangan mematikan mask atau memaksa grafis melintasi cut.
+
 Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python scripts/motion_review.py --check dengan path plan sebelum render. Perintah lokal ini hanya membaca data. Kandidat membutuhkan penilaian agen. Renderer juga mencatat motion-review.json setelah pemilihan adegan, termasuk ketika scenes kosong. Effect editorial mendukung ink-trail, wipe, relay dan fork secara native. Nama teknik lain di daftar kandidat adalah arahan kreatif. Gunakan integrasi video atau custom yang sesuai.
 
 Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
@@ -123,3 +186,44 @@ Baca review.json dan periksa review.jpg tiap klip. Nomor frame dibagi 30 menghas
 - inspectTransitions menandai perubahan gambar tajam termasuk cut yang disengaja. inspectFastCaptions menandai frasa di bawah 650 ms atau di atas 25 karakter per detik. Perhatikan patahan tepat satu frame.
 - reviewPairs menandai dua klip dengan urutan efek sama atau komposisi piksel mirip. Bandingkan cerita dan tempo, revisi jika adegan bisa saling ditukar. Deteksi otomatis tidak memastikan kualitas editorial.
 - Render ulang setelah koreksi lalu ulangi audit MP4 akhir. Jangan unggah folder kerja, track, transkrip atau input bersama output publik.
+
+## Studi gerak portabel
+
+Gunakan satu `study` hanya bila aksi benar-benar sesuai. Mesin membuat aset di folder kerja baru dari kode Python bawaan dan font repo. Agen menentukan waktu dari audio. Master lama yang berisi dialog panjang memerlukan peta cerita. Berikut contoh bagian plan untuk dialog 48 detik. Gabungkan dengan source, captions, watermark batch dan direction.art milik shot itu.
+
+```json
+{
+  "direction": {
+    "intent": "Bandingkan waktu menyiapkan alat dengan hasil akhirnya",
+    "tone": "tenang",
+    "protect": "Tahan reaksi saat durasi dihitung",
+    "beats": [],
+    "quiet": [[43,48]],
+    "story": [
+      {"quote":"jam delapan", "scene":0, "choice":"Putar kedua jarum mengikuti jam yang disebut", "alternative":"Tumpukan angka membocorkan durasi"},
+      {"quote":"dua jam", "quiet":0, "choice":"Pertahankan jeda setelah hitungan", "alternative":"Hindari mengulang dial saat lawan bicara bereaksi"}
+    ]
+  },
+  "scenes": [
+    {"effect":"video","start":12,"end":16,"style":"elapsed-time","reason":"Kedua waktu disebut berurutan","craft":"Jarum jam dan menit bergerak bersama","study":{"name":"dial","start":8,"end":10,"turn":0.25,"settle":0.8}}
+  ]
+}
+```
+
+Di tingkat scene, start/end dalam detik klip. Di dalam dial, start/end berupa jam bulat yang diucapkan pada hari yang sama. turn, settle dan second adalah fraksi durasi adegan. Jangan memasukkan src pada study. Untuk video orisinal lain gunakan src seperti biasa. Gunakan composite bernilai lower bila wajah perlu tetap terlihat di bagian atas, iris bila perlu membuka kembali ke footage. Hindari lower pada shot terbelah. Cek tinggi wajah dan posisi tulisan.
+
+- divergence dengan word singkat dan turn memisahkan dua sinyal. branches memakai origin, left, right dan second untuk hubungan dua arah.
+- dial menggerakkan dua jarum. morning memperlihatkan ponsel dan cahaya jendela. Gunakan hanya untuk proses itu.
+- aperture dengan phrase membuka bilah lensa. Gunakan bersama composite iris. tailoring menyusun pola blazer, lapisan kain, jahitan dan kancing.
+- commute dengan origin menunjukkan pulang pergi tanpa mereka-reka destinasi. Untuk negara nyata gunakan atlas dan batas geografis terverifikasi. road memperlihatkan kontak ban dengan jalan dan suspensi.
+- Lihat kode di scripts/scene_examples/editorial.py dan physical.py. Jika satu saja bagian penting tidak cocok, bangun adegan baru memakai scene_studio.film, aset berlisensi atau mesin yang sesuai. Jangan memaksakan studi menjadi template. Pelajari perubahan bentuk, kedalaman, urutan pengungkapan, jeda dan pengembalian fokus. Untuk hasil yang disukai, pertahankan field study dan composite dalam preserveScenes bersama effect dan style.
+
+## Penyatuan footage dan motion
+
+Ikuti [alur podcast](podcast-workflow.md). Ukur jeda, arah cahaya dan posisi wajah pada footage sebenarnya. Cari satu hubungan yang berubah saat pembicara bicara. Saat mengerjakan topik baru, terapkan prinsip berikut juga pada karya di luar katalog.
+
+- **Kata yang mengubah makna.** Pilih satu baris pendek yang sungguh memerlukan penekanan. Gunakan echo dengan label persis sama seperti caption, waktu mulai dan akhir sama, serta emphasis berisi frasa terakhir termasuk tanda baca. Contohnya untuk caption “sekitar empat jam” gunakan `"emphasis":"empat jam"`. Akhiran muncul pada onset kata pertama dalam frasa itu. Pilih aside untuk gaya majalah, press untuk angka ringkas, dialogue untuk percakapan atau focus untuk istilah penting. Uji keterbacaan dengan baju terang, warna kulit, watermark, dan shot sebelum pergantian. Jangan menyusun semua kalimat dengan judul bertingkat.
+- **Batas otomatis.** Echo dua kata yang cocok dengan caption bisa bertingkat tanpa field tambahan. Untuk lebih dari dua kata, tentukan emphasis sendiri. Gunakan maksimal tujuh kata, durasi minimal 0,95 detik dan sisa minimal 0,42 detik setelah onset penekanan. Jika kondisi ruang atau waktu tidak sesuai, gunakan bentuk ringkas. Split, matte, kicker dan display false mempertahankan penempatan lama. Jangan membocorkan punchline melalui teks di awal.
+- **Benda dan cahaya.** Material punya respons berbeda. Pada logam, buat pantulan tepi beserta bayangan bidang. Pada kain, kunci serat pada potongan yang dijahit. Pada perjalanan, gerakkan penanda relatif terhadap permukaan dan kunci label ke permukaannya. Gunakan relief skematik hanya untuk konsep pulang pergi. Jangan mengklaim jalur geografis aktual. Untuk perpindahan fisik cepat, periksa sapuan selama sebagian frame mengikuti kecepatan benda. Lihat scene_examples/optics.py dan editorial.py.
+- **Peralihan.** Study berdurasi minimal satu detik otomatis memakai develop bila join belum dipilih. Cahaya gambar menentukan urutan pengungkapan, sementara detail kedua sumber tetap tajam. Gunakan cut untuk lelucon cepat. Hormati join eksplisit dan art.videoJoin, termasuk pada revisi. Composite lower menjaga tekstur footage di balik tinta, cocok untuk garis terang di atas latar gelap. Jangan menaruhnya di wajah rendah. Composite iris memulihkan footage langsung lewat bukaan lensa. Jangan tambahkan blur kedua pada jalan keluar ini.
+- **Bukti.** Bandingkan versi lama dan baru di timestamp yang sama pada awal, perubahan, puncak dan sesudah keluar. Lihat gerak dengan suara normal dan periksa frame sebelum maupun sesudah pergantian. Catat apa yang makin jelas atau justru hilang di motion-notes.md. Jika animasi merusak ekspresi, makna atau kontras, susun ulang sebelum publikasi. Jangan menimpa master untuk uji gaya.

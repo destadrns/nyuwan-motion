@@ -10,6 +10,14 @@ description: >-
 
 ## Urutan produksi
 
+**Podcast dan demo.** Jalankan [analisis tangan dan kritik visual](references/production-v2.md#analisis-tangan-dan-kritik-visual) pada crop awal. Agen memeriksa peluang, membuat objek yang sesuai, menghubungkan gestur dengan akibat dan memeriksa hasil render sendiri. Penuhi alur ini juga saat diminta bekerja mandiri.
+
+**Aturan lintas pembaruan.** Setiap fitur menambah pilihan. Pertahankan kemampuan lama dan keputusan yang telah disetujui. Ikuti [kombinasi dan revisi](references/production-v2.md#kombinasi-dan-revisi) pada setiap plan. Bandingkan gerak di footage, pergantian scene dan jeda reaksi per ucapan. Jika tangan menjelaskan aksi, agen sendiri [mengukur gestur](references/production-v2.md#interaksi-dengan-tangan) pada crop akhir, menggambar ilustrasi sesuai materi dan memeriksa cahaya serta kontak. Pakai `retainMotion` untuk melindungi pilihan lama saat menambah adegan.
+
+Untuk podcast, gunakan [penyatuan footage dan motion](references/production-v2.md#penyatuan-footage-dan-motion) bersama peta dialog. Agen memilih aksen dari kata yang benar-benar terdengar, membandingkan dua komposisi di frame asli dan memeriksa perpindahan masuk serta keluar sebelum menyerahkan hasil.
+
+**Podcast dari tautan apa pun.** Uji [gerak di sekitar pembicara](references/production-v2.md#gerak-di-sekitar-pembicara) pada shot asli sebelum memilih cutaway. Agen menyusun sendiri [peta dialog ke adegan](references/podcast-workflow.md#peta-dialog-ke-adegan) sebelum master. Tulis di `direction.story` dalam plan yang dibaca renderer. Jalankan pemeriksaan seluruh batch, selesaikan sendiri kekurangan visual dan uji pada MP4. Jangan berhenti pada uraian art, garis subtitle atau satu judul. Pakai adegan dari repo atau buat gerak orisinal ketika mekanisme yang diperlukan belum ada. Jangan meminta pengguna menentukan teknik.
+
 1. Ikuti intake di bawah. Untuk podcast baca [alur editorial](references/podcast-workflow.md), lalu [pencarian momen](references/moments.md). Prioritaskan momen yang kuat dan utuh. Gunakan kembali slug video sumber.
 2. Untuk podcast gunakan [V2](references/production-v2.md) dengan sumber horizontal dan plan.json. Untuk Remotion, explainer, lirik atau ASS ikuti [panduan teknis dan katalog](references/remotion-production.md). Pakai project.json hanya untuk Remotion. Jalankan pemeriksaan yang sesuai jalur.
 3. Sebelum mengunci desain, ikuti [tujuh keputusan kreatif](references/creative-review.md), [desain adaptif](references/adaptive-design.md) dan [referensi gerak](references/animation-sources.md). Catat di motion-notes.md dua mekanisme berbeda pada shot yang sama, hasil uji ukuran ponsel dengan subtitle dan watermark, pilihan dan alasannya. Reaksi wajah bisa jadi pilihan terkuat.

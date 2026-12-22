@@ -2,6 +2,12 @@
 
 - Podcast empat orang memakai satu pembicara per layar, tanpa panel atas-bawah. Cantumkan `"speakerCount": 4` di root plan V2 meskipun setiap shot hanya berisi sepasang peserta. Pindah ke reaksi tunggal bila mendukung dialog.
 
+- Untuk setiap podcast termasuk demo, jalankan [analisis tangan dan kritik visual](skill/references/production-v2.md#analisis-tangan-dan-kritik-visual) dengan `production_v2.py --scout` pada plan awal. Buka hands.jpg dan gestures.json sebelum mendesain. Jika gerakan menjelaskan aksi, ilustrasikan mekanismenya mengikuti tangan di footage asli, perlihatkan akibatnya lewat adegan terpisah jika membantu, lalu beri ruang untuk respons. Periksa kombinasi dan revisi sendiri sebelum menyerahkan hasil.
+
+- Setiap pengembangan motion menambah pilihan dan menjaga kemampuan sebelumnya. Ikuti [kombinasi dan revisi](skill/references/production-v2.md#kombinasi-dan-revisi). Uji jalur lama, fitur baru dan plan gabungan. Pertahankan adegan yang disukai saat menambahkan gerak di sekitar pembicara, dan sebaliknya. Agen mengukur sendiri gestur pada framing akhir bila relevan.
+
+- Untuk setiap podcast, ikuti [peta dialog ke adegan](skill/references/podcast-workflow.md#peta-dialog-ke-adegan). Agen menulis keputusan yang terhubung ke ucapan, mengerjakan adegan, memeriksa hasil di atas footage, lalu merevisi sendiri sebelum publikasi. Uji seluruh plan bersama meski encode terpisah.
+
 - Ikuti alur [Nyuwanlex](skill/SKILL.md) dan [pemeriksaan akhir klip](skill/references/clip-review.md).
 - Ketuntasan cerita wajib untuk setiap kandidat dan MP4. Catat pemicu dan payoff beserta timestamp sumber. Jika hook membuka pertanyaan atau konflik, cari jawabannya atau dampak akhirnya dari percakapan yang sama sebelum mengunci potongan.
 - Kalau jawabannya muncul belakangan, lanjutkan sampai selesai. Pangkas selingan untuk mengejar target durasi sambil menjaga konteks dan sambungan dialog. Jika batas durasi yang diminta tetap tidak muat, cari momen utuh lain atau jelaskan pilihannya kepada pengguna. Kalau payoff belum ada di sumber yang tersedia, jangan nyatakan momen terpilih selesai.
