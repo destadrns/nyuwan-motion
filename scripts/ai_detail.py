@@ -115,7 +115,16 @@ def prepare(edit, work, track, poses, panels, scenes, mode, gpu):
                 if gpu is not None:
                     cmd.extend(["-g", str(int(gpu))])
                 with (work / "vulkan.log").open("ab") as log:
-                    subprocess.run(cmd, check=True, stdout=log, stderr=log)
+                    # The GPU driver can crash once in a long render. Retry this batch, last time with one worker.
+                    for jobs_arg in ("2:2:2", "2:2:2", "1:1:1"):
+                        cmd[cmd.index("-j") + 1] = jobs_arg
+                        try:
+                            subprocess.run(cmd, check=True, stdout=log, stderr=log)
+                            break
+                        except subprocess.CalledProcessError as error:
+                            print("AI detail retry after exit", error.returncode, flush=True)
+                            if jobs_arg == "1:1:1":
+                                raise
                 for i, pos in batch.items():
                     name = f"{i:06}.png"
                     detail = cv.imread(str(dst / name))

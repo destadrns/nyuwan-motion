@@ -16,6 +16,8 @@ description: >-
 
 Untuk podcast, gunakan [penyatuan footage dan motion](references/production-v2.md#penyatuan-footage-dan-motion) bersama peta dialog. Agen memilih aksen dari kata yang benar-benar terdengar, membandingkan dua komposisi di frame asli dan memeriksa perpindahan masuk serta keluar sebelum menyerahkan hasil.
 
+**Motion kinetik.** Untuk podcast berenergi, mulai dari draf [motion kinetik](references/production-v2.md#motion-kinetik-dari-ucapan) lewat `scripts/kinetic.py`. Kalimat kunci dibangun kata demi kata mengikuti suara, pembicara bisa mengecil menjadi kartu hidup, dan kamera bergerak pelan. Tinjau setiap pilihan, lalu gabungkan dengan ilustrasi khusus sesuai isi dialog.
+
 **Podcast dari tautan apa pun.** Uji [gerak di sekitar pembicara](references/production-v2.md#gerak-di-sekitar-pembicara) pada shot asli sebelum memilih cutaway. Agen menyusun sendiri [peta dialog ke adegan](references/podcast-workflow.md#peta-dialog-ke-adegan) sebelum master. Tulis di `direction.story` dalam plan yang dibaca renderer. Jalankan pemeriksaan seluruh batch, selesaikan sendiri kekurangan visual dan uji pada MP4. Jangan berhenti pada uraian art, garis subtitle atau satu judul. Pakai adegan dari repo atau buat gerak orisinal ketika mekanisme yang diperlukan belum ada. Jangan meminta pengguna menentukan teknik.
 
 1. Ikuti intake di bawah. Untuk podcast baca [alur editorial](references/podcast-workflow.md), lalu [pencarian momen](references/moments.md). Prioritaskan momen yang kuat dan utuh. Gunakan kembali slug video sumber.

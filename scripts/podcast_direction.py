@@ -18,7 +18,14 @@ PATTERNS = [
     ("choice", r"\b(?:pilih|mending|antara)\b.{2,110}?\b(atau)\b", "ink"),
     ("scale", r"\b(?:biaya|harganya|sebanyak|total|sekitar)\b.{0,90}?\b(\d+ (?:ribu|juta|persen|miliar))\b", "headline"),
 ]
-KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround"}
+KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround", "kinetic"}
+STAGED = {"surround": "mode", "kinetic": "stage"}
+
+
+def design(beat):
+    """Name the staging, so two modes of one kind are not mistaken for a repeat."""
+    key = STAGED.get(beat["kind"])
+    return beat["kind"]+"-"+str(beat.get(key,"")) if key else beat["kind"]
 
 
 def propose(rows, used=()):
@@ -125,6 +132,8 @@ def validate(direction, rows, duration, scenes):
             raise ValueError("Describe the visual motif, material, motion, transition, rejected alternative and shadow color")
     if not isinstance(beats, list) or len(beats) > 64:
         raise ValueError("Expected an ordered list of up to 64 beats")
+    if direction.get("camera", "drift") != "drift":
+        raise ValueError("Choose drift for direction.camera or leave it out")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", direction.get("accent", "#ffcc53")):
         raise ValueError("Expected hex accent")
     tokens = [(norm(w), t) for r in rows for w,t in zip(r["text"].split(), r["times"], strict=True) if norm(w)]
@@ -177,6 +186,9 @@ def validate(direction, rows, duration, scenes):
                 raise ValueError("Match echo to the full timed caption and emphasize its final phrase")
         if beat["kind"] not in KINDS or not beat.get("reason"):
             raise ValueError("Explain each supported motion choice")
+        if beat["kind"]=="kinetic":
+            import kinetic
+            kinetic.validate(beat, rows)
         if beat["kind"]=="surround":
             import subject_motion
             subject_motion.validate(beat)
@@ -219,7 +231,7 @@ def validate(direction, rows, duration, scenes):
 
 def composition(direction, scenes, duration):
     # Ignore palette, decorative style names, asset filenames and subject labels.
-    spans = [(b["start"], b["end"], "surround-"+b["mode"] if b["kind"]=="surround" else b["kind"]) for b in direction.get("beats", [])]
+    spans = [(b["start"], b["end"], design(b)) for b in direction.get("beats", [])]
     spans += [(s["start"], s["end"], s.get("style") if s["effect"]=="editorial"
                else "cutaway" if s["effect"] in ("video","photo") else s["effect"]) for s in scenes]
     return [dict(kind=k, at=round(a/duration,3), span=round((b-a)/duration,3))

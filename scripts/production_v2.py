@@ -15,6 +15,7 @@ import video_matte
 import subject_motion
 import gesture_light
 import gesture_review
+import kinetic
 import shot_type
 import motion_proof
 import creative_render
@@ -452,6 +453,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         for k in np.flatnonzero(np.max(np.abs(np.diff(poses, axis=0)), axis=1) > 0.055)
         if k + 1 not in boundaries and k + 1 not in panels
     ]
+    if (clip.get("direction") or {}).get("camera") == "drift":
+        poses = kinetic.drift(poses, boundaries, panels)
     save(work / "panels.json", panels)
     words = clip.get("words", [])
     if isinstance(words, str):
@@ -521,7 +524,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 for b in beats if b["kind"] in ("headline", "echo")}
     art = (brief or {}).get("art")
     mixed = bool(clip.get("mix"))
-    foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"]), work/"foley.wav")
+    foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"])+kinetic.cues(beats,subs), work/"foley.wav")
     if foley:
         clip = dict(clip,mix=[*clip.get("mix",[]),foley])
     photos = {b["start"]:prepare_photo(base,b) for b in beats if "photo" in b}
@@ -549,6 +552,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         matte_review = []
         masks = {}
         clearance = 0
+        region = None
         v = cv.VideoCapture(str(edit))
         extra = None
         idx = -1
@@ -637,15 +641,18 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         try:
                             if any(j in panels or (retry and wider[j]) for j in range(i,end)):
                                 raise ValueError("preserve split or wider framing")
-                            height = 1320 if "photo" in beat else 760 if beat.get("display") else 615
+                            height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else 760 if beat.get("display") else 615
                             cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
                             live = beat["kind"]=="surround"
+                            crossed = [c for c in cuts if i < c < end]
+                            if beat["kind"]=="kinetic" and crossed:
+                                raise ValueError(f"the word would jump to another shot, end the beat by {min(crossed)/FPS:.2f}s")
                             gesture = beat.get("gesture")
                             hand_window = (round(gesture[0][0]*FPS),round(gesture[-1][0]*FPS)+3) if gesture else None
                             masks, quality = video_matte.check(
                                 shots(), cuts, model=video_matte.session(clip.get("online", True)),
                                 height=subject_motion.HEIGHT if live else height,hand_window=hand_window,
-                                min_headroom=0 if live else 198)
+                                min_headroom=0 if live else 285 if beat["kind"]=="kinetic" else 198)
                             if live and not quality["issues"]:
                                 trajectory, info = subject_motion.track(masks,beat["mode"],beat.get("label"),cuts)
                                 if "gesture" in beat:
@@ -682,6 +689,11 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         if baseline is not None:
                             check=gesture_review.evidence(original_live,frame,matte)
                             matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
+                    elif beat["kind"]=="kinetic":
+                        if beat["stage"]=="card" and i == round(beat["start"]*FPS):
+                            region = kinetic.head(frame)
+                        kinetic.paint(frame,beat,subs,t,color,matte,clearance,region,
+                                      1060 if logo and 1000 < logo[1] < 1400 else 1380)
                     elif "photo" in beat:
                         paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
                     elif beat["kind"] in ("headline","echo"):
@@ -697,7 +709,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 proof.record(i,frame,baseline)
                 if i+1 in accents and i not in accents:
                     previous = frame.copy()
-                if idx >= 0 and t < subs[idx]["end"] and not (
+                spelled = beat and beat["kind"]=="kinetic" and beat["stage"]!="behind"
+                if idx >= 0 and t < subs[idx]["end"] and not spelled and not (
                     beat and beat["kind"] in ("echo","headline","location")
                     and norm(subs[idx]["text"]) in (
                         norm(beat.get("kicker","")+beat.get("label",beat["anchor"])),
@@ -1050,7 +1063,7 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
             save(output / "pending.json", pending)
             continue
         if item["direction"]:
-            used.update(b["kind"] for b in item["direction"]["beats"])
+            used.update(map(direction.design, item["direction"]["beats"]))
         elif not item["effects"] and item["motionCandidates"]:
             item["visualReview"] = "Check motion-review.json for missed relationships or document the face-only choice."
         elif not item["effects"] and "scenes" not in clip:

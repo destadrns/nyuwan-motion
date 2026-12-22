@@ -7,7 +7,7 @@ from pathlib import Path
 from v2_captions import norm
 from story_plan import SENSITIVE
 from story_coverage import coverage
-from podcast_direction import apply_art, propose, composition, repetition
+from podcast_direction import apply_art, propose, composition, design, repetition
 from slop_gate import slop_flags
 
 
@@ -183,10 +183,12 @@ def review(plan, used=None, history=None, *, signatures=None):
         styles = [e.get("style") or e["effect"] for e in scenes]
         words, rows = field("words"), field("captions")
         info = opportunities(words, rows, scenes, used)
+        from kinetic import opening
+        info["opening"] = opening(rows, (clip.get("direction") or {}).get("beats", []))
         slop = slop_flags(scenes, words, rows, signatures)
         brief = clip.get("direction") or {}
         beats = brief.get("beats", [])
-        styles.extend("surround-"+b["mode"] if b["kind"]=="surround" else b["kind"] for b in beats)
+        styles.extend(map(design, beats))
         occupied = [(e["start"],e["end"]) for e in scenes+beats] + list(brief.get("quiet",[]))
         for cue in info["candidates"]:
             cue["inspectOnSpeaker"] = [

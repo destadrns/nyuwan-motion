@@ -218,6 +218,54 @@ Di tingkat scene, start/end dalam detik klip. Di dalam dial, start/end berupa ja
 - commute dengan origin menunjukkan pulang pergi tanpa mereka-reka destinasi. Untuk negara nyata gunakan atlas dan batas geografis terverifikasi. road memperlihatkan kontak ban dengan jalan dan suspensi.
 - Lihat kode di scripts/scene_examples/editorial.py dan physical.py. Jika satu saja bagian penting tidak cocok, bangun adegan baru memakai scene_studio.film, aset berlisensi atau mesin yang sesuai. Jangan memaksakan studi menjadi template. Pelajari perubahan bentuk, kedalaman, urutan pengungkapan, jeda dan pengembalian fokus. Untuk hasil yang disukai, pertahankan field study dan composite dalam preserveScenes bersama effect dan style.
 
+## Motion kinetik dari ucapan
+
+Gaya motion utama untuk podcast berenergi: kalimat kunci dibangun kata demi kata tepat saat diucapkan, dan gerak kata kunci mengikuti artinya. Teks dan waktu diambil dari caption, jadi mesin tidak menambah kata atau angka. Lewati gaya ini untuk topik duka, pengakuan emosional, atau saat pengguna meminta tampilan tenang.
+
+1. Setelah caption selesai, jalankan `python scripts/kinetic.py plan.json plan-kinetik.json` di folder plan yang sama. Alat ini memilih kalimat bertekanan, menandai kata kunci, dan menambah `"camera":"drift"`. Beat, scene dan quiet yang sudah ada dipertahankan. World dan card dibatasi 20% durasi dan jumlah beat sekitar satu per 15 detik agar wajah tetap dominan.
+   Alat ini juga memeriksa tiga detik pertama. Jika belum ada pertanyaan, angka, pertentangan atau motion, ia menampilkan sampai tiga pertanyaan asli sebagai calon pembuka. Lihat **Pembuka dingin** di bawah.
+2. Hasilnya draf. Dengarkan tiap kalimat, lalu perbaiki `punch`, `stage`, batas waktu atau hapus beat yang tidak perlu. Tulis `reason`, `direction.story` dan `accent` sendiri sesuai isi klip. Bedakan aksen dan urutan stage antarklip.
+3. Render dan periksa composite.jpg serta MP4 bersuara. Pastikan punch terbaca, kata muncul bersama suara, dan reaksi penutup bersih.
+
+```json
+{"direction":{"accent":"#ff4030","camera":"drift","beats":[
+  {"kind":"kinetic","stage":"card","start":11,"end":14.8,"anchor":"Masalahnya","punch":"sistem","foley":true,"reason":"Koreksi penyebab yang dikira malas."}
+]}}
+```
+
+- `world` mengaburkan rekaman asli sehingga cahaya dan gerak pembicara menjadi latar kalimat. Pakai untuk kalimat inti yang berdiri sendiri.
+- `card` menutup bingkai di sekitar pembicara dan membuka kalimat di bawahnya. Pakai saat koreksi atau pertentangan sehingga ekspresi tetap terlihat.
+- `behind` menaruh satu kata, maksimal 12 huruf, di belakang kepala. Isi `"behind":true`. Butuh ruang atas minimal 285 piksel, mask yang lolos, dan satu shot tanpa pergantian kamera. Kepala hanya menutup kaki huruf supaya kata tetap terbaca. Kata menerima cahaya ruangan dan bayangan pembicara. Tambahkan `"plate":true` untuk mewarnai seluruh latar. Subtitle tetap tampil. Jika matteReview menolak, ganti stage atau framing.
+- `punch` harus terucap di dalam beat dan diam terbaca minimal 0,5 detik di antara gerak masuk dan keluar. Mesin menghitungnya dan menolak beat yang terlalu singkat. Pertahankan jeda asli sesudah kata itu, atau akhiri beat setelah baris caption berikutnya. Kata puncak cerita layak mendapat 0,8 detik atau lebih. Kata tidak boleh lebih dari 12 huruf. World dan card menggantikan subtitle, jadi start dan end harus mengikuti batas baris caption, 2 sampai 14 kata.
+- `foley` opsional menambah desir saat ruang terbuka dan satu ketukan pada punch. Lewati saat pengguna meminta audio asli.
+- `direction.camera: "drift"` memberi dorongan kamera pelan pada setiap shot tunggal di atas 1,2 detik. Panel terbelah tidak ikut bergerak.
+
+Gaya ini melengkapi ilustrasi, bukan menggantikannya. Untuk proses, benda atau hubungan yang perlu dilihat, tetap buat adegan khusus. Jangan memakai angka hiasan.
+
+**Gerak menurut arti.** Mesin memilih `act` dari kata kunci dan konteksnya. Isi sendiri di beat jika pilihannya keliru.
+
+| `act` | Dipakai untuk |
+|---|---|
+| `set` | Kata biasa. Huruf terangkat dari garis lalu diam. |
+| `strike` | Klaim yang dibantah, misalnya "bukan malas". Dicoret setelah selesai diucapkan. |
+| `count` | Angka yang benar-benar diucapkan. Digit bergulir ke nilai akhirnya. |
+| `rise`, `fall` | Naik atau turun secara harfiah |
+| `grow`, `shrink` | Besar atau kecil |
+| `split`, `vanish` | Berpisah atau hilang |
+| `rush`, `wait` | Cepat atau menunggu |
+
+**Pembuka dingin.** Penonton memutuskan dalam tiga detik. Mulai dari taruhannya, bukan dari perkenalan. Jika konteks awal memang dibutuhkan, ulangi satu pertanyaan asli di depan dan berhenti sebelum jawabannya:
+
+```bash
+python scripts/kinetic.py plan.json plan-teaser.json --teaser nama-klip 24.70 25.76
+```
+
+Perintah ini menambah potongan di depan lalu menggeser caption, kamera, beat kinetik, quiet dan gestureReview. Jalankan sebelum membuat scene atau beat jenis lain. Pakai hanya pertanyaan yang jawabannya benar-benar ada di klip. Biarkan pembuka tanpa motion, lalu dengarkan kedua sambungannya. Lewati jika kalimat pertama sudah kuat.
+
+**Pilih momen, bukan kata yang panjang.** Beri motion pada syarat, pertentangan, jawaban mengejutkan atau pembalikan. Kata pendek yang konkret seperti "marah", "tega" dan "berteman" bekerja lebih baik daripada istilah seperti "profesionalisme". Jika kalimatnya hanya menjelaskan, biarkan wajah dan subtitle. Dua kata `behind` boleh berpasangan bila yang kedua menjawab yang pertama. Uji dengan membuang tiap beat: jika cerita tidak kehilangan apa pun, hapus.
+
+**Batas anti-slop.** Pakai satu keluarga huruf, satu kata berat per kalimat dan satu warna aksen yang diambil dari ruangan atau pakaian di rekaman. Jangan menambah glow, garis neon, partikel, sapuan cahaya, atau hentakan pada setiap kata. `set` adalah pilihan normal. Kalau semua beat memakai gerak khusus, kurangi. Bila gerak tidak menjelaskan arti kata, pakai `set` atau biarkan wajah saja.
+
 ## Penyatuan footage dan motion
 
 Ikuti [alur podcast](podcast-workflow.md). Ukur jeda, arah cahaya dan posisi wajah pada footage sebenarnya. Cari satu hubungan yang berubah saat pembicara bicara. Saat mengerjakan topik baru, terapkan prinsip berikut juga pada karya di luar katalog.
