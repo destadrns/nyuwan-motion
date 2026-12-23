@@ -105,6 +105,7 @@ Untuk podcast, gunakan [penyatuan footage dan motion](references/production-v2.m
   - Pilih transisi karena hubungan antaradegan. Potongan langsung sah. Jangan menggilir efek untuk memenuhi daftar.
 - **Anti-Tabrak Kepala & Coretan Presisi:** Ukur bounding box wajah pakai YuNet sebelum menaruh callout. Set `"behindHead": []` dan `"foregroundWindows": []` saat tidak dipakai agar `defaultProps` tidak bocor. Untuk `editorial-pointer` / `kinetic-callout` dengan `strikeText: true`, pisahkan `title` + `highlightPhrase` agar coretan merah tepat memotong tengah kata yang dicoret.
 - **Jangan Taruh VOD Mentah di `public/`:** Simpan download mentah hanya di `raw/`. Hanya klip siap pakai (`public/media/<slug>.mp4`) yang masuk `public/`.
+- **Teks harus sama dengan ucapan.** Ucapan Indonesia ditulis persis. Ucapan asing diterjemahkan ke Indonesia dan kalimat aslinya disimpan di `spoken`. Ikuti [cocokkan teks dengan suara](references/production-v2.md#cocokkan-teks-dengan-suara). Jalankan `scripts/caption_check.py` untuk V2 dan Remotion sebelum render final.
 - **Proofread Caption & Visual Gate Wajib:** Koreksi typo Whisper sambil menjaga timestamp `stable-ts`. Selalu cek 4–6 still PNG via `read_file` sebelum render final.
 - **Ikuti Tahap 1–4 Berurutan:** Jangan lompat langsung render sebelum user memilih bahan, jumlah clip, dan momen (kecuali user eksplisit menulis *"langsung kerjakan / auto pilih"*).
 

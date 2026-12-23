@@ -6,6 +6,8 @@
 
 - Setiap pengembangan motion menambah pilihan dan menjaga kemampuan sebelumnya. Ikuti [kombinasi dan revisi](skill/references/production-v2.md#kombinasi-dan-revisi). Uji jalur lama, fitur baru dan plan gabungan. Pertahankan adegan yang disukai saat menambahkan gerak di sekitar pembicara, dan sebaliknya. Agen mengukur sendiri gestur pada framing akhir bila relevan.
 
+- Subtitle dan motion teks mengikuti ucapan tepat pada waktunya. Ucapan Indonesia ditulis persis. Ucapan asing diterjemahkan ke Indonesia, dengan kalimat aslinya di `spoken`. Ikuti [cocokkan teks dengan suara](skill/references/production-v2.md#cocokkan-teks-dengan-suara).
+
 - Untuk setiap podcast, ikuti [peta dialog ke adegan](skill/references/podcast-workflow.md#peta-dialog-ke-adegan). Agen menulis keputusan yang terhubung ke ucapan, mengerjakan adegan, memeriksa hasil di atas footage, lalu merevisi sendiri sebelum publikasi. Uji seluruh plan bersama meski encode terpisah.
 
 - Ikuti alur [Nyuwanlex](skill/SKILL.md) dan [pemeriksaan akhir klip](skill/references/clip-review.md).

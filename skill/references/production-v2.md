@@ -42,6 +42,19 @@ Mesin membandingkan dua posisi subtitle terhadap lintasan tangan lalu mengunci p
 
 Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasuk jika menjalankan plan lama. Mode preview tetap tersedia untuk menguji alternatif.
 
+## Cocokkan teks dengan suara
+
+Mesin mendengarkan ulang audio hasil edit lalu membandingkannya dengan setiap baris subtitle. Hasilnya ada di `caption-check.json`. Scout dan preview hanya melapor, sedangkan render final berhenti sampai semua temuan dibereskan.
+
+1. Transkripsikan dengan `--lang auto`, nilai bawaan transcribe.py. Memaksa `--lang id` pada tamu berbahasa Inggris menghasilkan kalimat Indonesia karangan dengan waktu yang meleset.
+2. Untuk ucapan berbahasa Indonesia, tulis kata yang diucapkan. Jangan meringkas, memperhalus, atau mengganti istilah. Yang boleh dikoreksi hanya salah dengar, ejaan dan tanda baca. Istilah Inggris di tengah kalimat Indonesia dibiarkan apa adanya.
+3. Untuk ucapan berbahasa asing, tulis terjemahan Indonesia dan simpan kalimat aslinya di `spoken`, misalnya `{"text":"Nggak ada yang pribadi.","spoken":"I mean, nothing personal.","times":[46.4,46.7,46.9,47.1],"end":47.3}`. Mesin mencocokkan `spoken` dengan suara, sedangkan agen memastikan artinya sama. Satu baris terjemahan mewakili satu ucapan pada saat yang sama. Jangan memindahkan jawaban atau payoff ke baris sebelumnya, menambah isi, atau membuang bagian yang mengubah arti. Isi `spoken` dari hasil transkripsi, bukan dari tebakan. Motion kinetik pada baris ini memakai kata terjemahan yang artinya memang sedang diucapkan.
+4. Jangan mengetik waktu kata dari perkiraan. Ambil dari words, lalu jalankan `python scripts/caption_check.py projects/slug/render-work/scout1/nama --fix projects/slug/captions-fixed.json`. Alat ini menggeser baris yang melenceng lebih dari 0,3 detik tanpa mengubah teks. Untuk baris terjemahan, awal dan akhir baris mengikuti kalimat asli. Pakai file hasilnya di field captions, lalu susun motion.
+5. Baca setiap temuan. `different words` berarti kata berbeda, `nobody speaks` berarti teks muncul saat hening, dan `spoken but not captioned` berarti ucapan tanpa subtitle. Mesin juga bisa salah dengar, terutama nama orang, tawa, dan suara bertumpuk. Dengarkan bagian itu sebelum memutuskan. Temuan `unsure` tidak menghentikan render.
+6. Jika subtitle memang sudah benar, tulis alasannya pada klip: `"captionReview":[{"at":12.4,"reason":"Nama Manny Pacquiao, sudah didengar"}]`. Jangan memakainya untuk melewati terjemahan tanpa `spoken` atau waktu yang meleset.
+
+Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug/project.json`. Pakai `listenModel` pada klip atau `--model` untuk model yang lebih teliti jika sudah tersedia.
+
 ## Gerak di sekitar pembicara
 
 ### Kombinasi dan revisi

@@ -31,6 +31,24 @@ def _register_cuda_dlls() -> None:
 _register_cuda_dlls()
 
 
+def cuda_ready() -> bool:
+    """A visible GPU is not enough: without cuBLAS the model loads, then crashes on the first segment."""
+    import ctranslate2  # type: ignore
+
+    if ctranslate2.get_cuda_device_count() == 0:
+        return False
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    try:
+        ctypes.WinDLL("cublas64_12.dll")
+    except OSError:
+        print("GPU found but cublas64_12.dll is missing. Transcribing on the CPU.", file=sys.stderr)
+        return False
+    return True
+
+
 def probe_duration(path: str) -> float:
     try:
         import av  # type: ignore
@@ -214,7 +232,7 @@ def main() -> None:
     parser.add_argument("-o", "--output", required=True, help="Output JSON path")
     parser.add_argument("--script", default=None, help="Known transcript/lyrics for forced alignment or fallback")
     parser.add_argument("--duration", type=float, default=None)
-    parser.add_argument("--lang", default="id")
+    parser.add_argument("--lang", default="auto", help="auto keeps each speaker's own language. Forcing id turns English speech into invented Indonesian")
     parser.add_argument("--model", default="small")
     parser.add_argument("--max-words", type=int, default=4)
     parser.add_argument("--max-chars", type=int, default=24)
@@ -224,6 +242,9 @@ def main() -> None:
     parser.add_argument("--max-speakers", type=int, default=None)
     parser.add_argument("--ass", default=None, help="Also export 9:16 safe-zone phrase ASS file")
     args = parser.parse_args()
+    # Forced alignment needs one language. Free transcription follows the speaker.
+    auto = args.lang == "auto"
+    spoken = dict(language=None, multilingual=True) if auto else dict(language=args.lang)
     if args.diarize:
         if not args.media:
             parser.error("--diarize requires audio or video input")
@@ -239,11 +260,10 @@ def main() -> None:
     use_stable = False
     if args.media:
         try:
-            import ctranslate2  # type: ignore
             import stable_whisper  # type: ignore
 
             use_stable = True
-            has_cuda = (not args.cpu) and ctranslate2.get_cuda_device_count() > 0
+            has_cuda = (not args.cpu) and cuda_ready()
             device = "cuda" if has_cuda else "cpu"
             compute = "float16" if has_cuda else "int8"
             model = stable_whisper.load_faster_whisper(args.model, device=device, compute_type=compute)
@@ -251,11 +271,11 @@ def main() -> None:
 
             audio_np = load_audio_16k(args.media)
             if args.script:
-                res = model.align(audio_np, args.script, language=args.lang, vad=True, regroup=regroup_dsl)
+                res = model.align(audio_np, args.script, language="id" if auto else args.lang, vad=True, regroup=regroup_dsl)
             else:
                 res = model.transcribe(
                     audio_np,
-                    language=args.lang,
+                    **spoken,
                     vad=True,
                     vad_threshold=0.35,
                     suppress_silence=True,
@@ -288,13 +308,12 @@ def main() -> None:
 
     if not use_stable:
         if args.media and not args.script:
-            import ctranslate2  # type: ignore
             from faster_whisper import WhisperModel  # type: ignore
 
-            has_cuda = (not args.cpu) and ctranslate2.get_cuda_device_count() > 0
+            has_cuda = (not args.cpu) and cuda_ready()
             model = WhisperModel(args.model, device="cuda" if has_cuda else "cpu", compute_type="float16" if has_cuda else "int8")
             audio_np = load_audio_16k(args.media)
-            segments, _ = model.transcribe(audio_np, language=args.lang, word_timestamps=True, vad_filter=True)
+            segments, _ = model.transcribe(audio_np, **spoken, word_timestamps=True, vad_filter=True)
             for seg in segments:
                 for w in seg.words or []:
                     if w.word.strip():

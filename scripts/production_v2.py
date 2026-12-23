@@ -15,6 +15,7 @@ import video_matte
 import subject_motion
 import gesture_light
 import gesture_review
+import caption_check
 import kinetic
 import shot_type
 import motion_proof
@@ -408,6 +409,27 @@ def encoder(edit, path, clip, base, codec, preview):
     )
 
 
+def spoken_check(clip, edit, subs, work, strict):
+    """Compare the captions with the edited voice before anything is drawn."""
+    try:
+        words = caption_check.listen(edit, clip.get("listenLang", "auto"), clip.get("listenModel", "small"),
+                                     cache=work.parent.parent)
+    except (ImportError, OSError) as err:
+        save(work / "caption-check.json", dict(manual=str(err), review="Compare every caption with the voice by hand."))
+        print(f"Caption check unavailable. Listen by hand: {err}", flush=True)
+        return
+    issues = caption_check.check(subs, words)
+    bad = caption_check.blocking(issues, clip.get("captionReview", []))
+    save(work / "caption-check.json", dict(issues=issues, blocking=bad, heard=words))
+    for x in issues:
+        print("Caption", caption_check.tell(x), flush=True)
+    if bad and strict:
+        raise MotionRequired(
+            f"{len(bad)} captions do not match the voice. Correct the words, retime with caption_check.py --fix, "
+            f"or explain a checked row in captionReview. See {work / 'caption-check.json'}. First: "
+            + caption_check.tell(bad[0]))
+
+
 def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
@@ -472,6 +494,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         subs = align(words, clip.get("phrases"))
         if clip.get("autoCaptions", True):
             subs = readable(subs, words, n / FPS)
+    save(work / "captions.json", subs)
+    if subs:
+        spoken_check(clip, edit, subs, work, strict=not (preview or scout))
     hands=[]
     if scout or subs:
         try:
@@ -538,7 +563,6 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         norm(w) for word in clip.get("highlight", []) for w in word.split()
     )
     head = caption(title, keys, title=True) if title else None
-    save(work / "captions.json", subs)
     save(work / "camera.json", poses.round(6).tolist())
     ai = ai_detail.prepare(edit, work, track, poses, panels, table,
                            "off" if preview else clip.get("aiUpscale", "auto"),

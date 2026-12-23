@@ -15,7 +15,7 @@ python scripts/media_prep.py smart-crop "projects/<slug>/slice_16x9.mp4" "projec
 python scripts/media_prep.py denoise "projects/<slug>/slice_9x16.mp4" "public/media/<slug>.mp4" --atten-lim 14
 
 # 4. Transkripsi presisi per kata + ekspor ASS safe-zone
-python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words.json" --lang id --model small --max-words 4 --max-chars 22 --ass "projects/<slug>/subs.ass"
+python scripts/transcribe.py "public/media/<slug>.mp4" -o "projects/<slug>/words.json" --lang auto --model small --max-words 4 --max-chars 22 --ass "projects/<slug>/subs.ass"
 ```
 *(RIFE hanya untuk kebutuhan gerak khusus. Gunakan --factor 2 untuk menggandakan durasi beserta suara. Untuk mempertahankan durasi sumber 24/25/30fps, jalankan `python scripts/media_prep.py slowmo "public/media/<slug>.mp4" "public/media/<slug>-60fps.mp4" --fps 60 --realtime`.)*
 
