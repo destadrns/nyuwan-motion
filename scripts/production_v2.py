@@ -28,6 +28,7 @@ from editorial_motion import editorial, validate_editorial
 from story_motion import ACTIONS, scene, translation_only, validate_layers
 from sports_scenes import DURATIONS, paint
 from media_prep import cmd_smart_crop, check_work_path
+import screen_share
 from v2_captions import (
     align,
     caption,
@@ -446,6 +447,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
             focus_map="",
             dry_run=True,
             track_json=track_path,
+            clean_screen=clip.get("cleanScreenShare", True),
         )
     )
     track = read(track_path)
@@ -477,6 +479,10 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     ]
     if (clip.get("direction") or {}).get("camera") == "drift":
         poses = kinetic.drift(poses, boundaries, panels)
+    panes, fades = screen_share.constrain(track, poses, panels)
+    save(work / "screen-share.json", dict(panes=panes, fades=fades))
+    for pane in panes:
+        manual[pane["start"]:pane["end"]] = True
     save(work / "panels.json", panels)
     words = clip.get("words", [])
     if isinstance(words, str):
@@ -579,22 +585,22 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         region = None
         v = cv.VideoCapture(str(edit))
         extra = None
+        backdrop = None
         idx = -1
         flags = []
         proc = encoder(edit, path, clip, base, codec, preview)
         try:
+            portraits = screen_share.portraits(v, poses, fades, crop)
             for i, (x, y, z) in enumerate(poses):
-                ok, im = v.read()
-                if not ok:
-                    raise ValueError(f"Missing frame {i}")
+                im, transition = next(portraits)
                 if i % 15 == 0 and suspected_text(im):
                     flags.append(i)
                 split = i in panels
-                frame = stack(im, panels[i]) if split else crop(im, x, y, z)
-                if retry and wider[i]:
+                frame = transition if transition is not None else stack(im, panels[i]) if split else crop(im, x, y, z)
+                if transition is None and retry and wider[i]:
                     frame = inset_crop(im, x)
                     split = False
-                elif i in ai:
+                elif transition is None and i in ai:
                     ai_detail.blend(frame, im.shape, poses[i], work, i, ai[i])
                 if art:
                     creative_render.grade(frame,art)
@@ -714,10 +720,24 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             check=gesture_review.evidence(original_live,frame,matte)
                             matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
                     elif beat["kind"]=="kinetic":
+                        background = None
+                        if "backdrop" in beat:
+                            if i == round(beat["start"]*FPS):
+                                if backdrop is not None:
+                                    backdrop.release()
+                                src = (base / beat["backdrop"]).resolve()
+                                if not src.is_file():
+                                    raise FileNotFoundError(src)
+                                backdrop = cv.VideoCapture(str(src))
+                                if abs(backdrop.get(cv.CAP_PROP_FPS)-FPS) > .01:
+                                    raise ValueError("Motion backdrop must be 30 fps")
+                            ok, background = backdrop.read()
+                            if not ok or background.shape != frame.shape:
+                                raise ValueError("Supply a full length 1080x1920 motion backdrop")
                         if beat["stage"]=="card" and i == round(beat["start"]*FPS):
                             region = kinetic.head(frame)
                         kinetic.paint(frame,beat,subs,t,color,matte,clearance,region,
-                                      1060 if logo and 1000 < logo[1] < 1400 else 1380)
+                                      1060 if logo and 1000 < logo[1] < 1400 else 1380, background)
                     elif "photo" in beat:
                         paint_photo(frame,beat,t,color,photos[beat["start"]],matte,clearance)
                     elif beat["kind"] in ("headline","echo"):
@@ -758,6 +778,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 proc.stdin.write(frame.data)
         finally:
             v.release()
+            if backdrop is not None:
+                backdrop.release()
             if extra is not None:
                 extra.release()
             proc.stdin.close()

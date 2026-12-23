@@ -481,6 +481,9 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     speaker_switches: list[dict] = []
     multi_face_frames = 0
     face_samples = {}
+    screen_samples = []
+    if getattr(args, "clean_screen", False):
+        from screen_share import sample
     total_purged_static = 0
 
     with av.open(src) as inp:
@@ -539,6 +542,8 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                     break
 
             bgr = frame.to_ndarray(format="bgr24")
+            if getattr(args, "clean_screen", False):
+                screen_samples.append(sample(bgr))
             small = cv2.resize(bgr, (det_w, det_h))
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
@@ -662,6 +667,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             "speakerSwitches": speaker_switches,
             "centerX": [round(float(x), 3) for x in smooth_cx],
             "faceSamples": face_samples,
+            "screenSamples": screen_samples,
         }), encoding="utf-8")
     if dry_run:
         print(json.dumps({

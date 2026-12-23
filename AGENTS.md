@@ -1,5 +1,7 @@
 # Instruksi produksi klip Nyuwanlex
 
+- Saat live berbagi layar, ikuti [crop kamera siaran dan latar motion](skill/references/production-v2.md#kamera-di-samping-layar-siaran). Pastikan tepi grafik, aplikasi, dan bilah desktop tidak bocor pada shot pembicara, termasuk selama transisi. Pertahankan teks di belakang subjek yang sudah disukai. Poles adegan lain dengan perubahan objek, kedalaman dan timing sesuai dialog. Uji latar bergerak yang khusus untuk topik pada beat angka sebelum memilih desain akhir.
+
 - Podcast empat orang memakai satu pembicara per layar, tanpa panel atas-bawah. Cantumkan `"speakerCount": 4` di root plan V2 meskipun setiap shot hanya berisi sepasang peserta. Pindah ke reaksi tunggal bila mendukung dialog.
 
 - Untuk setiap podcast termasuk demo, jalankan [analisis tangan dan kritik visual](skill/references/production-v2.md#analisis-tangan-dan-kritik-visual) dengan `production_v2.py --scout` pada plan awal. Buka hands.jpg dan gestures.json sebelum mendesain. Jika gerakan menjelaskan aksi, ilustrasikan mekanismenya mengikuti tangan di footage asli, perlihatkan akibatnya lewat adegan terpisah jika membantu, lalu beri ruang untuk respons. Periksa kombinasi dan revisi sendiri sebelum menyerahkan hasil.

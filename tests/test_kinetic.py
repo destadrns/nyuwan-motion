@@ -35,6 +35,20 @@ def direction(b, **extra):
 
 
 class Kinetic(unittest.TestCase):
+    def test_motion_backdrop_preserves_live_edges_and_spoken_type(self):
+        b = beat(backdrop="assets/motion.mp4")
+        kinetic.validate(b, ROWS)
+        with self.assertRaises(ValueError):
+            kinetic.validate(beat(stage="behind", behind=True, backdrop="motion.mp4"), ROWS)
+        frame = np.zeros((1920,1080,3), dtype=np.uint8)
+        backdrop = np.full_like(frame, 47)
+        kinetic.paint(frame, b, ROWS, 0, "#ffee00", backdrop=backdrop)
+        self.assertEqual(frame.max(), 0)
+        kinetic.paint(frame, b, ROWS, 3.8, "#ffee00", backdrop=backdrop)
+        self.assertEqual(frame[0,0,0], 47)
+        self.assertGreater(frame.max(), 100)
+        self.assertEqual(backdrop.max(), 47)
+
     def test_lines_keep_every_spoken_word_and_onset(self):
         lines = kinetic.compose(ROWS, beat())
         words = [w for line in lines for w in line["words"]]

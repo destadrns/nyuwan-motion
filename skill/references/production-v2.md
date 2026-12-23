@@ -1,5 +1,17 @@
 # Produksi adaptif Nyuwanlex
 
+## Kamera di samping layar siaran
+
+V2 mengaktifkan `cleanScreenShare` per klip secara otomatis. Pada video horizontal, pemeriksaan mencari panel kamera kiri atau kanan berisi wajah di samping layar yang memiliki bilah hitam atas dan bawah. Crop mengikuti batas panel setelah gerak kamera dihitung. Renderer menyusun ulang transisi larut pendek dari kedua frame bersih. Shot biasa dan komposisi panel eksplisit tetap memakai jalur sebelumnya. Atur `"cleanScreenShare": false` untuk mempertahankan komposisi layar yang disengaja.
+
+Periksa `screen-share.json` sesudah scout. `panes` berisi rentang frame dan batas piksel sumber, `fades` memasangkan frame bersih awal dan akhir. Periksa kedua sisi MP4, termasuk pergantian jendela, transisi dan posisi kepala. Bila layar tanpa bilah hitam atau panel mengambang tidak terdeteksi, ukur area kamera dan atur `camera` manual. Tampilkan grafik yang perlu dibaca sebagai sisipan khusus.
+
+## Latar motion untuk angka dan dialog
+
+Untuk beat kinetik `world` dan `card`, kolom opsional `"backdrop": "assets/meter.mp4"` memakai video lokal 1080 × 1920, 30 fps, relatif terhadap plan. Siapkan setidaknya `round(end*30) - round(start*30)` frame. Latar bergerak masuk dan keluar bersama tipografi. Audio tetap mengikuti dialog dan mix. Tanpa kolom ini, blur footage tetap tersedia. Pertahankan `behind` pada footage dengan masker subjek.
+
+Pilih mekanisme yang menjelaskan ucapan. Untuk persentase, gerakkan jarum sampai nilai yang disebut. Untuk jumlah penonton, tunjukkan perubahan kepadatan. Pertahankan area baca untuk angka, satuan, wajah, subtitle dan watermark. Cek komposit awal, tengah dan akhir pada ukuran ponsel. Revisi bila angka benar tampak dicoret, satuan terpisah, atau kartu menutup ilustrasi.
+
 ## Detail wajah dengan Real-ESRGAN
 
 Untuk render final V2, `aiUpscale` per klip memakai `"auto"` bila tidak diisi. Jika NCNN dan bobot General x4v3 lokal tersedia, proses hanya wajah yang terdeteksi di crop tunggal dengan pembesaran di atas 2×. Panel bertumpuk, preview, inset lebar, sumber di bawah 320 piksel pada sisi pendek, dan frame adegan motion memakai jalur biasa. Gunakan `"off"` untuk HD biasa atau `"on"` untuk meminta kesalahan bila perangkat lunak atau frame yang memenuhi syarat tidak tersedia. `aiGpu` opsional memilih indeks Vulkan sesuai perangkat setempat. Jangan menyalin indeks dari komputer lain.

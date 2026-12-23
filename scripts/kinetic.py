@@ -98,6 +98,9 @@ def hold(beat, tokens, a, b):
 
 
 def validate(beat, rows):
+    if "backdrop" in beat and (beat.get("stage") not in ("world", "card")
+                               or not isinstance(beat["backdrop"], str) or not beat["backdrop"].strip()):
+        raise ValueError("Use a local motion backdrop only on world or card")
     if beat.get("stage") not in STAGES:
         raise ValueError("Choose world, card or behind for a kinetic beat")
     if bool(beat.get("behind")) != (beat["stage"] == "behind"):
@@ -487,14 +490,15 @@ def behind(frame, beat, rows, now, color, matte, clearance):
     frame[:low] = np.clip(frame[:low] * keep + lit * (1 - keep), 0, 255)
 
 
-def paint(frame, beat, rows, now, color, matte=None, clearance=0, region=None, bottom=1380):
+def paint(frame, beat, rows, now, color, matte=None, clearance=0, region=None, bottom=1380, backdrop=None):
     """Draw one frame in place on a 1080x1920 BGR image. Words stay above bottom."""
     if beat["stage"] == "behind":
         behind(frame, beat, rows, now, color, matte, clearance)
         return
     lines = compose(rows, beat)
     amount = min(glide((now - beat["start"]) / 0.6), glide((beat["end"] - now) / 0.45))
-    canvas = room(frame, amount)
+    canvas = (room(frame, amount) if backdrop is None else
+              cv.addWeighted(frame, 1-amount, backdrop, amount, 0))
     if beat["stage"] == "card":
         if amount <= 0:
             return
