@@ -1,5 +1,7 @@
 # Produksi adaptif Nyuwanlex
 
+Saat scout, desain, render dan revisi, ikuti [pemilihan aset dan uji dua versi](asset-review.md) untuk membaca katalog, mencari aset publik, merancang aksi dan memeriksa hasil komposit.
+
 ## Kamera di samping layar siaran
 
 V2 mengaktifkan `cleanScreenShare` per klip secara otomatis. Pada video horizontal, pemeriksaan mencari panel kamera kiri atau kanan berisi wajah di samping layar yang memiliki bilah hitam atas dan bawah. Crop mengikuti batas panel setelah gerak kamera dihitung. Renderer menyusun ulang transisi larut pendek dari kedua frame bersih. Shot biasa dan komposisi panel eksplisit tetap memakai jalur sebelumnya. Atur `"cleanScreenShare": false` untuk mempertahankan komposisi layar yang disengaja.

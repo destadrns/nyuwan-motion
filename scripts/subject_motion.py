@@ -6,9 +6,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageColor
 from scene_studio import font, smooth
 import gesture_light
+from scene_examples import accents
 
 HEIGHT = 1080
-MODES = {"split", "daylight", "thread", "return", "focus", "sunrise"}
+MODES = {"split", "daylight", "thread", "return", "focus", "sunrise"} | accents.MODES
 
 
 def validate(beat):
@@ -143,7 +144,9 @@ def paint(frame, beat, t, matte, pose, color, prop=None):
     if "gesture" in beat:
         tip, lift, pulse = gesture_light.sample(beat["gesture"], t)
         gesture_light.spill(frame, matte, tip, pulse, ink, strength)
-    if mode == "object":
+    if mode in accents.MODES:
+        accents.paint(d,mode,x0,cy,side,u,ink,lift)
+    elif mode == "object":
         size = int(
             min(388, 1.84 * min(x0, 1080 - x0)) * (0.89 + 0.11 * smooth(u / 0.26))
         )

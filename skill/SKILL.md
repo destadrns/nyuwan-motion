@@ -10,6 +10,8 @@ description: >-
 
 ## Urutan produksi
 
+**Aset dan aksi.** Pada setiap podcast dan demo, ikuti [pemilihan aset dan uji dua versi](references/asset-review.md). Agen mengisi `assetQueries` untuk subjek baru, membaca `asset-review.json`, membuat aksi asli bila kandidat tidak cocok, lalu membandingkan dua versi di atas footage sebelum mengirim.
+
 **Podcast dan demo.** Jalankan [analisis tangan dan kritik visual](references/production-v2.md#analisis-tangan-dan-kritik-visual) pada crop awal. Agen memeriksa peluang, membuat objek yang sesuai, menghubungkan gestur dengan akibat dan memeriksa hasil render sendiri. Penuhi alur ini juga saat diminta bekerja mandiri.
 
 **Aturan lintas pembaruan.** Setiap fitur menambah pilihan. Pertahankan kemampuan lama dan keputusan yang telah disetujui. Ikuti [kombinasi dan revisi](references/production-v2.md#kombinasi-dan-revisi) pada setiap plan. Bandingkan gerak di footage, pergantian scene dan jeda reaksi per ucapan. Jika tangan menjelaskan aksi, agen sendiri [mengukur gestur](references/production-v2.md#interaksi-dengan-tangan) pada crop akhir, menggambar ilustrasi sesuai materi dan memeriksa cahaya serta kontak. Pakai `retainMotion` untuk melindungi pilihan lama saat menambah adegan.

@@ -1,0 +1,33 @@
+# Pemilihan aset dan uji dua versi
+
+Gunakan bersama [alur produksi podcast](podcast-workflow.md) sejak menyusun peta dialog hingga pemeriksaan seluruh batch.
+
+## Dari kata kerja ke gambar
+
+1. Baca kalimat sebelum dan sesudah momen. Catat apa yang berubah, kapan penonton perlu melihat akibatnya dan reaksi mana yang harus utuh. Untuk revisi lindungi pilihan sebelumnya dengan `retainMotion`. Periksa [tangan pada framing akhir](production-v2.md#analisis-tangan-dan-kritik-visual).
+2. Untuk objek di luar kosakata bawaan, agen menulis `"assetQueries": ["loom", "weaving shuttle"]` pada klip sebelum scout. Pilih istilah benda umum bahasa Inggris tanpa nama, kutipan privat, URL atau klaim sensitif. Per adegan bisa memakai `"assetQuery": "weaving shuttle"`. Jalankan `production_v2.py --scout` seperti biasa. Buka `asset-review.json`, `hands.jpg` dan `gestures.json`. Setiap render juga membuat daftar kandidat.
+3. Cari detail dengan `python scripts/asset_catalog.py "weaving shuttle"`. Katalog memindai aset visual, SVG, Lottie, model, video di direktori aset, studi prosedural dan aksen subjek. Entri `verify` harus diperiksa dahulu. Model atau SVG perlu dirender dengan alat yang sesuai. Katalog hanya memberi kandidat.
+4. Saat online, mesin mencoba sampai tiga pencarian Openverse per klip untuk permintaan eksplisit atau kekurangan aset berlisensi. Periksa halaman asal, lisensi, kecocokan sudut dan kualitas. Simpan kredit. Jika internet tidak diinginkan, tulis `"online": false` di plan dan pastikan klip tidak menimpanya. Jangan memasukkan gambar pertama secara otomatis. Jika kosong atau tidak cocok, langsung gambar objek sendiri.
+5. Buat mekanisme yang bisa dibaca tanpa judul. Contoh tenun, pisahkan benang depan dan belakang, buka celah, lewatkan teropong, tarik benang hingga rapat dan sisakan getaran singkat. Tempatkan bayangan di bidang sentuh. Gerakkan elemen dengan waktu dan titik putar berbeda. Cocokkan cahaya, perspektif dan fokus dengan shot. Hindari kartu generik, ikon yang hanya bergeser serta teks yang mengulang subtitle. Beri ruang untuk hening dan tawa.
+6. Sesuaikan bahasa visual dengan isi. Untuk gestur pakai aksen di sekitar subjek dan uji mask, arah tangan serta oklusi. Untuk mekanisme rumit pakai adegan penuh. Gabungkan jika keduanya memberi informasi. Jika unsur lama seperti peta, tipografi di belakang kepala atau video khusus lebih jelas, pertahankan. Hindari pola urutan yang identik pada satu batch.
+
+## Pilihan tambahan
+
+Gunakan pada adegan `effect: video` dengan `study` tanpa `src`. Contoh `"study": {"name":"mutual","left":"Ayu","right":"Rani"}`. Nama dan label harus bersumber dari dialog. Pilih studi lain atau buat video khusus ketika maknanya berbeda.
+
+| Studi | Perubahan yang terlihat | Opsi |
+| --- | --- | --- |
+| ink-tree | Tinta membentuk tiga alternatif pada catatan | Hanya untuk tiga pilihan |
+| fork | Garpu menggulung pasta | Cocok untuk aksi makan pasta |
+| mutual | Dua lintasan saling membalas | left, right |
+| binding | Sampul skripsi terbuka menuju pertanyaan judul | subject |
+| terminal | Iklan berulang melewati rel eskalator | sign |
+
+Mode tambahan untuk beat `surround` ialah `pulse`, `dove`, `laurel`, `synapse`, dan `ascent`. Latar studi dari atlas asli buatan ImageGen di `public/assets/editorial/`. Bagian bergerak digambar per frame. Agen dapat menambah mekanisme baru di luar daftar. Pakai `scripts/scene_examples/tabletop.py` untuk contoh lintasan dan kontak, serta `scripts/scene_examples/accents.py` untuk contoh lapisan hidup.
+
+## Bandingkan sebelum publikasi
+
+- Untuk setiap aksi utama, buat dua alternatif yang berbeda mekanisme atau penempatan. Pakai hasil lama sebagai A bila timeline sama. Pada produksi baru, render dua preview pendek. Tulis pilihan dan kelemahan alternatif di `direction.story`. Periksa dengan watermark, subtitle dan suara.
+- Uji seluruh plan bersama lewat `python scripts/motion_review.py --check plan.json`. Pakai `--peers` saat encode terpisah. Pemeriksaan tujuh sampel per sisipan video mendeteksi kemiripan tata letak, warna dan perubahan, serta bidang datar yang hampir diam. Studi yang baru dibuat ikut diperiksa setelah render dalam batch. Tinjau `insertReview`, `visualProof` dan `composite.jpg`. Untuk studi lintas run, bandingkan juga MP4 aktual. Skor bisa luput atau salah tandai. Gunakan `slopReason` hanya bila objek memang harus terlihat begitu dan sertakan alasan spesifik dari dialog.
+- Buat perbandingan dengan `python scripts/compare_motion.py plan.json run-a run-b perbandingan.mp4`. Kedua folder berisi MP4 bernama sama dan timeline sama. Alat mengambil waktu beat dan scene dari plan, suara dari B. Simpan di render-work. Cek masuk, kontak, perubahan, jeda baca dan keluar. Revisi sendiri bila objek tertutup, mengambang, garis menyerupai tanduk atau animasi mendahului ucapan.
+- Jalankan [pemeriksaan klip bersuara dan publikasi](clip-review.md). Reel perbandingan tidak menggantikan pemeriksaan penutup master.

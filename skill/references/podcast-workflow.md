@@ -2,6 +2,8 @@
 
 ## Peta dialog ke adegan
 
+Terapkan [pemilihan aset dan uji dua versi](asset-review.md) pada setiap klip. Catat perbedaan yang terlihat, alasan memilih dan hasil revisinya. Periksa juga kemiripan antarvideo meski nama efek berbeda.
+
 Mulai dari [analisis tangan dan kritik visual](production-v2.md#analisis-tangan-dan-kritik-visual). Tandai aksi yang diperagakan, akibat yang perlu dilihat dan reaksi. Uji semuanya dalam satu alur saat mendukung dialog. Cek ulang peluang yang hilang sesudah render.
 
 Untuk tiap revisi buka plan sebelumnya. Pertahankan pilihan yang disukai lewat [kombinasi dan revisi](production-v2.md#kombinasi-dan-revisi). Tinjau [interaksi tangan dan cahaya](production-v2.md#interaksi-dengan-tangan) saat gestur ikut menjelaskan dialog. Jika sebuah mekanisme perlu terlihat penuh, sisakan ruang waktunya untuk cutaway. Periksa alur gabungan di MP4 bersuara.

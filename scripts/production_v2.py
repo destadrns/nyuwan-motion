@@ -15,6 +15,8 @@ import video_matte
 import subject_motion
 import gesture_light
 import gesture_review
+import asset_catalog
+import visual_audit
 import caption_check
 import kinetic
 import shot_type
@@ -503,6 +505,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     save(work / "captions.json", subs)
     if subs:
         spoken_check(clip, edit, subs, work, strict=not (preview or scout))
+    asset_catalog.shortlist(clip,subs,work)
     hands=[]
     if scout or subs:
         try:
@@ -870,6 +873,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     for index in ai:
         (work / "ai-detail" / f"{index:06}.png").unlink(missing_ok=True)
     report["motionCandidates"] = len(review["candidates"])
+    report["insertReview"] = visual_audit.inspect(clip["scenes"], base)
     report["direction"] = brief
     report["composition"] = direction.composition(brief or {}, clip["scenes"], n/FPS)
     report["creativeReview"] = creative_render.review(brief,report,clip["scenes"],mixed)
@@ -1084,12 +1088,17 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
     group = list(dict.fromkeys([*(p.resolve() for p in peers),plan]))
     preflight = review_batch(group)
     save(output / "preflight.json",preflight)
-    revisions = {r["name"]:r["blockers"] for r in preflight if r["blockers"]}
+    revisions = {}
+    for row in preflight:
+        issues = list(row["blockers"]) + [f["detail"] for f in row["slop"] if not f.get("reason")]
+        if issues:
+            revisions[row["name"]] = issues
     if revisions and not preview:
         save(output / "revision-required.json",revisions)
         raise MotionRequired(f"Revise motion before encoding. See {output / 'revision-required.json'}")
     report = {"preview": preview, "clips": [], "reviewPairs": []}
     fingerprints = []
+    rendered_inserts = []
     used = set()
     library = plan.with_suffix(".motion")
     pending = []
@@ -1155,7 +1164,11 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
                 print(f"Review {name} frame {check['start']}: kept footage, {check['issues'][:3]}",flush=True)
         comparisons = [dict(clip=p["pair"][0],reasons=p["repeatedDirection"])
                        for p in report["reviewPairs"] if p["pair"][1]==name]
-        problems = duplicates + blockers(item["direction"] or {},item["composition"],comparisons)
+        # Generated studies have no pixels to inspect during preflight.
+        entry = dict(name=name, blockers=[], insertReview=item.get("insertReview", []))
+        visual_audit.enforce([entry], rendered_inserts)
+        rendered_inserts.append(entry)
+        problems = duplicates + entry["blockers"] + blockers(item["direction"] or {},item["composition"],comparisons)
         if any(m["issues"] for m in item.get("matteReview",[])):
             problems.append("Foreground mask skipped. Repair framing or replace the affected beat.")
         if problems:

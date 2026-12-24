@@ -1,5 +1,7 @@
 # Instruksi produksi klip Nyuwanlex
 
+- Setiap podcast mengikuti [pemilihan aset dan uji dua versi](skill/references/asset-review.md). Buka asset-review.json saat scout. Jika objek belum ada, agen menyiapkan istilah pencarian publik atau membuat lapisan asli, lalu membandingkan aksi di komposit dengan suara. Pertahankan gerak lama yang disukai.
+
 - Saat live berbagi layar, ikuti [crop kamera siaran dan latar motion](skill/references/production-v2.md#kamera-di-samping-layar-siaran). Pastikan tepi grafik, aplikasi, dan bilah desktop tidak bocor pada shot pembicara, termasuk selama transisi. Pertahankan teks di belakang subjek yang sudah disukai. Poles adegan lain dengan perubahan objek, kedalaman dan timing sesuai dialog. Uji latar bergerak yang khusus untuk topik pada beat angka sebelum memilih desain akhir.
 
 - Podcast empat orang memakai satu pembicara per layar, tanpa panel atas-bawah. Cantumkan `"speakerCount": 4` di root plan V2 meskipun setiap shot hanya berisi sepasang peserta. Pindah ke reaksi tunggal bila mendukung dialog.

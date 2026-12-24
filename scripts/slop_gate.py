@@ -11,7 +11,7 @@ import re
 
 from v2_captions import norm
 
-GENERIC_PANEL = re.compile(r"card|panel|band|banner|lower[-_ ]?third|hud[-_ ]?tag", re.I)
+GENERIC_PANEL = re.compile(r"(?<![a-z0-9])(?:card|panel|band|banner|lower[-_ ]?third|hud[-_ ]?tag)(?![a-z0-9])", re.I)
 TRANSLATION_ONLY = {"translate", "translation", "slide", "geser", "straight", "linear-translate"}
 LINEAR_OK = {"rail", "piston", "data-pointer", "rel", "penunjuk-data"}
 

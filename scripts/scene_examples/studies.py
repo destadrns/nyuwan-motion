@@ -4,9 +4,10 @@ from functools import partial
 from inspect import signature
 from pathlib import Path
 from scene_studio import film, font
-from scene_examples import editorial, physical
+from scene_examples import editorial, physical, tabletop
 
 PAINTERS = {
+    **tabletop.PAINTERS,
     "divergence": editorial.divergence,
     "branches": editorial.branches,
     "dial": editorial.dial,
@@ -40,6 +41,7 @@ def paint(study):
             raise ValueError("Use short study labels")
         else:
             size, family, width = {
+                "sign": (85, "display", 265),
                 "word": (145, "book", 490),
                 "phrase": (78, "book", 570),
                 "origin": (63, "book", 395) if key == "commute" else (78, "book", 865),

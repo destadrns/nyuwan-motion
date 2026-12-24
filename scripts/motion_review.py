@@ -9,6 +9,7 @@ from story_plan import SENSITIVE
 from story_coverage import coverage
 from podcast_direction import apply_art, propose, composition, design, repetition
 from slop_gate import slop_flags
+import visual_audit
 
 
 def blockers(brief, structure, comparisons):
@@ -48,6 +49,7 @@ def review_batch(plans):
                     message = f"Repeated {label} with {other['name']}. Recompose around the shot."
                     if message not in one["blockers"]:
                         one["blockers"].append(message)
+    visual_audit.enforce(batch)
     return batch
 
 # Ordered anchors. Require both sides, not a standalone noun.
@@ -209,7 +211,7 @@ def review(plan, used=None, history=None, *, signatures=None):
         history.append((clip["name"],structure))
         clips.append(dict(name=clip["name"], styles=styles,
                           blockers=preserved_scenes(clip)+retained_motion(clip)+blockers(brief,structure,similar)+coverage(clip,rows),
-                          slop=slop,
+                          slop=slop,insertReview=visual_audit.inspect(scenes,plan.parent),
                           repeated=sorted(used.intersection(styles)),
                           faceOnly=not styles and clip.get("scenes", clip.get("visuals")) == [],
                           proposals=propose(rows,used), compare=similar,
