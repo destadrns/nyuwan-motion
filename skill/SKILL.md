@@ -190,7 +190,7 @@ Jika `node_modules` atau `bin/` belum ada, jalankan `npm install` dan `python sc
   - Gunakan **`1080×1920` @ `30 fps`** (`"fps": 30`) sebagai default semua podcast/talking-head/edukasi agar jatah bitrate per frame **2× lebih besar** dan tidak pecah/blur saat di-recompress TikTok & FB Reels (`60 fps` HANYA untuk klip gaming/sports/fast-action dari sumber 60fps).
   - `remotion.config.ts` sudah mengunci `jpegQuality: 95`, `codec: h264`, `pixelFormat: yuv420p`, `crf: 16` (`~12–15 Mbps` @ 30fps), `x264Preset: medium`, `audioBitrate: 320k` — tambahkan `--color-space=bt709` saat render agar terdeteksi HD (bukan SD `bt470bg`).
 
-Render ke run baru, tinjau semua MP4, lalu ikuti [prosedur publikasi](references/clip-review.md#publikasi). Bersihkan hanya sisa sementara milik sumber ini setelah selesai dengan python scripts/media_prep.py cleanup --video-slug <video-slug>. Tambahkan --all-raw hanya atas permintaan eksplisit pengguna untuk menghapus bahan sumber tersebut.
+Render ke run baru, tinjau semua MP4, lalu ikuti [prosedur publikasi](references/clip-review.md#publikasi). Setelah terbit ke `output/<video-slug>/`, langsung hapus sisa sementara dan bahan sumber di `raw/<video-slug>/` dengan `python scripts/media_prep.py cleanup --video-slug <video-slug> --all-raw` (serta sisa `.vtt`/`.info.json`/`.scan.json` di folder raw tersebut) tanpa bertanya ulang; jangan tawarkan klip cadangan kecuali diminta pengguna.
 
 ### 4.3 Judul dan hashtag siap salin di chat
 
