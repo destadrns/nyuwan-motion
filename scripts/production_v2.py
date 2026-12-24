@@ -1,6 +1,7 @@
 """Nyuwanlex V4. Render approved edits, preserving the smart-crop timeline."""
 
 import argparse
+import hashlib
 import itertools
 import json
 import math
@@ -408,7 +409,21 @@ def encoder(edit, path, clip, base, codec, preview):
     if preview:
         args += ["-vf", "scale=540:960"]
     return sp.Popen(
-        [*args, "-pix_fmt", "yuv420p", "-movflags", "+faststart", path], stdin=sp.PIPE
+        [
+            *args,
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-colorspace",
+            "bt709",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            path,
+        ],
+        stdin=sp.PIPE,
     )
 
 
@@ -509,7 +524,16 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     hands=[]
     if scout or subs:
         try:
-            hands=gesture_review.scan(edit,poses,panels,set(boundaries),subs,work,clip.get("online",True))
+            gkey = hashlib.sha256(
+                json.dumps([clip.get("source"), clip.get("cuts"), n, sorted(panels.keys())]).encode()
+                + poses.round(3).tobytes()
+            ).hexdigest()[:16]
+            gcache = work.parent.parent / f"gestures-{gkey}.json"
+            if not scout and gcache.is_file():
+                hands = read(gcache)
+            else:
+                hands = gesture_review.scan(edit, poses, panels, set(boundaries), subs, work, clip.get("online", True))
+                save(gcache, hands)
         except (ImportError,FileNotFoundError) as err:
             if scout or any(b.get("gesture")=="auto" for b in (clip.get("direction") or {}).get("beats",[])):
                 raise MotionRequired(f"Install requirements-v2.txt and run --scout online once. {err}") from err
@@ -830,8 +854,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         "tightEnd": bool(words and n / FPS - words[-1]["endSec"] < 0.12),
         "cuts": clip.get("cuts", []),
     }
-    edges = report["inspectFaceEdges"] or []
-    if edges:
+    edges = retry_edge_frames(report["inspectFaceEdges"], (brief or {}).get("quiet") or [])
+    if edges and clip.get("retryEdges", True):
         wider = np.zeros(n, dtype=bool)
         cuts = sorted({0, n, *track["cuts"], *track.get("speakerCuts", [])})
         for a, b in itertools.pairwise(cuts):
@@ -883,6 +907,11 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     ]
     report["motionStyles"] = [v.get("style") or v["effect"] for v in report["visuals"]]
     return report, sig
+
+
+def retry_edge_frames(edges, quiet):
+    """Ignore edge flags inside protected quiet ranges to avoid useless full re-encodes."""
+    return [k for k in (edges or []) if not any(a <= k / FPS < b for a, b in quiet)]
 
 
 def inset_crop(frame, x):
@@ -1049,7 +1078,7 @@ def podcast_layout(config, clip):
     return clip
 
 
-def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
+def run(plan, output, codec="libx264", preview=False, peers=(), scout=False, no_retry=False):
     output = output.resolve()
     check_work_path(output)
     projects = Path(__file__).resolve().parents[1] / "projects"
@@ -1112,7 +1141,10 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False):
         if not isinstance(clip.get("online", True), bool):
             raise ValueError("online must be boolean")
         try:
-            item, sig = render(clip, base, work, logo, codec, preview, used, library)
+            item, sig = render(
+                dict(clip, retryEdges=False) if no_retry else clip,
+                base, work, logo, codec, preview, used, library,
+            )
         except MotionRequired as exc:
             pending.append(str(exc))
             save(output / "pending.json", pending)
@@ -1218,12 +1250,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--preview", action="store_true", help="Encode 540x960 review copies"
     )
+    parser.add_argument(
+        "--no-retry", action="store_true", help="Skip automatic second full encode for edge-frame retries"
+    )
     args = parser.parse_args()
     if args.output.resolve().parent.name != "render-work" or (
         args.output.resolve().parent.parent.parent != Path(__file__).resolve().parents[1] / "projects"
     ):
         parser.error("Use projects/<video-slug>/render-work/<run> for renders and audits")
     try:
-        run(args.plan, args.output, args.encoder, args.preview, args.peers,args.scout)
+        run(args.plan, args.output, args.encoder, args.preview, args.peers, args.scout, args.no_retry)
     except MotionRequired as error:
         parser.exit(2, f"{error}\n")

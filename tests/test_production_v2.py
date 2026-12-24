@@ -14,7 +14,9 @@ from v2_motion import crop, effect
 
 class ProductionTests(unittest.TestCase):
     def test_four_speakers_override_legacy_panels_only_for_that_episode(self):
-        from production_v2 import podcast_layout
+        from production_v2 import podcast_layout, retry_edge_frames
+        self.assertEqual(retry_edge_frames([90, 1728, 2100], [[47.5, 58.0]]), [90, 2100])
+        self.assertEqual(retry_edge_frames(None, [[0, 10]]), [])
         clip = dict(autoSplit=True, panels=[{"start": 0}], camera=[{"x": .4}])
         single = podcast_layout({"speakerCount": 4}, clip)
         self.assertFalse(single["autoSplit"])
