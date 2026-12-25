@@ -1,6 +1,7 @@
 """Self-check for Nyuwanlex local stack (Python AI/CV libs, GPU/CPU, FFmpeg, standalone binaries)."""
 import argparse
 import importlib
+import os
 import platform
 import subprocess
 import sys
@@ -21,7 +22,7 @@ def main() -> None:
     profile = parser.parse_args().profile
     modules = CORE_MODULES
     if profile == "v2":
-        modules = ["av", "numpy", "scipy", "cv2", "PIL", "moderngl", "onnxruntime", "pooch", "soundfile"]
+        modules = ["av", "numpy", "scipy", "cv2", "mediapipe", "PIL", "moderngl", "onnxruntime", "pooch", "soundfile"]
     elif profile == "cutout":
         modules = [*modules, "rembg"]
     failed = []
@@ -55,12 +56,27 @@ def main() -> None:
     enc = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
     flt = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
     nvenc_ok = "h264_nvenc" in enc
+    nvenc_hw = False
+    if nvenc_ok:
+        probe = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+             "color=c=black:s=256x256:d=0.1", "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"],
+            capture_output=True,
+        )
+        nvenc_hw = probe.returncode == 0
     ass_ok = " ass " in flt
-    print(f"[FFM] h264_nvenc={nvenc_ok} | libass={ass_ok}")
+    print(f"[FFM] h264_nvenc={nvenc_ok} (hw_ready={nvenc_hw}) | libass={ass_ok}")
+
+    opt_env = ("PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENAI_API_KEY", "FAL_KEY", "COMFYUI_URL")
+    env_flags = " | ".join(f"{k}={bool(os.environ.get(k, '').strip())}" for k in opt_env)
+    print(f"[ENV] {env_flags}")
 
     is_win = platform.system() == "Windows"
     bins = [
         ("yunet_onnx", ROOT / "bin" / "models" / "face_detection_yunet_2023mar.onnx", True),
+        ("font_display", ROOT / "public" / "fonts" / "nyuwan" / "BricolageGrotesque.ttf", True),
+        ("font_serif", ROOT / "public" / "fonts" / "nyuwan" / "InstrumentSerif-Italic.ttf", True),
+        ("font_mono", ROOT / "public" / "fonts" / "nyuwan" / "SpaceMono-Bold.ttf", True),
         ("deep_filter", ROOT / "bin" / ("deep-filter.exe" if is_win else "deep-filter"), False),
         ("realesrgan", ROOT / "bin" / "realesrgan", False),
         ("rife", ROOT / "bin" / "rife", False),
