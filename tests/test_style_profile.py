@@ -64,8 +64,8 @@ class StyleProfileTests(unittest.TestCase):
         matte = np.zeros((1920, 1080), dtype=np.uint8)
         matte[320:1100, 380:700] = 255
         lit = frame.copy()
-        beat = dict(mode="behind-stack", start=0, end=2, bottom="TES", behind=True, mood="acid")
-        on_footage.paint(lit, beat, 0.8, "#A3E635", matte, 0.5, 320, dim=0.30, zoom_pulse=0.0)
+        beat = dict(mode="behind-stack", start=0, end=2, bottom="TES", behind=True, mood="bara")
+        on_footage.paint(lit, beat, 0.8, "#E85A34", matte, 0.5, 320, dim=0.30, zoom_pulse=0.0)
         # Background outside matte dims noticeably; interior face stays untouched
         self.assertLess(float(lit[600:700, 60:140].mean()), float(frame[600:700, 60:140].mean()) - 15.0)
         self.assertTrue(np.array_equal(lit[600:700, 480:600], frame[600:700, 480:600]))

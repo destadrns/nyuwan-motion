@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
+FONT_DISPLAY = ROOT / "public/fonts/nyuwan/BricolageGrotesque.ttf"
 FONT_SANS = ROOT / "public/fonts/dm-sans/DM-Sans.ttf"
 W, H, FPS = 1080, 1920, 30
 PRESETS = ("dolly", "spotlight", "impact-beats", "beam-reveal")
@@ -98,6 +99,13 @@ def _locate_reveal(base_bgr, after_bgr):
 
 
 def _load_font(size, weight="Bold"):
+    if FONT_DISPLAY.is_file():
+        f = ImageFont.truetype(str(FONT_DISPLAY), size)
+        try:
+            f.set_variation_by_axes([96, 800, 84])
+        except Exception:
+            pass
+        return f
     if FONT_SANS.is_file():
         f = ImageFont.truetype(str(FONT_SANS), size)
         try:

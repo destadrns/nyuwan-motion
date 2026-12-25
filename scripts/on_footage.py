@@ -1,14 +1,15 @@
 """In-scene (on-footage) motion graphics composited live around the tracked speaker.
 
-Zero cutaway scene change — every mode renders over, around, or behind (with matte)
-the live 1080x1920 portrait frame, adapting to any accent color and mood preset:
+Original Nyuwanlex visual identity — warm editorial Indonesian-cinema palette,
+bundled OFL typography (Bricolage Grotesque, Instrument Serif Italic, Space Mono),
+distinct easing curves, and the "Tanda Siku & Garis Jeda" motif (zero card/box/capsule):
 
-  behind-stack    Multi-line depth-masked display title + optional top eyebrow behind speaker matte (zero card/panel)
-  halo-arc        Overhead curved dashed arc with 2-3 glowing circular icon nodes + bare labels (zero box)
-  callout-leader  Bare floating title + hairline underline linked via animated leader line (+ optional viewfinder)
-  hud-pill        Bare live voice-reactive RMS waveform readout or sliding icon-dot hairline list (zero capsule/card)
-  type-cluster    Mixed typography ([MONO TAG] + italic serif lead + bold accent punch, zero box)
-  wipe-bar        Sweeping glowing accent bar wipe + micro zoom pulse over live footage
+  behind-stack    Depth-masked display stack + Space Mono diamond eyebrow + datum rule
+  halo-arc        Graduated compass dial arc with diamond-rimmed circular icon nodes
+  callout-leader  Registration crosshair (+), corner ticks, stepped leader & mono/serif label
+  hud-pill        Voice-reactive tapered RMS waveform strip or diamond-node rule list
+  type-cluster    [SPACE MONO] + Instrument Serif italic lead + Bricolage punch & double rule
+  wipe-bar        Cinema shutter blade sweep + film-gate flash + micro zoom pulse
 """
 
 from functools import lru_cache
@@ -22,20 +23,26 @@ from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 MODES = {"behind-stack", "halo-arc", "callout-leader", "hud-pill", "type-cluster", "wipe-bar"}
-MOODS = {"noir", "glass", "bounce", "hud", "acid"}
+MOODS = {"bara", "kertas", "bahari", "kunyit", "pandan"}
 ICONS = {"spark", "bolt", "heart", "alert", "eye", "clock", "check", "flame"}
+IVORY = (251, 245, 236)  # #FBF5EC warm editorial ivory
+
+# Nyuwanlex bundled OFL font trio (subtitle dialog stays DM Sans 550 via v2_captions.py).
+DISPLAY = ROOT / "public/fonts/nyuwan/BricolageGrotesque.ttf"
+SERIF = ROOT / "public/fonts/nyuwan/InstrumentSerif-Italic.ttf"
+MONO = ROOT / "public/fonts/nyuwan/SpaceMono-Bold.ttf"
 SANS = ROOT / "public/fonts/dm-sans/DM-Sans.ttf"
-DISPLAY = ROOT / "public/fonts/anton/Anton-Regular.ttf"
-SERIF = ROOT / "animations/styles/stick-figure/engine/template/web/fonts/Lora-Variable.ttf"
+_FALLBACK_DISPLAY = ROOT / "public/fonts/anton/Anton-Regular.ttf"
+_FALLBACK_SERIF = ROOT / "animations/styles/stick-figure/engine/template/web/fonts/Lora-Variable.ttf"
 W, H, FPS = 1080, 1920, 30
 
-# Channel-level style presets — keep one coherent brand voice across a batch.
+# Original Nyuwanlex channel style presets — earthy cinema tones, zero neon template palettes.
 PROFILES = {
-    "noir-cinema": dict(accent="#E11D48", mood="noir", shadow="#11090c", vignette=0.28, dimOnBehind=0.24, zoomPulse=0.022, autoSfx=True),
-    "clean-glass": dict(accent="#FF6B00", mood="glass", shadow="#121010", vignette=0.14, dimOnBehind=0.16, zoomPulse=0.016, autoSfx=True),
-    "fresh-bounce": dict(accent="#4ADE80", mood="bounce", shadow="#0b140e", vignette=0.18, dimOnBehind=0.18, zoomPulse=0.024, autoSfx=True),
-    "pixel-hud": dict(accent="#22D3EE", mood="hud", shadow="#09101a", vignette=0.24, dimOnBehind=0.20, zoomPulse=0.018, autoSfx=True),
-    "acid-kinetic": dict(accent="#A3E635", mood="acid", shadow="#090c08", vignette=0.30, dimOnBehind=0.26, zoomPulse=0.026, autoSfx=True),
+    "senja-bara": dict(accent="#E85A34", mood="bara", shadow="#140b09", vignette=0.24, dimOnBehind=0.24, zoomPulse=0.020, autoSfx=True),
+    "arsip-kertas": dict(accent="#C97A2B", mood="kertas", shadow="#16110c", vignette=0.18, dimOnBehind=0.18, zoomPulse=0.015, autoSfx=True),
+    "bahari-malam": dict(accent="#48A9A6", mood="bahari", shadow="#081115", vignette=0.22, dimOnBehind=0.20, zoomPulse=0.018, autoSfx=True),
+    "kunyit-hangat": dict(accent="#E2AF34", mood="kunyit", shadow="#120f09", vignette=0.17, dimOnBehind=0.18, zoomPulse=0.022, autoSfx=True),
+    "pandan-tenang": dict(accent="#5FA882", mood="pandan", shadow="#0a130f", vignette=0.16, dimOnBehind=0.18, zoomPulse=0.019, autoSfx=True),
 }
 
 
@@ -49,7 +56,7 @@ def resolve_profile(raw):
         return dict(PROFILES[raw])
     if not isinstance(raw, dict):
         raise ValueError("styleProfile must be a preset name or object")
-    base = dict(PROFILES[raw["preset"]]) if "preset" in raw else dict(PROFILES["noir-cinema"])
+    base = dict(PROFILES[raw["preset"]]) if "preset" in raw else dict(PROFILES["senja-bara"])
     base.update({k: v for k, v in raw.items() if k != "preset"})
     if base.get("mood") not in MOODS:
         raise ValueError(f"Choose styleProfile mood from {sorted(MOODS)}")
@@ -87,14 +94,26 @@ def cues(beats, enabled=True):
 
 @lru_cache(64)
 def _font(kind, size, weight=None):
-    path = DISPLAY if kind == "display" else SERIF if kind == "serif" else SANS
+    if kind == "display":
+        path = DISPLAY if DISPLAY.is_file() else _FALLBACK_DISPLAY
+    elif kind == "serif":
+        path = SERIF if SERIF.is_file() else _FALLBACK_SERIF
+    elif kind == "mono":
+        path = MONO if MONO.is_file() else SANS
+    else:
+        path = SANS
     f = ImageFont.truetype(str(path), size)
-    if kind == "sans" and weight is not None:
+    if kind == "display" and path == DISPLAY:
+        try:
+            f.set_variation_by_axes([96, weight or 800, 84])
+        except Exception:
+            pass
+    elif kind == "sans" and weight is not None:
         try:
             f.set_variation_by_axes([24, weight])
         except Exception:
             pass
-    elif kind == "serif":
+    elif kind == "serif" and path == _FALLBACK_SERIF:
         try:
             f.set_variation_by_axes([weight or 500])
         except Exception:
@@ -107,19 +126,48 @@ def _ease_out(x):
     return 1.0 - (1.0 - u) ** 3
 
 
-def _ease_spring(x):
+def _motion(x, mood):
+    """Distinct physical easing curve per Nyuwanlex mood."""
     u = min(1.0, max(0.0, x))
     if u in (0.0, 1.0):
         return u
-    return 1.0 - exp(-6.2 * u) * cos(9.5 * u)
-
-
-def _motion(x, mood):
-    return _ease_spring(x) if mood == "bounce" else _ease_out(x)
+    if mood == "bara":  # snappy print-stamp settle
+        return 1.0 - 2.0 ** (-9.0 * u)
+    if mood == "kertas":  # calm editorial glide
+        return 1.0 - (1.0 - u) ** 4
+    if mood == "bahari":  # smooth damped wave rise
+        return sin(u * pi * 0.5) ** 0.85
+    if mood == "kunyit":  # gentle warm back-out overshoot
+        c1 = 1.25
+        return 1.0 + (c1 + 1.0) * (u - 1.0) ** 3 + c1 * (u - 1.0) ** 2
+    if mood == "pandan":  # soft botanical spring
+        return 1.0 - exp(-5.4 * u) * cos(7.0 * u)
+    return _ease_out(u)
 
 
 def _hex(color):
     return ImageColor.getrgb(color)
+
+
+def _diamond(d, cx, cy, r, fill=None, outline=None, width=2):
+    pts = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+    d.polygon(pts, fill=fill, outline=outline, width=width)
+
+
+def _double_rule(d, x, y, width, rgb, alpha, thick=5, ratio=0.34, align="left"):
+    """Signature Nyuwanlex double-step datum rule: short thick accent + full 1px ivory hair."""
+    w = max(12.0, width)
+    seg = max(8.0, w * ratio)
+    if align == "center":
+        x0 = x - w * 0.5
+        d.line([(x0, y + 6), (x0 + w, y + 6)], fill=(*IVORY, int(135 * alpha)), width=2)
+        d.line([(x - seg * 0.5, y), (x + seg * 0.5, y)], fill=(*rgb, int(242 * alpha)), width=thick)
+    elif align == "right":
+        d.line([(x - w, y + 6), (x, y + 6)], fill=(*IVORY, int(135 * alpha)), width=2)
+        d.line([(x - seg, y), (x, y)], fill=(*rgb, int(242 * alpha)), width=thick)
+    else:
+        d.line([(x, y + 6), (x + w, y + 6)], fill=(*IVORY, int(135 * alpha)), width=2)
+        d.line([(x, y), (x + seg, y)], fill=(*rgb, int(242 * alpha)), width=thick)
 
 
 def _draw_icon(d, name, cx, cy, r, stroke, width=3):
@@ -186,7 +234,7 @@ def validate(beat):
     mode = beat.get("mode")
     if mode not in MODES:
         raise ValueError(f"Choose onfootage mode from {sorted(MODES)}")
-    mood = beat.get("mood", "glass")
+    mood = beat.get("mood", "bara")
     if mood not in MOODS:
         raise ValueError(f"Choose mood from {sorted(MOODS)}")
     span = beat["end"] - beat["start"]
@@ -239,7 +287,6 @@ def _alpha_blit(frame, layer, matte=None, behind=False):
             m = m[:, :, None]
         if m.max() > 1.5:
             m /= 255.0
-        # Resize mask if matte covers only upper band
         if m.shape[0] < frame.shape[0]:
             pad = np.zeros((frame.shape[0], frame.shape[1], 1), dtype=np.float32)
             pad[:m.shape[0]] = m
@@ -249,16 +296,15 @@ def _alpha_blit(frame, layer, matte=None, behind=False):
     frame[:] = np.clip(frame.astype(np.float32) * (1.0 - alpha) + rgb * alpha, 0, 255).astype(np.uint8)
 
 
-def _glow_text(layer, pos, text, f, fill, glow_col=None, radius=14, alpha=1.0):
+def _print_text(layer, pos, text, f, fill, edge_col=None, radius=8, alpha=1.0):
+    """Crisp editorial press-shadow typography (warm subtle halo, zero heavy neon blur)."""
     x, y = pos
-    if glow_col and alpha > 0.05:
+    if edge_col and alpha > 0.05 and radius > 0:
         gl = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-        gd = ImageDraw.Draw(gl)
-        gd.text((x, y), text, font=f, fill=(*glow_col, int(145 * alpha)))
-        gl = gl.filter(ImageFilter.GaussianBlur(radius))
-        layer.alpha_composite(gl)
+        ImageDraw.Draw(gl).text((x, y), text, font=f, fill=(*edge_col, int(72 * alpha)))
+        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius)))
     d = ImageDraw.Draw(layer)
-    d.text((x + 2, y + 3), text, font=f, fill=(0, 0, 0, int(150 * alpha)))
+    d.text((x + 3, y + 4), text, font=f, fill=(10, 8, 8, int(195 * alpha)))
     d.text((x, y), text, font=f, fill=(*fill, int(255 * alpha)))
 
 
@@ -274,7 +320,6 @@ def _speaker_anchor(frame, matte=None, clearance=0):
             cols = np.flatnonzero(band.mean(axis=0) > 0.25) if len(band) else np.array([])
             if len(cols) >= 24:
                 return int(cols.mean()), top_y, int(cols[-1] - cols[0])
-    # Fallback: lightweight YuNet check if model exists locally
     yunet = ROOT / "bin/models/face_detection_yunet_2023mar.onnx"
     if yunet.is_file() and hasattr(cv, "FaceDetectorYN"):
         det = _yunet(str(yunet))
@@ -300,67 +345,65 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
     bot = str(beat.get("bottom", beat.get("anchor", ""))).upper()
     pill = str(beat.get("pill", "")).upper()
     head_cx, head_top_y, head_w = anchor
-    dy = int(26 * (1.0 - p_in))
+    dy = int(22 * (1.0 - p_in))
 
-    # Auto-size typography from exact available headroom so only ~18% of the bottom
-    # line tucks gently behind ANY speaker's crown (tight or wide framing alike).
     top_margin = 104
-    base_pill = 38 if pill else 0
-    base_gap = 8 if pill else 0
-    base_top = 132 if top else 0
-    base_bot = 152 if bot else 0
-    unit_h = base_pill + base_gap + int(base_top * 0.80) + int(base_bot * 0.86)
-    budget = max(120, head_top_y - top_margin + 26)
-    scale = float(np.clip(budget / max(unit_h, 1), 0.45, 1.12))
+    base_pill = 34 if pill else 0
+    base_gap = 20 if pill else 0
+    base_top = 122 if top else 0
+    base_bot = 142 if bot else 0
+    unit_h = base_pill + base_gap + int(base_top * 0.88) + int(base_bot * 0.92)
+    budget = max(120, head_top_y - top_margin + 24)
+    scale = float(np.clip(budget / max(unit_h, 1), 0.45, 1.08))
     pill_h = int(base_pill * scale) if pill else 0
     gap = int(base_gap * scale) if pill else 0
-    tf = _fit_font("display", top, 900, int(base_top * scale)) if top else None
-    bf = _fit_font("display", bot, 920, int((base_bot if top else 190) * scale)) if bot else None
-    top_step = int(tf.size * 0.80) if tf else 0
-    bot_step = int(bf.size * 0.86) if bf else 0
+    tf = _fit_font("display", top, 900, int(base_top * scale), 700) if top else None
+    bf = _fit_font("display", bot, 920, int((base_bot if top else 178) * scale), 800) if bot else None
+    top_step = int(tf.size * 0.88) if tf else 0
+    bot_step = int(bf.size * 0.92) if bf else 0
     total_h = pill_h + gap + top_step + bot_step
 
     if "y" in beat:
         y_base = int(beat["y"])
     else:
-        tuck = int(bf.size * 0.18) if bf else 20
+        tuck = int(bf.size * 0.08) if bf else 12
         y_base = max(top_margin, head_top_y + tuck - total_h)
-    # Nudge softly toward speaker X while staying inside frame margins
     cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
 
-    # Optional soft radial ambient glow directly behind text (zero card/box/border!)
+    # Subtle warm ambient rim (never a harsh neon blob or card edge).
     if beat.get("panel", False):
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        gw = int(min(820, max(520, head_w * 2.5)))
-        gh = max(80, int(total_h * 0.85))
-        gx0 = int(np.clip(cx - gw // 2, 20, W - 20 - gw))
-        gy0 = max(24, y_base - int(28 * scale) + dy)
-        ImageDraw.Draw(gl).ellipse((gx0, gy0, gx0 + gw, gy0 + gh), fill=(*rgb, int(52 * a)))
-        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(52)))
+        gw = int(min(780, max(500, head_w * 2.3)))
+        gh = max(76, int(total_h * 0.80))
+        gx0 = int(np.clip(cx - gw // 2, 24, W - 24 - gw))
+        gy0 = max(28, y_base - int(22 * scale) + dy)
+        ImageDraw.Draw(gl).ellipse((gx0, gy0, gx0 + gw, gy0 + gh), fill=(*rgb, int(36 * a)))
+        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(56)))
 
     cur_y = y_base + dy
     if pill:
-        # Bare eyebrow label with tiny accent flanks (no pill capsule/box)
-        pf = _font("sans", max(18, int(24 * scale)), 750)
+        pf = _font("mono", max(16, int(21 * scale)))
         tw = pf.getlength(pill)
-        tx = np.clip(cx - tw / 2, 68, W - 68 - tw)
+        tx = np.clip(cx - tw / 2, 82, W - 82 - tw)
         ty = cur_y + max(0, (pill_h - pf.size) // 2)
-        d.line([(tx - 34, ty + pf.size * 0.52), (tx - 12, ty + pf.size * 0.52)], fill=(*rgb, int(235 * a)), width=3)
-        d.line([(tx + tw + 12, ty + pf.size * 0.52), (tx + tw + 34, ty + pf.size * 0.52)], fill=(*rgb, int(235 * a)), width=3)
-        _glow_text(layer, (tx, ty), pill, pf, rgb, glow_col=rgb, radius=8, alpha=a)
+        mid_y = ty + pf.size * 0.52
+        _diamond(d, tx - 20, mid_y, 5, fill=(*rgb, int(245 * a)))
+        _diamond(d, tx + tw + 20, mid_y, 5, fill=(*rgb, int(245 * a)))
+        _print_text(layer, (tx, ty), pill, pf, IVORY, edge_col=rgb, radius=4, alpha=a)
+        _double_rule(d, cx, cur_y + pill_h + 2, min(420, tw + 110) * p_in, rgb, a, thick=3, ratio=0.28, align="center")
         cur_y += pill_h + gap
 
     if tf:
         tw = tf.getlength(top)
         tx = np.clip(cx - tw / 2, 56, W - 56 - tw)
-        _glow_text(layer, (tx, cur_y), top, tf, (252, 250, 245), alpha=a)
+        _print_text(layer, (tx, cur_y), top, tf, IVORY, radius=0, alpha=a)
         cur_y += top_step
 
     if bf:
         tw = bf.getlength(bot)
         bx = np.clip(cx - tw / 2, 56, W - 56 - tw)
-        glow_r = 22 if mood in ("acid", "noir") else 12
-        _glow_text(layer, (bx, cur_y), bot, bf, rgb, glow_col=rgb, radius=glow_r, alpha=a)
+        halo = 10 if mood in ("bara", "kunyit") else 6
+        _print_text(layer, (bx, cur_y), bot, bf, rgb, edge_col=rgb, radius=halo, alpha=a)
 
 
 def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
@@ -374,38 +417,45 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     ry = int(np.clip(hw * 0.96, 185, 265))
     cy = int(np.clip(hy + int(ry * 0.52), 290 + ry // 2, 860))
     d = ImageDraw.Draw(layer)
-    # Dashed curved overhead halo arc
-    n_seg = 46
+    # Signature Nyuwanlex graduated compass dial arc (solid hairline + tick marks).
+    n_seg = 48
     drawn = int(n_seg * min(1.0, p_in * 1.15))
-    for k in range(drawn):
-        if k % 2:
-            continue
-        a0 = pi * (1.12 + 0.76 * (k / n_seg))
-        a1 = pi * (1.12 + 0.76 * ((k + 1) / n_seg))
-        pts = [(cx + rx * cos(ang), cy + ry * sin(ang)) for ang in (a0, (a0 + a1) / 2, a1)]
-        d.line(pts, fill=(*rgb, int(175 * a)), width=4)
+    pts = [
+        (cx + rx * cos(pi * (1.12 + 0.76 * (k / n_seg))), cy + ry * sin(pi * (1.12 + 0.76 * (k / n_seg))))
+        for k in range(max(2, drawn + 1))
+    ]
+    d.line(pts, fill=(*IVORY, int(130 * a)), width=2, joint="curve")
+    for k in range(0, drawn + 1, 2):
+        ang = pi * (1.12 + 0.76 * (k / n_seg))
+        tlen = 14 if k % 6 == 0 else 7
+        d.line(
+            [
+                (cx + (rx - tlen * 0.5) * cos(ang), cy + (ry - tlen * 0.5) * sin(ang)),
+                (cx + (rx + tlen * 0.8) * cos(ang), cy + (ry + tlen * 0.8) * sin(ang)),
+            ],
+            fill=(*rgb, int((225 if k % 6 == 0 else 135) * a)),
+            width=3 if k % 6 == 0 else 2,
+        )
 
     count = len(nodes)
     angles = [pi * 1.24, pi * 1.76] if count == 2 else [pi * 1.22, pi * 1.50, pi * 1.78]
-    lf = _font("sans", 24, 700)
+    lf = _font("mono", 20)
     for j, (node, ang) in enumerate(zip(nodes, angles)):
         np_in = _motion((u * 4.2) - j * 0.28, mood) * p_out
         if np_in <= 0.02:
             continue
         nx = cx + rx * cos(ang)
-        ny = max(138, cy + ry * sin(ang) + 6 * sin(u * 4.5 + j * 1.9))
-        r = int(40 * (0.6 + 0.4 * np_in))
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(gl).ellipse((nx - r - 12, ny - r - 12, nx + r + 12, ny + r + 12), fill=(*rgb, int(90 * np_in)))
-        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(14)))
+        ny = max(142, cy + ry * sin(ang) + 5 * sin(u * 3.8 + j * 1.9))
+        r = int(46 * (0.65 + 0.35 * np_in))
+        _diamond(d, nx, ny, r + 10, outline=(*rgb, int(175 * np_in)), width=3)
         d.ellipse((nx - r, ny - r, nx + r, ny + r),
-                  fill=(14, 18, 22, int(228 * np_in)), outline=(*rgb, int(245 * np_in)), width=4)
-        _draw_icon(d, node.get("icon", "spark"), nx, ny, r * 0.56, rgb, width=3)
+                  fill=(16, 13, 12, int(238 * np_in)), outline=(*IVORY, int(230 * np_in)), width=3)
+        _draw_icon(d, node.get("icon", "spark"), nx, ny, r * 0.52, rgb, width=4)
         lbl = node["label"].upper()
         tw = lf.getlength(lbl)
         lx = np.clip(nx - tw / 2, 48, W - 48 - tw)
-        ly = ny - r - 38
-        _glow_text(layer, (lx, ly), lbl, lf, (252, 250, 245), glow_col=(0, 0, 0), radius=8, alpha=np_in)
+        ly = ny - r - 48
+        _print_text(layer, (lx, ly), lbl, lf, IVORY, radius=0, alpha=np_in)
 
 
 def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
@@ -413,14 +463,12 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     if a <= 0.01:
         return
     d = ImageDraw.Draw(layer)
-    # Optional 4 corner viewfinder L-brackets framing live speaker
+    # Two opposite editorial registration corner ticks (not 4 CCTV viewfinder brackets).
     if beat.get("viewfinder", False):
-        m, bl = 58, 54
+        m, bl = 58, 48
         va = int(205 * a)
-        for sx, sy in ((m, m + 90), (W - m, m + 90), (m, H - 520), (W - m, H - 520)):
-            dx = bl if sx < W // 2 else -bl
-            dy = bl if sy < H // 2 else -bl
-            d.line([(sx, sy + dy), (sx, sy), (sx + dx, sy)], fill=(*rgb, va), width=5)
+        d.line([(m, m + 92 + bl), (m, m + 92), (m + bl, m + 92)], fill=(*rgb, va), width=4)
+        d.line([(W - m - bl, H - 520), (W - m, H - 520), (W - m, H - 520 - bl)], fill=(*IVORY, int(170 * a)), width=3)
 
     hx, hy, hw = anchor
     tx = int(beat["target"][0] * W) if "target" in beat else int(hx)
@@ -428,13 +476,12 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
     title = beat["title"].upper()
     sub = beat.get("sub", "")
-    tf = _fit_font("sans", title, 340, 32, 800)
-    sf = _font("sans", 24, 550)
+    tf = _fit_font("mono", title, 360, 26)
+    sf = _font("serif", 36)
     bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 12)
     bx = 78 if side == "left" else W - 78 - bw
     by = int(np.clip(ty - 190, 220, 860))
-    # Pure hairline underline extending seamlessly into leader line (zero box/card!)
-    line_y = by + 46
+    line_y = by + 40
     ax = bx + bw if side == "left" else bx
     far_x = bx if side == "left" else bx + bw
     elbow_x = int(ax + (tx - ax) * 0.45)
@@ -454,20 +501,21 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
                               pts[k][1] + (pts[k + 1][1] - pts[k][1]) * frac))
                 break
         if len(drawn) >= 2:
-            d.line(drawn, fill=(*rgb, int(245 * a)), width=4, joint="curve")
+            d.line(drawn, fill=(*rgb, int(242 * a)), width=3, joint="curve")
         if lp > 0.85:
-            pulse = 10 + 4 * sin(u * 12)
-            d.ellipse((tx - pulse, ty - pulse, tx + pulse, ty + pulse), outline=(*rgb, int(215 * a)), width=3)
-            d.ellipse((tx - 6, ty - 6, tx + 6, ty + 6), fill=(255, 255, 255, int(255 * a)))
+            cr = 12 + 3 * sin(u * 9)
+            d.line([(tx - cr, ty), (tx + cr, ty)], fill=(*IVORY, int(235 * a)), width=2)
+            d.line([(tx, ty - cr), (tx, ty + cr)], fill=(*IVORY, int(235 * a)), width=2)
+            _diamond(d, tx, ty, 6, fill=(*rgb, int(255 * a)))
 
-    # Bare typography floating cleanly above/below the hairline (zero card box)
     ba = _motion(max(0.0, (p_in - 0.12) / 0.88), mood) * p_out
     if ba > 0.02:
         tx0 = bx if side == "left" else bx + bw - tf.getlength(title)
-        _glow_text(layer, (tx0, by + 4), title, tf, (252, 250, 245), glow_col=(0, 0, 0), radius=10, alpha=ba)
+        _print_text(layer, (tx0, by + 2), title, tf, IVORY, radius=0, alpha=ba)
+        _double_rule(d, far_x if side == "left" else bx + bw, line_y, bw, rgb, ba, thick=3, ratio=0.35, align=side)
         if sub:
             sx0 = bx if side == "left" else bx + bw - sf.getlength(sub)
-            _glow_text(layer, (sx0, line_y + 10), sub, sf, rgb, glow_col=(0, 0, 0), radius=8, alpha=ba)
+            _print_text(layer, (sx0, line_y + 12), sub, sf, rgb, radius=0, alpha=ba)
 
 
 def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
@@ -476,50 +524,47 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
         return
     d = ImageDraw.Draw(layer)
     if "items" in beat:
-        # Bare icon-node + animated hairline rule + floating text (zero pill/capsule/card!)
         base_y = int(beat.get("y", 930))
         align_x = int(beat.get("x", 84))
-        f = _font("sans", 30, 800)
+        f = _font("mono", 24)
         for j, item in enumerate(beat["items"]):
             ip = _motion((u * 3.8) - j * 0.25, mood) * p_out
             if ip <= 0.02:
                 continue
             lbl = item["label"].upper()
             tw = f.getlength(lbl)
-            y0 = base_y + j * 74
+            y0 = base_y + j * 84
             r = int(23 * min(1.0, ip * 1.15))
-            d.ellipse((align_x + 24 - r, y0 + 24 - r, align_x + 24 + r, y0 + 24 + r),
-                      fill=(*rgb, int(240 * ip)))
-            ic_col = (14, 18, 20) if mood in ("acid", "bounce") else (255, 255, 255)
-            _draw_icon(d, item.get("icon", "spark"), align_x + 24, y0 + 24, 14, ic_col, width=3)
+            _diamond(d, align_x + 24, y0 + 25, r + 3, fill=(*rgb, int(242 * ip)))
+            ic_col = (18, 14, 10) if mood in ("kunyit", "pandan", "bahari") else IVORY
+            _draw_icon(d, item.get("icon", "spark"), align_x + 24, y0 + 25, 13, ic_col, width=3)
             rule_p = max(0.0, (ip - 0.14) / 0.86)
             if rule_p > 0.02:
-                _glow_text(layer, (align_x + 62, y0 + 4), lbl, f, (252, 250, 245), glow_col=(0, 0, 0), radius=10, alpha=rule_p)
-                d.line([(align_x + 62, y0 + 46), (align_x + 62 + tw * rule_p, y0 + 46)],
-                       fill=(*rgb, int(220 * rule_p)), width=3)
+                _print_text(layer, (align_x + 64, y0 + 6), lbl, f, IVORY, radius=0, alpha=rule_p)
+                _double_rule(d, align_x + 64, y0 + 50, max(80, tw) * rule_p, rgb, rule_p, thick=3, ratio=0.38)
         return
 
-    # Bare floating status readout + real voice-reactive audio waveform (zero capsule/card!)
     lbl = beat["label"].upper()
-    f = _font("sans", 26, 800)
+    f = _font("mono", 22)
     has_wave = bool(beat.get("waveform", True))
     tw = f.getlength(lbl)
-    wave_w = 104 if has_wave else 0
+    wave_w = 112 if has_wave else 0
     pw = int(tw + 38 + wave_w)
     px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 64))
-    # Default y=214 clears top-left watermarks across platforms (typical y=92..190)
-    py = int(beat.get("y", 214)) - int(18 * (1.0 - p_in))
-    dr = 7 + 2 * rms_val
-    d.ellipse((px + 12 - dr, py + 24 - dr, px + 12 + dr, py + 24 + dr), fill=(*rgb, int(255 * a)))
-    _glow_text(layer, (px + 30, py + 8), lbl, f, (252, 250, 245), glow_col=(0, 0, 0), radius=9, alpha=a)
+    py = int(beat.get("y", 214)) - int(16 * (1.0 - p_in))
+    _diamond(d, px + 12, py + 22, 7 + 3 * rms_val, fill=(*rgb, int(255 * a)))
+    _print_text(layer, (px + 30, py + 8), lbl, f, IVORY, radius=0, alpha=a)
     if has_wave:
         wx0 = int(px + 44 + tw)
-        for k in range(10):
-            phase = 0.55 + 0.45 * abs(sin(u * 26.0 + k * 0.9))
-            amp = max(0.14, min(1.0, rms_val * phase * (0.7 + 0.35 * sin(k * 0.7))))
-            bh = int(6 + 28 * amp)
+        count = 11
+        for k in range(count):
+            taper = sin(pi * (k + 0.5) / count)
+            phase = 0.52 + 0.48 * abs(sin(u * 24.0 + k * 0.85))
+            amp = max(0.10, min(1.0, rms_val * phase * (0.45 + 0.75 * taper)))
+            bh = int(4 + 30 * amp)
             x = wx0 + k * 9
-            d.line([(x, py + 24 - bh // 2), (x, py + 24 + bh // 2)], fill=(*rgb, int(245 * a)), width=4)
+            col = rgb if k % 2 == 0 else IVORY
+            d.line([(x, py + 22 - bh // 2), (x, py + 22 + bh // 2)], fill=(*col, int(242 * a)), width=3)
 
 
 def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
@@ -531,70 +576,73 @@ def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
     lead = beat.get("lead", "")
     punch = beat["punch"].upper()
     x0 = int(beat.get("x", 92))
-    y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(22 * (1.0 - p_in))
-    # Soft diffused ellipse shadow behind mixed type (zero visible card edge!)
+    y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(20 * (1.0 - p_in))
+    sf = _font("serif", 52) if lead else None
+    pf = _fit_font("display", punch, W - x0 - 96, 104, 800)
+    est_w = max(pf.getlength(punch), sf.getlength(lead) if sf else 0)
+    # Soft diffused editorial shadow sized tightly to text block (zero card border).
     sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sc).ellipse((max(0, x0 - 70), max(0, y0 - 50), min(W, x0 + 690), min(H, y0 + 250)),
-                               fill=(6, 8, 12, int(90 * a)))
-    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(58)))
+    ImageDraw.Draw(sc).ellipse((max(0, x0 - 50), max(0, y0 - 36), min(W, x0 + est_w + 90), min(H, y0 + 245)),
+                               fill=(10, 8, 8, int(52 * a)))
+    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(56)))
     if tag:
-        tf = _font("sans", 24, 700)
-        bt = f"[ {tag} ]"
-        d.text((x0 + 2, y0 + 2), bt, font=tf, fill=(0, 0, 0, int(170 * a)))
-        d.text((x0, y0), bt, font=tf, fill=(*rgb, int(245 * a)))
+        tf = _font("mono", 21)
+        mid_y = y0 + 13
+        _diamond(d, x0 + 6, mid_y, 5, fill=(*rgb, int(248 * a)))
+        _print_text(layer, (x0 + 20, y0), tag, tf, rgb, radius=0, alpha=a)
         y0 += 36
-    if lead:
-        sf = _font("serif", 46, 550)
-        d.text((x0 + 2, y0 + 2), lead, font=sf, fill=(0, 0, 0, int(170 * a)))
-        d.text((x0, y0), lead, font=sf, fill=(252, 250, 245, int(248 * a)))
-        y0 += 56
-    pf = _fit_font("display", punch, W - x0 - 96, 108)
-    _glow_text(layer, (x0, y0), punch, pf, rgb, glow_col=rgb, radius=16, alpha=a)
-    # Drawn glowing accent underline
-    uw = int(pf.getlength(punch) * min(1.0, p_in * 1.15))
-    uy = y0 + int(pf.size * 0.94)
-    d.line([(x0, uy + 4), (x0 + max(8, uw), uy + 4)], fill=(*rgb, int(240 * a)), width=7)
+    if sf:
+        _print_text(layer, (x0, y0), lead, sf, IVORY, radius=0, alpha=a)
+        y0 += 58
+    _print_text(layer, (x0, y0), punch, pf, rgb, edge_col=rgb, radius=8, alpha=a)
+    uw = pf.getlength(punch) * min(1.0, p_in * 1.15)
+    uy = y0 + int(pf.size * 1.14)
+    _double_rule(d, x0, uy, uw, rgb, a, thick=6, ratio=0.42)
 
 
 def _paint_wipe_bar(frame, layer, beat, u, rgb):
-    # Subtle micro zoom-pulse (speaker never leaves frame!)
     if 0.0 < u < 1.0:
-        zoom = 1.0 + 0.036 * sin(pi * u)
+        zoom = 1.0 + 0.032 * sin(pi * u)
         if zoom > 1.002:
             M = np.float32([[zoom, 0, W / 2 * (1 - zoom)], [0, zoom, H / 2 * (1 - zoom)]])
             frame[:] = cv.warpAffine(frame, M, (W, H), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REFLECT)
-    # Diagonal glowing accent light bar sweeping across footage
-    pos = -260 + (W + 520) * _ease_out(u)
-    bar = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(bar)
-    skew = 220
-    poly = [(pos - 42 + skew, 0), (pos + 42 + skew, 0), (pos + 42 - skew, H), (pos - 42 - skew, H)]
+    # Cinema shutter blade: narrow crisp ivory flash + warm feathered trail (zero thick neon laser).
+    pos = -200 + (W + 400) * _ease_out(u)
     fade = sin(pi * min(1.0, max(0.0, u)))
-    bd.polygon(poly, fill=(*rgb, int(195 * fade)))
-    layer.alpha_composite(bar.filter(ImageFilter.GaussianBlur(30)))
-    # Crisp bright core streak
-    core = [(pos - 10 + skew, 0), (pos + 10 + skew, 0), (pos + 10 - skew, H), (pos - 10 - skew, H)]
-    ImageDraw.Draw(layer).polygon(core, fill=(255, 255, 255, int(210 * fade)))
+    skew = 150
+    trail = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(trail).polygon(
+        [(pos - 24 + skew, 0), (pos + 24 + skew, 0), (pos + 24 - skew, H), (pos - 24 - skew, H)],
+        fill=(*rgb, int(155 * fade)),
+    )
+    layer.alpha_composite(trail.filter(ImageFilter.GaussianBlur(26)))
+    d = ImageDraw.Draw(layer)
+    d.polygon([(pos - 4 + skew, 0), (pos + 4 + skew, 0), (pos + 4 - skew, H), (pos - 4 - skew, H)],
+              fill=(*IVORY, int(235 * fade)))
+    # Brief horizontal film-gate flash line at mid-sweep
+    if 0.30 < u < 0.70:
+        ga = sin(pi * (u - 0.30) / 0.40)
+        d.line([(64, H // 2 - 40), (W - 64, H // 2 - 40)], fill=(*IVORY, int(130 * ga)), width=2)
     lbl = beat.get("label", "").upper()
     if lbl and 0.16 < u < 0.88:
         la = min(1.0, (u - 0.16) / 0.16, (0.88 - u) / 0.16)
-        lf = _fit_font("display", lbl, 820, 92)
+        lf = _fit_font("display", lbl, 820, 88, 800)
         tw = lf.getlength(lbl)
-        _glow_text(layer, ((W - tw) / 2, 1020), lbl, lf, (252, 250, 245), glow_col=rgb, radius=16, alpha=la)
+        _print_text(layer, ((W - tw) / 2, 1020), lbl, lf, IVORY, edge_col=rgb, radius=8, alpha=la)
+        _double_rule(d, W * 0.5, 1020 + int(lf.size * 1.16), tw * la, rgb, la, thick=5, ratio=0.36, align="center")
 
 
 def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0, zoom_pulse=0.0):
     """Render one on-footage beat directly onto the live 1080x1920 BGR frame."""
     a, b = beat["start"], beat["end"]
     u = min(1.0, max(0.0, (t - a) / max(0.001, b - a)))
-    mood = beat.get("mood", "glass")
+    mood = beat.get("mood", "bara")
     rgb = _hex(beat.get("accent", color))
     p_in = _motion((t - a) / 0.34, mood)
     p_out = _ease_out((b - t) / 0.20)
     env = float(p_in * p_out)
     mode = beat["mode"]
 
-    # Subtle local zoom push so active emphasis beats breathe organically
     zp = float(beat.get("zoomPulse", zoom_pulse))
     if zp > 0.001 and mode in ("behind-stack", "type-cluster", "callout-leader") and 0.0 < u < 1.0:
         zoom = 1.0 + min(0.05, zp) * sin(pi * u)
@@ -604,7 +652,6 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0,
             if matte is not None:
                 matte = cv.warpAffine(matte, M, (matte.shape[1], matte.shape[0]), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
 
-    # Subtle background-only dim behind speaker matte during behind-stack (lifts subject & text)
     bg_dim = float(beat.get("dim", dim))
     if mode == "behind-stack" and matte is not None and bg_dim > 0.005 and env > 0.01:
         m = matte.astype(np.float32)

@@ -71,24 +71,30 @@ Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug
 
 ## Gerak di sekitar pembicara
 
-### Aksen on-footage lintas gaya (`kind: "onfootage"`)
+### Aksen on-footage ciri khas Nyuwanlex (`kind: "onfootage"`)
 
-Untuk animasi hidup **di atas footage tanpa ganti scene** (`scripts/on_footage.py`), pilih `"mode"` sesuai dialog dan mood (`"noir"`, `"glass"`, `"bounce"`, `"hud"`, `"acid"`):
+Identitas visual asli Nyuwanlex (`scripts/on_footage.py`) memadukan tipografi OFL lokal (**Bricolage Grotesque** display, **Instrument Serif Italic** lead, **Space Mono** indeks teknis; subtitle dialog tetap **DM Sans 550**), motif **Tanda Siku, belah ketupat `◆`, & double-step datum rule**, serta lima mood fisika (`"bara"`, `"kertas"`, `"bahari"`, `"kunyit"`, `"pandan"`):
 
-- **`behind-stack`** (`behind: true`): judul display dua baris (`top` + `bottom`) + opsional label eyebrow `pill` diapit garis tipis di belakang mask pembicara (`panel: true` menambah pendar cahaya lembut tanpa kotak/border).
-- **`halo-arc`**: busur melengkung putus-putus di atas kepala berisi 2–3 node ikon bercahaya dan teks telanjang (`nodes: [{"icon","label"}]`, tanpa kotak label). Opsional `behind: true`.
-- **`callout-leader`**: teks telanjang (`title`, opsional `sub`) di atas garis bawah tipis yang tersambung langsung ke garis penunjuk L menuju kepala/target (`target: [nx, ny]`) dan opsional 4 sudut viewfinder (`viewfinder: true`).
-- **`hud-pill`**: teks status telanjang (`label`) + **waveform audio hidup** dari RMS asli klip (`waveform: true`), atau daftar node ikon + teks bergaris bawah tipis (`items: [{"icon","label"}]`) tanpa kapsul/card.
-- **`type-cluster`**: cluster tipografi campuran (`tag` `[MONO]`, `lead` serif italic, `punch` display bold bergaris bawah aksen) dengan pendar bayangan lembut tanpa kotak.
-- **`wipe-bar`**: sapuan pita cahaya diagonal + micro zoom-pulse halus di atas pembicara tanpa memutus shot (opsional `label`).
+- **`behind-stack`** (`behind: true`): judul display **Bricolage Grotesque** dua baris (`top` + `bottom`) + opsional label `Space Mono` diapit `◆` di belakang mask pembicara (`panel: true` menambah pendar rim hangat tanpa kotak/border).
+- **`halo-arc`**: busur **dial kompas terbuka** bergaris skala bertingkat di atas kepala berisi 2–3 node ikon berbingkai belah ketupat dan label `Space Mono`. Opsional `behind: true`.
+- **`callout-leader`**: label `Space Mono` (`title`) + `Instrument Serif` (`sub`) di atas double-step rule, tersambung garis patah menuju crosshair **`+`** di target (`target: [nx, ny]`) dan opsional 2 sudut tanda siku (`viewfinder: true`).
+- **`hud-pill`**: indikator `◆` + label `Space Mono` + **waveform RMS meruncing** (`waveform: true`), atau daftar node `◆` + double-step rule (`items: [{"icon","label"}]`) tanpa kapsul/card.
+- **`type-cluster`**: cluster tipografi campuran (`tag` `Space Mono` + `◆`, `lead` **Instrument Serif Italic**, `punch` **Bricolage Grotesque** bergaris bawah double-step).
+- **`wipe-bar`**: sapuan **bilah rana sinema** tipis + garis kilat film-gate horizontal + micro zoom-pulse halus tanpa memutus shot (opsional `label`).
 
-**Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, bayangan lembut, garis tipis, node ikon, dan mask kedalaman agar footage tetap bersih.
+**Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, shadow cetak halus, garis ganda, node berlian, dan mask kedalaman agar footage tetap bersih.
 
 ### Profil gaya channel (`styleProfile`)
 
-Untuk menjaga **1 identitas visual seragam di seluruh episode** (tanpa gado-gado warna antar-klip), tulis `"styleProfile"` di root `plan.json` — berupa nama preset (`"noir-cinema"`, `"clean-glass"`, `"fresh-bounce"`, `"pixel-hud"`, `"acid-kinetic"`) atau objek kustom (`accent`, `mood`, `shadow`, `vignette`, `dimOnBehind`, `zoomPulse`, `autoSfx`):
+Untuk menjaga **1 identitas visual seragam di seluruh episode**, tulis `"styleProfile"` di root `plan.json` — berupa nama preset asli Nyuwanlex atau objek kustom (`accent`, `mood`, `shadow`, `vignette`, `dimOnBehind`, `zoomPulse`, `autoSfx`):
 
-- Default mengisi warna `accent`, `mood` `onfootage`, `art.shadow`, `art.vignette` (mempertahankan terang kulit di tengah), `dimOnBehind` (meredupkan latar *di belakang* mask pembicara saat `behind-stack`), `zoomPulse` (dorongan kamera lembut pada beat penekanan), dan **auto-SFX** (`whoosh`, `sub`, `click`, `air` ke `foley.wav`).
+- **`"senja-bara"`** (default, mood `bara`): terracotta bara `#E85A34`, shadow `#140b09`, kurva stempel tegas.
+- **`"arsip-kertas"`** (mood `kertas`): okre tinta hangat `#C97A2B`, shadow `#16110c`, kurva luncuran editorial halus.
+- **`"bahari-malam"`** (mood `bahari`): teal zamrud redup `#48A9A6`, shadow `#081115`, kurva gelombang tenang.
+- **`"kunyit-hangat"`** (mood `kunyit`): emas kunyit `#E2AF34`, shadow `#120f09`, kurva *back-out* hangat.
+- **`"pandan-tenang"`** (mood `pandan`): hijau pandan redup `#5FA882`, shadow `#0a130f`, kurva pegas lembut.
+
+- Default mengisi `accent`, `mood`, `art.shadow`, `art.vignette`, `dimOnBehind`, `zoomPulse`, dan **auto-SFX** (`whoosh`, `sub`, `click`, `air` ke `foley.wav`).
 - Pilihan eksplisit di klip atau beat (`accent`, `mood`, `sfx: false`) selalu menang atas profil. Set `"autoSfx": false` bila pengguna meminta audio asli tanpa efek suara.
 
 ### Kombinasi dan revisi
