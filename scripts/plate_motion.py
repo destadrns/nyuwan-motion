@@ -128,6 +128,7 @@ def render_plate(
     accent="#FACE72",
     surge=False,
     seed=42,
+    fade=True,
 ):
     if preset not in PRESETS:
         raise ValueError(f"Unknown preset {preset}; choose from {PRESETS}")
@@ -278,9 +279,10 @@ def render_plate(
                     d.text((tx, ty), caption, font=font_cap, fill=(*accent_rgb, int(250 * ca_a)))
                     out = cv.cvtColor(np.asarray(Image.alpha_composite(pil, ov).convert("RGB")), cv.COLOR_RGB2BGR)
 
-            fade = min(_smooth(t / 0.22), 1.0 - _smooth((t - (duration - 0.28)) / 0.28))
-            if fade < 0.999:
-                out = (out.astype(np.float32) * fade).astype(np.uint8)
+            if fade:
+                env = min(_smooth(t / 0.22), 1.0 - _smooth((t - (duration - 0.28)) / 0.28))
+                if env < 0.999:
+                    out = (out.astype(np.float32) * env).astype(np.uint8)
             proc.stdin.write(out.tobytes())
     finally:
         proc.stdin.close()
@@ -303,6 +305,7 @@ def main():
     p.add_argument("--accent", default="#FACE72")
     p.add_argument("--surge", action="store_true")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--no-fade", action="store_true", help="Keep edge frames bright for embedded crossfades")
     args = p.parse_args()
     beats = [float(x) for x in args.beats.split(",") if x.strip()]
     out = render_plate(
@@ -317,6 +320,7 @@ def main():
         accent=args.accent,
         surge=args.surge,
         seed=args.seed,
+        fade=not args.no_fade,
     )
     print(f"OK {out} ({out.stat().st_size / 1048576:.2f} MB)")
 

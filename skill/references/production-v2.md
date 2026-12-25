@@ -30,7 +30,7 @@ Hitung seluruh peserta episode, termasuk host dan co-host, meskipun kamera hanya
 
 Gunakan media_prep.py download dengan batas default 2160p. Cek resolusi asli dengan ffprobe. Pertahankan tinggi sumber semaksimal mungkin dan hindari encode perantara tambahan. Pertahankan framing full-bleed `1080×1920` (jangan otomatis beralih ke `inset_crop` dengan bar blur atas-bawah sesuai [clip-review.md](clip-review.md#kamera)). Jaga wajah, teks bawaan, dan ruang subtitle. Hindari zoom tambahan jika detail wajah mulai pecah.
 
-Renderer memakai interpolasi bikubik dan penajaman ringan pada footage yang diperbesar lebih dari 1,25× sebelum grafis. Master memakai x264 CRF 13 atau NVENC CQ 15. Bandingkan mata, rambut dan tepi kacamata pada skala asli serta saat bergerak. Periksa halo dan noise. Bitrate mengikuti isi gambar.
+Renderer memakai interpolasi bikubik dan penajaman ringan pada footage yang diperbesar lebih dari 1,25× sebelum grafis. Master memakai x264 CRF 16 atau NVENC CQ 19 (preview 18 / 21). Bandingkan mata, rambut dan tepi kacamata pada skala asli serta saat bergerak. Periksa halo dan noise. Bitrate mengikuti isi gambar.
 
 Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
@@ -96,6 +96,16 @@ Untuk menjaga **1 identitas visual seragam di seluruh episode**, tulis `"stylePr
 
 - Default mengisi `accent`, `mood`, `art.shadow`, `art.vignette`, `dimOnBehind`, `zoomPulse`, dan **auto-SFX** (`whoosh`, `sub`, `click`, `air` ke `foley.wav`).
 - Pilihan eksplisit di klip atau beat (`accent`, `mood`, `sfx: false`) selalu menang atas profil. Set `"autoSfx": false` bila pengguna meminta audio asli tanpa efek suara.
+
+### Cutaway 2.5D langsung di plan (`effect: "plate"`)
+
+Daripada menjalankan CLI `plate_motion.py` secara terpisah, cantumkan `"effect": "plate"` langsung di `clip.scenes`. `production_v2.py` merender ulang otomatis dengan durasi frame presisi, mewarisi `accent` dari `styleProfile`, tanpa fade-to-black (`fade=False`) agar `join` (`blur`/`mist`/`develop`/`cut`) langsung menyatu dengan footage, plus auto-SFX `whoosh` (dan `sub` pada `impact-beats`):
+
+```json
+{"effect":"plate","src":"assets/court.jpg","preset":"spotlight","start":12.0,"end":16.2,"caption":"SEWA 5 TAHUN","reason":"Memperlihatkan lapangan yang dibahas pembicara."}
+```
+
+Opsional: `"after"` (pelat kondisi kedua untuk `beam-reveal`/`spotlight`), `"beats": [0.8, 1.9]`, `"surge": true`, `"seed": 42`, `"sfx": false`, `"join": "blur"`.
 
 ### Kombinasi dan revisi
 

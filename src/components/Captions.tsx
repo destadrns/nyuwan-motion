@@ -665,7 +665,7 @@ export const Captions: React.FC<{
     );
   }
 
-  // arcade-pixel
+  // mono-block fallback
   const pixelWords =
     active.words ??
     buildWordTimings(active, `${active.setup ?? ''} ${active.highlight ?? ''}`, active.startSec, active.endSec);

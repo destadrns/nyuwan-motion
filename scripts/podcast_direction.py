@@ -236,7 +236,7 @@ def composition(direction, scenes, duration):
     # Ignore palette, decorative style names, asset filenames and subject labels.
     spans = [(b["start"], b["end"], design(b)) for b in direction.get("beats", [])]
     spans += [(s["start"], s["end"], s.get("style") if s["effect"]=="editorial"
-               else "cutaway" if s["effect"] in ("video","photo") else s["effect"]) for s in scenes]
+               else "cutaway" if s["effect"] in ("video","photo","plate") else s["effect"]) for s in scenes]
     return [dict(kind=k, at=round(a/duration,3), span=round((b-a)/duration,3))
             for a,b,k in sorted(spans)] if duration else []
 

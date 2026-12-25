@@ -24,6 +24,7 @@ import visual_audit
 import caption_check
 import kinetic
 import on_footage
+import plate_motion
 import shot_type
 import motion_proof
 import creative_render
@@ -319,7 +320,22 @@ def events(clip, n, base):
         kind = e["effect"]
         if "playback" in e and (kind != "video" or e["playback"] not in ("complete", "trim")):
             raise ValueError("Use complete or trim on a video insert")
-        if kind == "editorial":
+        if kind == "plate":
+            preset = e.get("preset", "dolly")
+            if preset not in plate_motion.PRESETS:
+                raise ValueError(f"Choose plate preset from {plate_motion.PRESETS}")
+            if not e.get("src"):
+                raise ValueError("Plate insert needs src")
+            if "after" in e:
+                e["after"] = base / e["after"]
+                if not e["after"].is_file():
+                    raise FileNotFoundError(e["after"])
+            span = e["end"] - e["start"]
+            if any(not (0 <= float(t) <= span) for t in e.get("beats", ())):
+                raise ValueError("Plate beat timestamps must be relative within the scene span")
+            if "caption" in e and not isinstance(e["caption"], str):
+                raise ValueError("Plate caption must be a string")
+        elif kind == "editorial":
             validate_editorial(e)
         elif kind not in EFFECTS and kind not in SPORTS and kind not in ACTIONS and kind not in ILLUSTRATIONS:
             raise ValueError("Unknown effect")
@@ -383,6 +399,71 @@ def beat_shot_issues(brief, track, panels, n):
         if crossed:
             issues.append(f"{b.get('mode', b['kind'])} [{b['start']:.2f}..{b['end']:.2f}s] crosses shot cut at {min(crossed)/FPS:.2f}s; trim before cut.")
     return issues
+
+
+def plate_cues(scenes, enabled=True):
+    """Add subtle synced whoosh/sub cues for inline 2.5D plate inserts unless silenced."""
+    if not enabled:
+        return []
+    out = []
+    for s in scenes:
+        if s.get("effect") != "plate" or s.get("sfx") is False or s.get("cues"):
+            continue
+        start, end = float(s["start"]), float(s["end"])
+        out.append(dict(start=start, end=min(end, start + 0.38), sound="whoosh"))
+        if s.get("preset") == "impact-beats":
+            for bt in s.get("beats", ()):
+                t = start + float(bt)
+                if start <= t < end:
+                    out.append(dict(start=t, end=min(end, t + 0.28), sound="sub"))
+    return out
+
+
+def prepare_plates(table, work, profile=None, fallback_accent="#E85A34"):
+    """Render inline effect='plate' scenes once into cached 2.5D MP4s and expose them as video inserts."""
+    accent_default = (profile or {}).get("accent") or fallback_accent
+    resolved = {}
+    out = {}
+    for i, (a, b, e) in table.items():
+        if e["effect"] != "plate":
+            out[i] = (a, b, e)
+            continue
+        if a not in resolved:
+            src = Path(e["src"])
+            st = src.stat()
+            after = Path(e["after"]) if "after" in e else None
+            aft_meta = (str(after), after.stat().st_size, after.stat().st_mtime_ns) if after else None
+            preset = e.get("preset", "dolly")
+            accent = e.get("accent", accent_default)
+            caption = e.get("caption")
+            beats = tuple(float(t) for t in e.get("beats", ()))
+            surge = bool(e.get("surge", False))
+            seed = int(e.get("seed", 42))
+            frames = max(1, b - a)
+            key = hashlib.sha1(
+                json.dumps(
+                    [str(src), st.st_size, st.st_mtime_ns, aft_meta, preset, frames, accent, caption, beats, surge, seed],
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()[:12]
+            mp4 = work / f"plate-{key}.mp4"
+            if not mp4.is_file():
+                plate_motion.render_plate(
+                    src,
+                    mp4,
+                    preset=preset,
+                    duration=frames / FPS,
+                    plate_after=after,
+                    beats=beats,
+                    caption=caption,
+                    accent=accent,
+                    surge=surge,
+                    seed=seed,
+                    fade=False,
+                )
+            resolved[a] = {**e, "effect": "video", "src": mp4, "playback": "complete", "join": e.get("join", "blur")}
+        out[i] = (a, b, resolved[a])
+    return out
 
 
 def encoder(edit, path, clip, base, codec, preview):
@@ -640,11 +721,13 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     art = (brief or {}).get("art")
     mixed = bool(clip.get("mix"))
     profile = clip.get("_profile") or {}
+    table = prepare_plates(table, work, profile, (brief or {}).get("accent", "#E85A34"))
     foley = creative_render.soundbed(
         beats
         + creative_render.insert_cues(clip["scenes"])
         + kinetic.cues(beats, subs)
-        + on_footage.cues(beats, enabled=bool(profile.get("autoSfx", True))),
+        + on_footage.cues(beats, enabled=bool(profile.get("autoSfx", True)))
+        + plate_cues(clip["scenes"], enabled=bool(profile.get("autoSfx", True))),
         work / "foley.wav",
     )
     if foley:
