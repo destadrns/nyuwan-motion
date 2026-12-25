@@ -92,6 +92,18 @@ class KineticRigTests(unittest.TestCase):
         # Explicit replaceCaption: false always wins
         self.assertFalse(kr.replaces_subtitle({**beat_ov, "replaceCaption": False}, "foto hitam putih"))
 
+    def test_swiss_flush_left_axis_and_weight_morph(self):
+        _, _, specs, decor = kr.build_choreography("susun-arsip", ["MODAL", "BIAYA", "UNTUNG"], 0.0, 2.0)
+        labels = [s for s in specs if s["text"] in ("MODAL", "BIAYA", "UNTUNG")]
+        self.assertTrue(all(s.get("align") == "left" for s in labels))
+        self.assertEqual(len({s["x"] for s in labels}), 1)
+        self.assertIsNotNone(decor)
+
+        _, _, h_specs, _ = kr.build_choreography("hentak-panggung", ["DI-REPOST", "ROSÉ!"], 0.0, 2.0)
+        hero = h_specs[-1]
+        self.assertEqual(hero.get("weightFrom"), 500)
+        self.assertEqual(hero.get("weight"), 800)
+
 
 if __name__ == "__main__":
     unittest.main()

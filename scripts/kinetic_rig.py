@@ -272,7 +272,7 @@ def shake_offset(t, hits):
 
 def composite_sprite(canvas, bgra, meta, world_x, world_y, scale, rot_deg, cam, alpha=1.0,
                      blur_vx=0.0, blur_vy=0.0, mask_clip_y=None, strike_p=0.0, strike_col=(232, 90, 52),
-                     dim_mask=None, soft_blur=0.0, split_dx=0.0, bg_bar=None):
+                     dim_mask=None, soft_blur=0.0, split_dx=0.0, bg_bar=None, align="center"):
     """Map one cached premultiplied word sprite through the 2.5D camera onto float32 BGR canvas."""
     if alpha <= 0.01 or scale <= 0.02:
         return
@@ -296,17 +296,20 @@ def composite_sprite(canvas, bgra, meta, world_x, world_y, scale, rot_deg, cam, 
         src = src.copy()
         src[max(0, min(src.shape[0], cut)):, :, :] = 0.0
     if abs(split_dx) > 1.0:
-        # True horizontal split-mask slicing: upper half & lower half slide opposite then lock solid.
+        # Clean optical-waist split-mask slicing with crisp 4px shear seam (zero messy glitch).
         w, h, pad = meta
-        mid = int(pad + h * 0.50)
+        mid = int(pad + h * 0.46)
+        seam = 2
         shift = int(round(split_dx))
         sliced = np.zeros_like(src)
-        top_part = src[:mid]
-        bot_part = src[mid:]
+        top_part = src[: max(1, mid - seam)]
+        bot_part = src[min(src.shape[0] - 1, mid + seam) :]
         M_top = np.float32([[1, 0, shift], [0, 1, 0]])
         M_bot = np.float32([[1, 0, -shift], [0, 1, 0]])
-        sliced[:mid] = cv.warpAffine(top_part, M_top, (src.shape[1], mid), borderMode=cv.BORDER_CONSTANT)
-        sliced[mid:] = cv.warpAffine(bot_part, M_bot, (src.shape[1], src.shape[0] - mid), borderMode=cv.BORDER_CONSTANT)
+        sliced[: top_part.shape[0]] = cv.warpAffine(top_part, M_top, (src.shape[1], top_part.shape[0]), borderMode=cv.BORDER_CONSTANT)
+        sliced[src.shape[0] - bot_part.shape[0] :] = cv.warpAffine(bot_part, M_bot, (src.shape[1], bot_part.shape[0]), borderMode=cv.BORDER_CONSTANT)
+        cv.line(sliced, (max(0, pad - 14), mid), (min(src.shape[1] - 1, pad + w + 14), mid),
+                (strike_col[2], strike_col[1], strike_col[0], 0.92), 2, cv.LINE_AA)
         src = sliced
     if strike_p > 0.01:
         w, h, pad = meta
@@ -323,10 +326,12 @@ def composite_sprite(canvas, bgra, meta, world_x, world_y, scale, rot_deg, cam, 
 
     cx_cam, cy_cam, cz, crot = cam
     sh, sw = src.shape[:2]
+    _, _, pad = meta
+    shift_x = -float(pad) if align == "left" else (-sw * 0.5)
     a_loc = radians(rot_deg)
     ca, sa = cos(a_loc) * scale, sin(a_loc) * scale
     T_loc = np.array([[ca, -sa, world_x], [sa, ca, world_y], [0.0, 0.0, 1.0]], dtype=np.float64)
-    T_shift = np.array([[1.0, 0.0, -sw * 0.5], [0.0, 1.0, -sh * 0.5], [0.0, 0.0, 1.0]], dtype=np.float64)
+    T_shift = np.array([[1.0, 0.0, shift_x], [0.0, 1.0, -sh * 0.5], [0.0, 0.0, 1.0]], dtype=np.float64)
     a_cam = radians(-crot)
     cc, sc = cos(a_cam) * cz, sin(a_cam) * cz
     T_cam = np.array([
@@ -381,9 +386,16 @@ def render_word(canvas, spec, t, cam, cam_v, dim_mask=None):
         a1 = float(spec.get("activeEnd", t_end))
         txt_col = _ink_on(_hex(spec.get("barColor", "#E85A34"))) if (a0 <= t <= a1) else IVORY
 
+    w_target = int(spec.get("weight", 800))
+    if "weightFrom" in spec:
+        wp = _ease_out_expo(min(1.0, local / max(0.10, float(spec.get("weightDur", 0.18)))))
+        w_cur = int(round((int(spec["weightFrom"]) + (w_target - int(spec["weightFrom"])) * wp) / 100.0) * 100)
+    else:
+        w_cur = w_target
+
     bgra, meta = word_sprite(
         text, spec.get("kind", "display"), int(spec.get("size", 110)),
-        txt_col, int(spec.get("weight", 800)),
+        txt_col, w_cur,
         int(spec.get("width", 84)), tracking, bool(spec.get("shadow", True)),
     )
 
@@ -491,6 +503,7 @@ def render_word(canvas, spec, t, cam, cam_v, dim_mask=None):
         alpha=alpha, blur_vx=vx, blur_vy=vy, mask_clip_y=mask_clip,
         strike_p=strike_p, strike_col=_hex(spec.get("strikeColor", "#E85A34")),
         dim_mask=dim_mask, soft_blur=soft_blur, split_dx=split_dx, bg_bar=bg_bar,
+        align=spec.get("align", "center"),
     )
 
 
@@ -673,6 +686,7 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, wor
         specs.append({
             "text": hero, "at": t_hero, "end": t1, "act": "slam", "fromScale": 2.35,
             "kind": "display", "size": 176 if len(hero) <= 8 else 132, "width": 96,
+            "weightFrom": 500, "weight": 800, "weightDur": 0.16,
             "color": ac, "x": 15, "y": y_center + 110, "rot": 1.2,
         })
         for sp in specs:
@@ -730,9 +744,9 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, wor
             })
 
     elif style == "susun-arsip":
-        # Swiss orthogonal asymmetric grid + mono index 01/02/03 synced to spoken words.
+        # True Swiss orthogonal flush-left grid: shared left axis for indices & labels + datum rows.
         cam = [
-            {"t": t0, "x": 0, "y": y_center, "zoom": 1.06, "rot": 0.0},
+            {"t": t0, "x": 0, "y": y_center, "zoom": 1.04, "rot": 0.0},
             {"t": t0 + dur * 0.72, "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
         ]
         row_h = 136
@@ -744,26 +758,32 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, wor
             ry = top_y + j * row_h
             is_last = j == len(shown) - 1
             specs.append({
-                "text": f"0{j + 1}", "at": at, "end": t1, "act": "slide", "dx": -90,
-                "kind": "mono", "size": 46, "color": ac if is_last else "#E2AF34",
-                "x": -340, "y": ry, "rot": 0.0, "drift": 0.0,
+                "text": f"0{j + 1}", "at": at, "end": t1, "act": "slide", "dx": -60,
+                "kind": "mono", "size": 44, "color": ac if is_last else "#E2AF34",
+                "x": -390, "y": ry, "rot": 0.0, "drift": 0.0, "align": "left",
             })
             specs.append({
                 "text": w.upper(), "at": at + 0.03, "end": t1, "act": "mask",
-                "kind": "display", "size": 96 if is_last else 78, "width": 88,
-                "color": IVORY, "x": 20, "y": ry, "rot": 0.0, "drift": 0.0,
-                "pushes": [{"at": next_at, "dy": -12, "alpha": 0.62, "dur": 0.18}] if not is_last else (),
+                "kind": "display", "size": 98 if is_last else 80, "width": 88,
+                "color": IVORY, "x": -250, "y": ry, "rot": 0.0, "drift": 0.0, "align": "left",
+                "pushes": [{"at": next_at, "dy": -10, "alpha": 0.60, "dur": 0.18}] if not is_last else (),
             })
 
         def _grid(canvas, t, c):
             _, cy, cz, _ = c
+            p_rule = _ease_out_expo((t - t0) / 0.35)
             sy = int(np.clip(H * 0.5 + (top_y - 78 - cy) * cz, 80, H - 80))
-            ex = int(84 + 912 * _ease_out_expo((t - t0) / 0.35))
-            cv.line(canvas, (84, sy), (ex, sy), (_hex(ac)[2], _hex(ac)[1], _hex(ac)[0]), 4, cv.LINE_AA)
+            ex = int(146 + 788 * p_rule)
+            cv.line(canvas, (146, sy), (ex, sy), (_hex(ac)[2], _hex(ac)[1], _hex(ac)[0]), 4, cv.LINE_AA)
+            for j in range(len(shown)):
+                if t >= wt[j]:
+                    ry_s = int(np.clip(H * 0.5 + (top_y + j * row_h + 62 - cy) * cz, 80, H - 80))
+                    rp = _ease_out_expo((t - wt[j]) / 0.25)
+                    cv.line(canvas, (146, ry_s), (int(146 + 788 * rp), ry_s), (210, 215, 220), 1, cv.LINE_AA)
         decor = _grid
 
     elif style == "sorot-pukul":
-        # Percussive hard-snap center word-pop locked to exact spoken onset!
+        # Percussive hard-snap center word-pop + editorial registration ticks & cadence bar.
         cam = [{"t": t0, "x": 0, "y": y_center, "zoom": 1.0, "rot": 0.0}]
         for j, w in enumerate(words):
             at = wt[j]
@@ -773,12 +793,33 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, wor
                 "text": w.upper(), "at": at, "end": min(t1, end_w),
                 "act": "pop", "exitDur": 0.04,
                 "kind": "display", "size": 182 if len(w) <= 6 else 138, "width": 94,
+                "weightFrom": 500, "weight": 800, "weightDur": 0.14,
                 "color": ac if (j % 2 == 1 or j == n - 1) else IVORY,
                 "x": 0, "y": y_center, "rot": -1.5 if j % 2 == 0 else 1.5, "drift": 0.4,
             })
 
+        def _frame_rig(canvas, t, c):
+            ac_bgr = (_hex(ac)[2], _hex(ac)[1], _hex(ac)[0])
+            # Corner registration ticks (zero box container)
+            m, L = 96, 22
+            for cx0, cy0, dx, dy in ((m, 560, 1, 1), (W - m, 560, -1, 1), (m, 1280, 1, -1), (W - m, 1280, -1, -1)):
+                cv.line(canvas, (cx0, cy0), (cx0 + dx * L, cy0), (220, 225, 232), 2, cv.LINE_AA)
+                cv.line(canvas, (cx0, cy0), (cx0, cy0 + dy * L), (220, 225, 232), 2, cv.LINE_AA)
+            # Active segmented cadence progress bar below hero word
+            cur_idx = max((j for j, tw in enumerate(wt) if t >= tw - 0.02), default=0)
+            bar_w, gap = 520, 12
+            seg_w = (bar_w - gap * (n - 1)) / max(1, n)
+            bx0 = (W - bar_w) * 0.5
+            by = int(H * 0.5 + (y_center + 148 - c[1]) * c[2])
+            for j in range(n):
+                x_s = int(bx0 + j * (seg_w + gap))
+                x_e = int(x_s + seg_w)
+                col = ac_bgr if j <= cur_idx else (90, 86, 82)
+                cv.line(canvas, (x_s, by), (x_e, by), col, 4 if j == cur_idx else 2, cv.LINE_AA)
+        decor = _frame_rig
+
     elif style == "belah-bidang":
-        # Split-mask slicing synced to spoken hero word.
+        # Split-mask slicing synced to spoken hero word with deliberate subtle shear fracture.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 1.12, "rot": -1.2},
             {"t": t0 + dur * 0.45, "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
@@ -788,14 +829,14 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, wor
         t_hero = wt[-1]
         if top_txt:
             specs.append({
-                "text": top_txt, "at": wt[0], "end": t1, "act": "split", "splitGap": 68, "splitDur": 0.42,
-                "kind": "mono", "size": 52, "tracking": 4, "color": IVORY,
-                "x": 0, "y": y_center - 135, "rot": 0.0, "drift": 0.4,
+                "text": top_txt, "at": wt[0], "end": t1, "act": "split", "splitGap": 52, "splitDur": 0.38,
+                "kind": "mono", "size": 50, "tracking": 4, "color": IVORY,
+                "x": 0, "y": y_center - 132, "rot": 0.0, "drift": 0.4,
             })
         hits.append((t_hero + 0.12, 16.0))
         specs.append({
-            "text": hero, "at": t_hero, "end": t1, "act": "split", "splitGap": 115, "splitDur": 0.46,
-            "crackAt": min(t1 - 0.18, t_hero + 0.72), "crackGap": 26,
+            "text": hero, "at": t_hero, "end": t1, "act": "split", "splitGap": 88, "splitDur": 0.40,
+            "crackAt": min(t1 - 0.18, t_hero + 0.72), "crackGap": 12,
             "kind": "display", "size": 168 if len(hero) <= 9 else 124, "width": 96,
             "color": ac, "x": 0, "y": y_center + 20, "rot": 0.0, "drift": 0.5,
         })
