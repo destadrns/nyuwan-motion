@@ -43,6 +43,28 @@ class OnFootageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             on_footage.validate(dict(mode="halo-arc", start=0, end=2, nodes=[{"label": "Satu"}]))
 
+    def test_auto_adapts_across_different_speaker_heights_and_offsets(self):
+        base = np.full((1920, 1080, 3), 24, dtype=np.uint8)
+        for top_y, left_x, right_x in ((210, 260, 480), (540, 620, 860)):
+            matte = np.zeros((1920, 1080), dtype=np.uint8)
+            matte[top_y:top_y + 700, left_x:right_x] = 255
+            # behind-stack scales & shifts cleanly without explicit y
+            f1 = base.copy()
+            b1 = dict(mode="behind-stack", start=0, end=2, top="UJI", bottom="DINAMIS", panel=True, behind=True, mood="acid")
+            on_footage.paint(f1, b1, 0.8, "#A3E635", matte, 0.5, top_y)
+            above = int(np.any(f1[:top_y + 10] != base[:top_y + 10], axis=2).sum())
+            total = int(np.any(f1 != base, axis=2).sum())
+            self.assertGreater(above, 500, f"missing headroom render at {top_y}")
+            # At least 70% of visible stack stays clearly unoccluded above the speaker crown
+            self.assertGreater(above / max(total, 1), 0.70, f"stack buried behind head at top_y={top_y}")
+            # Speaker head interior remains protected behind matte
+            cx = (left_x + right_x) // 2
+            self.assertTrue(np.array_equal(f1[top_y + 80:top_y + 120, cx - 20:cx + 20], base[top_y + 80:top_y + 120, cx - 20:cx + 20]))
+            # halo-arc & callout-leader adapt around matte centroid without explicit target
+            f2 = base.copy()
+            on_footage.paint(f2, dict(mode="halo-arc", start=0, end=2, nodes=[{"icon": "bolt", "label": "A"}, {"icon": "eye", "label": "B"}], mood="noir"), 0.9, "#FACC15", matte, 0.5, top_y)
+            self.assertGreater(int((f2 != base).sum()), 1000)
+
     def test_recenter_crop_always_full_bleed(self):
         src = np.full((1080, 1920, 3), 140, dtype=np.uint8)
         out = recenter_crop(src, 0.5, 0.5, 1.0)

@@ -207,7 +207,36 @@ def _glow_text(layer, pos, text, f, fill, glow_col=None, radius=14, alpha=1.0):
     d.text((x, y), text, font=f, fill=(*fill, int(255 * alpha)))
 
 
-def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood):
+def _speaker_anchor(frame, matte=None, clearance=0):
+    """Measure (head_cx, head_top_y, head_w) from live matte or face detector for any framing."""
+    if matte is not None:
+        m = matte if matte.ndim == 2 else matte[:, :, 0]
+        fg = m > (100 if m.max() > 1.5 else 0.4)
+        rows = np.flatnonzero(fg.sum(axis=1) >= 12)
+        if len(rows):
+            top_y = int(rows[0])
+            band = fg[top_y + 12 : min(top_y + 150, fg.shape[0])]
+            cols = np.flatnonzero(band.mean(axis=0) > 0.25) if len(band) else np.array([])
+            if len(cols) >= 24:
+                return int(cols.mean()), top_y, int(cols[-1] - cols[0])
+    # Fallback: lightweight YuNet check if model exists locally
+    yunet = ROOT / "bin/models/face_detection_yunet_2023mar.onnx"
+    if yunet.is_file() and hasattr(cv, "FaceDetectorYN"):
+        det = _yunet(str(yunet))
+        _, faces = det.detect(cv.resize(frame, (288, 512)))
+        if faces is not None and len(faces):
+            fx, fy, fw, fh = max(faces[:, :4], key=lambda b: b[2] * b[3])
+            sx, sy = W / 288.0, H / 512.0
+            return int((fx + fw * 0.5) * sx), int(max(40, (fy - fh * 0.16) * sy)), int(fw * sx)
+    return W // 2, int(clearance) if clearance else 340, 240
+
+
+@lru_cache(1)
+def _yunet(model_path):
+    return cv.FaceDetectorYN.create(model_path, "", (288, 512), 0.6, 0.3, 5)
+
+
+def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
     a = p_in * p_out
     if a <= 0.01:
         return
@@ -215,15 +244,41 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood):
     top = str(beat.get("top", "")).upper()
     bot = str(beat.get("bottom", beat.get("anchor", ""))).upper()
     pill = str(beat.get("pill", "")).upper()
-    y_base = int(beat.get("y", 255))
-    dy = int(28 * (1.0 - p_in))
+    head_cx, head_top_y, head_w = anchor
+    dy = int(26 * (1.0 - p_in))
+
+    # Auto-size typography from exact available headroom so only ~18% of the bottom
+    # line tucks gently behind ANY speaker's crown (tight or wide framing alike).
+    top_margin = 104
+    base_pill = 38 if pill else 0
+    base_gap = 8 if pill else 0
+    base_top = 132 if top else 0
+    base_bot = 152 if bot else 0
+    unit_h = base_pill + base_gap + int(base_top * 0.80) + int(base_bot * 0.86)
+    budget = max(120, head_top_y - top_margin + 26)
+    scale = float(np.clip(budget / max(unit_h, 1), 0.45, 1.12))
+    pill_h = int(base_pill * scale) if pill else 0
+    gap = int(base_gap * scale) if pill else 0
+    tf = _fit_font("display", top, 900, int(base_top * scale)) if top else None
+    bf = _fit_font("display", bot, 920, int((base_bot if top else 190) * scale)) if bot else None
+    top_step = int(tf.size * 0.80) if tf else 0
+    bot_step = int(bf.size * 0.86) if bf else 0
+    total_h = pill_h + gap + top_step + bot_step
+
+    if "y" in beat:
+        y_base = int(beat["y"])
+    else:
+        tuck = int(bf.size * 0.18) if bf else 20
+        y_base = max(top_margin, head_top_y + tuck - total_h)
+    # Nudge softly toward speaker X while staying inside frame margins
+    cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
 
     # Optional translucent glowing glass panel/ribbon behind head
     if beat.get("panel", False):
-        pw = int(840 * (0.85 + 0.15 * p_in))
-        ph = 290 if top else 195
-        x0 = (W - pw) // 2
-        y0 = y_base - 24 + dy
+        pw = int(min(920, max(620, head_w * 3.1)) * (0.86 + 0.14 * p_in))
+        ph = total_h + int(34 * scale)
+        x0 = int(np.clip(cx - pw // 2, 56, W - 56 - pw))
+        y0 = max(84, y_base - int(16 * scale) + dy)
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(gl).rounded_rectangle((x0 - 8, y0 - 8, x0 + pw + 8, y0 + ph + 8), 34, fill=(*rgb, int(55 * a)))
         layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(24)))
@@ -233,37 +288,38 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood):
 
     cur_y = y_base + dy
     if pill:
-        pf = _font("sans", 28, 700)
+        pf = _font("sans", max(18, int(24 * scale)), 700)
         tw = pf.getlength(pill)
-        px0 = (W - tw) / 2 - 26
-        d.rounded_rectangle((px0, cur_y - 4, px0 + tw + 52, cur_y + 42), 23,
+        px0 = np.clip(cx - tw / 2 - 22, 68, W - 68 - tw - 44)
+        d.rounded_rectangle((px0, cur_y, px0 + tw + 44, cur_y + pill_h), pill_h // 2,
                             fill=(252, 250, 245, int(235 * a)) if mood == "bounce" else (*rgb, int(225 * a)))
         ink = (18, 22, 20) if mood in ("bounce", "acid") else (255, 255, 255)
-        d.text(((W - tw) / 2, cur_y + 2), pill, font=pf, fill=(*ink, int(255 * a)))
-        cur_y += 46
+        d.text((px0 + 22, cur_y + max(1, (pill_h - pf.size) // 2 - 2)), pill, font=pf, fill=(*ink, int(255 * a)))
+        cur_y += pill_h + gap
 
-    if top:
-        tf = _fit_font("display", top, 910, 148)
+    if tf:
         tw = tf.getlength(top)
-        _glow_text(layer, ((W - tw) / 2, cur_y), top, tf, (252, 250, 245), alpha=a)
-        cur_y += int(tf.size * 0.78)
+        tx = np.clip(cx - tw / 2, 56, W - 56 - tw)
+        _glow_text(layer, (tx, cur_y), top, tf, (252, 250, 245), alpha=a)
+        cur_y += top_step
 
-    if bot:
-        bf = _fit_font("display", bot, 920, 198 if not top else 172)
+    if bf:
         tw = bf.getlength(bot)
+        bx = np.clip(cx - tw / 2, 56, W - 56 - tw)
         glow_r = 22 if mood in ("acid", "noir") else 12
-        _glow_text(layer, ((W - tw) / 2, cur_y), bot, bf, rgb, glow_col=rgb, radius=glow_r, alpha=a)
+        _glow_text(layer, (bx, cur_y), bot, bf, rgb, glow_col=rgb, radius=glow_r, alpha=a)
 
 
-def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, head_xy):
+def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     a = p_in * p_out
     if a <= 0.01:
         return
     nodes = beat["nodes"]
-    hx, hy = head_xy
+    hx, hy, hw = anchor
     cx = int(np.clip(hx, 340, 740))
-    cy = int(np.clip(hy + 150, 420, 760))
-    rx, ry = 365, 255
+    rx = int(np.clip(hw * 1.38, 270, 390))
+    ry = int(np.clip(hw * 0.96, 185, 265))
+    cy = int(np.clip(hy + int(ry * 0.52), 290 + ry // 2, 860))
     d = ImageDraw.Draw(layer)
     # Dashed curved overhead halo arc
     n_seg = 46
@@ -284,7 +340,7 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, head_xy):
         if np_in <= 0.02:
             continue
         nx = cx + rx * cos(ang)
-        ny = cy + ry * sin(ang) + 6 * sin(u * 4.5 + j * 1.9)
+        ny = max(138, cy + ry * sin(ang) + 6 * sin(u * 4.5 + j * 1.9))
         r = int(40 * (0.6 + 0.4 * np_in))
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(gl).ellipse((nx - r - 12, ny - r - 12, nx + r + 12, ny + r + 12), fill=(*rgb, int(90 * np_in)))
@@ -300,7 +356,7 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, head_xy):
         d.text((lx, ly), lbl, font=lf, fill=(252, 250, 245, int(250 * np_in)))
 
 
-def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, head_xy):
+def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     a = p_in * p_out
     if a <= 0.01:
         return
@@ -314,8 +370,9 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, head_xy):
             dy = bl if sy < H // 2 else -bl
             d.line([(sx, sy + dy), (sx, sy), (sx + dx, sy)], fill=(*rgb, va), width=5)
 
-    tx = int(beat["target"][0] * W) if "target" in beat else int(head_xy[0])
-    ty = int(beat["target"][1] * H) if "target" in beat else int(head_xy[1] + 55)
+    hx, hy, hw = anchor
+    tx = int(beat["target"][0] * W) if "target" in beat else int(hx)
+    ty = int(beat["target"][1] * H) if "target" in beat else int(np.clip(hy + hw * 0.35, 190, 900))
     side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
     title = beat["title"].upper()
     sub = beat.get("sub", "")
@@ -402,7 +459,8 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
     wave_w = 104 if has_wave else 0
     pw = int(f.getlength(lbl) + 64 + wave_w)
     px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 64))
-    py = int(beat.get("y", 198)) - int(18 * (1.0 - p_in))
+    # Default y=214 clears top-left watermarks across platforms (typical y=92..190)
+    py = int(beat.get("y", 214)) - int(18 * (1.0 - p_in))
     bg = (250, 250, 252, int(230 * a)) if mood == "glass" else (12, 16, 20, int(218 * a))
     ink = (18, 22, 26) if mood == "glass" else (252, 250, 245)
     d.rounded_rectangle((px, py, px + pw, py + 54), 27, fill=bg, outline=(*rgb, int(220 * a)), width=2)
@@ -429,7 +487,12 @@ def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
     lead = beat.get("lead", "")
     punch = beat["punch"].upper()
     x0 = int(beat.get("x", 92))
-    y0 = int(beat.get("y", 910)) + int(22 * (1.0 - p_in))
+    y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(22 * (1.0 - p_in))
+    # Subtle soft radial scrim behind mixed type so white/bright shirts stay crisp
+    sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sc).rounded_rectangle((max(0, x0 - 36), max(0, y0 - 24), min(W, x0 + 680), min(H, y0 + 235)),
+                                         48, fill=(8, 10, 14, int(92 * a)))
+    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(34)))
     if tag:
         tf = _font("sans", 24, 700)
         bt = f"[ {tag} ]"
@@ -484,16 +547,16 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0):
     rgb = _hex(beat.get("accent", color))
     p_in = _motion((t - a) / 0.34, mood)
     p_out = _ease_out((b - t) / 0.20)
-    head_xy = (540, max(260, clearance + 110) if clearance else 430)
+    anchor = _speaker_anchor(frame, matte, clearance)
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     mode = beat["mode"]
     if mode == "behind-stack":
-        _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood)
+        _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor)
     elif mode == "halo-arc":
-        _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, head_xy)
+        _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor)
     elif mode == "callout-leader":
-        _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, head_xy)
+        _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor)
     elif mode == "hud-pill":
         _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, float(rms_val))
     elif mode == "type-cluster":

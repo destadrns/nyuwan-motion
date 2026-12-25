@@ -713,7 +713,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             masks, quality = video_matte.check(
                                 shots(), cuts, model=video_matte.session(clip.get("online", True)),
                                 height=subject_motion.HEIGHT if live else height,hand_window=hand_window,
-                                min_headroom=0 if live else 285 if beat["kind"]=="kinetic" else 198)
+                                min_headroom=0 if live else 285 if beat["kind"]=="kinetic" else 150 if beat["kind"]=="onfootage" else 198)
                             if live and not quality["issues"]:
                                 trajectory, info = subject_motion.track(masks,beat["mode"],beat.get("label"),cuts)
                                 if "gesture" in beat:
@@ -922,15 +922,18 @@ def retry_edge_frames(edges, quiet):
 
 
 def recenter_crop(frame, x, y, z, detector=None):
-    """Keep full-bleed 1080x1920 by shifting horizontally toward the face (no blurred letterbox)."""
+    """Keep full-bleed 1080x1920 by shifting horizontally toward the face and easing zoom (no blurred letterbox)."""
     h, w = frame.shape[:2]
     if detector is not None:
         _, faces = detector.detect(cv.resize(frame, (288, 512)))
         if faces is not None and len(faces):
-            best = max(faces, key=lambda f: f[2] * f[3])
-            fx = float(best[0] + best[2] / 2) / 288.0
-            if abs(fx - x) < 0.28:
+            fx_b, fy_b, fw_b, fh_b = max(faces[:, :4], key=lambda f: f[2] * f[3])
+            fx = float(fx_b + fw_b / 2) / 288.0
+            if abs(fx - x) < 0.30:
                 x = float(np.clip(fx, 0.16, 0.84))
+            # Relax excess zoom slightly when the face sits tight vertically
+            if fy_b < 0.12 * fh_b or fy_b + fh_b > 512 - 0.12 * fh_b:
+                z = max(1.0, z * 0.92)
     return crop(frame, x, y, max(1.0, z))
 
 
