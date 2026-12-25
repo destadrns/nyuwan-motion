@@ -29,6 +29,61 @@ DISPLAY = ROOT / "public/fonts/anton/Anton-Regular.ttf"
 SERIF = ROOT / "animations/styles/stick-figure/engine/template/web/fonts/Lora-Variable.ttf"
 W, H, FPS = 1080, 1920, 30
 
+# Channel-level style presets — keep one coherent brand voice across a batch.
+PROFILES = {
+    "noir-cinema": dict(accent="#E11D48", mood="noir", shadow="#11090c", vignette=0.28, dimOnBehind=0.24, zoomPulse=0.022, autoSfx=True),
+    "clean-glass": dict(accent="#FF6B00", mood="glass", shadow="#121010", vignette=0.14, dimOnBehind=0.16, zoomPulse=0.016, autoSfx=True),
+    "fresh-bounce": dict(accent="#4ADE80", mood="bounce", shadow="#0b140e", vignette=0.18, dimOnBehind=0.18, zoomPulse=0.024, autoSfx=True),
+    "pixel-hud": dict(accent="#22D3EE", mood="hud", shadow="#09101a", vignette=0.24, dimOnBehind=0.20, zoomPulse=0.018, autoSfx=True),
+    "acid-kinetic": dict(accent="#A3E635", mood="acid", shadow="#090c08", vignette=0.30, dimOnBehind=0.26, zoomPulse=0.026, autoSfx=True),
+}
+
+
+def resolve_profile(raw):
+    """Normalize a styleProfile preset string or custom dict."""
+    if not raw:
+        return None
+    if isinstance(raw, str):
+        if raw not in PROFILES:
+            raise ValueError(f"Unknown styleProfile {raw!r}; choose from {sorted(PROFILES)}")
+        return dict(PROFILES[raw])
+    if not isinstance(raw, dict):
+        raise ValueError("styleProfile must be a preset name or object")
+    base = dict(PROFILES[raw["preset"]]) if "preset" in raw else dict(PROFILES["noir-cinema"])
+    base.update({k: v for k, v in raw.items() if k != "preset"})
+    if base.get("mood") not in MOODS:
+        raise ValueError(f"Choose styleProfile mood from {sorted(MOODS)}")
+    return base
+
+
+def cues(beats, enabled=True):
+    """Generate subtle synced SFX cues for on-footage beats without overriding explicit silence."""
+    if not enabled:
+        return []
+    out = []
+    for b in beats:
+        if b.get("kind") != "onfootage" or b.get("sfx") is False:
+            continue
+        a, end = float(b["start"]), float(b["end"])
+        mode = b["mode"]
+        if mode == "wipe-bar":
+            out.append(dict(start=a, end=end, sound="whoosh"))
+        elif mode == "behind-stack":
+            out.append(dict(start=a, end=min(end, a + 0.42), sound="sub"))
+            out.append(dict(start=a, end=min(end, a + 0.36), sound="air"))
+        elif mode == "type-cluster":
+            out.append(dict(start=a, end=min(end, a + 0.36), sound="sub"))
+        elif mode == "callout-leader":
+            out.append(dict(start=min(end - 0.08, a + 0.24), end=min(end, a + 0.38), sound="click"))
+        elif mode == "halo-arc":
+            for j in range(len(b.get("nodes", []))):
+                t0 = a + j * 0.14
+                if t0 + 0.12 <= end:
+                    out.append(dict(start=t0, end=t0 + 0.12, sound="click"))
+        elif mode == "hud-pill":
+            out.append(dict(start=a, end=min(end, a + 0.14), sound="click"))
+    return out
+
 
 @lru_cache(64)
 def _font(kind, size, weight=None):
@@ -528,7 +583,7 @@ def _paint_wipe_bar(frame, layer, beat, u, rgb):
         _glow_text(layer, ((W - tw) / 2, 1020), lbl, lf, (252, 250, 245), glow_col=rgb, radius=16, alpha=la)
 
 
-def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0):
+def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0, zoom_pulse=0.0):
     """Render one on-footage beat directly onto the live 1080x1920 BGR frame."""
     a, b = beat["start"], beat["end"]
     u = min(1.0, max(0.0, (t - a) / max(0.001, b - a)))
@@ -536,10 +591,37 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0):
     rgb = _hex(beat.get("accent", color))
     p_in = _motion((t - a) / 0.34, mood)
     p_out = _ease_out((b - t) / 0.20)
+    env = float(p_in * p_out)
+    mode = beat["mode"]
+
+    # Subtle local zoom push so active emphasis beats breathe organically
+    zp = float(beat.get("zoomPulse", zoom_pulse))
+    if zp > 0.001 and mode in ("behind-stack", "type-cluster", "callout-leader") and 0.0 < u < 1.0:
+        zoom = 1.0 + min(0.05, zp) * sin(pi * u)
+        if zoom > 1.001:
+            M = np.float32([[zoom, 0, W * 0.5 * (1 - zoom)], [0, zoom, H * 0.44 * (1 - zoom)]])
+            frame[:] = cv.warpAffine(frame, M, (W, H), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REFLECT)
+            if matte is not None:
+                matte = cv.warpAffine(matte, M, (matte.shape[1], matte.shape[0]), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
+
+    # Subtle background-only dim behind speaker matte during behind-stack (lifts subject & text)
+    bg_dim = float(beat.get("dim", dim))
+    if mode == "behind-stack" and matte is not None and bg_dim > 0.005 and env > 0.01:
+        m = matte.astype(np.float32)
+        if m.ndim == 2:
+            m = m[:, :, None]
+        if m.max() > 1.5:
+            m /= 255.0
+        if m.shape[0] < frame.shape[0]:
+            pad = np.zeros((frame.shape[0], frame.shape[1], 1), dtype=np.float32)
+            pad[:m.shape[0]] = m
+            m = pad
+        factor = 1.0 - (1.0 - m) * min(0.45, bg_dim) * env
+        frame[:] = np.clip(frame.astype(np.float32) * factor, 0, 255).astype(np.uint8)
+
     anchor = _speaker_anchor(frame, matte, clearance)
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    mode = beat["mode"]
     if mode == "behind-stack":
         _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor)
     elif mode == "halo-arc":

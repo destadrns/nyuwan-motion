@@ -60,6 +60,13 @@ def drift(h,sec,left):
     return (z*z*(3-2*z))[:,:,None]
 
 
+@lru_cache(4)
+def vignette_mask(h, w):
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    r = np.hypot((xx - w * 0.5) / (w * 0.62), (yy - h * 0.42) / (h * 0.58))
+    return np.clip((r - 0.52) / 0.78, 0.0, 1.0) ** 1.7
+
+
 def grade(frame, art):
     if not art:
         return
@@ -67,6 +74,11 @@ def grade(frame, art):
     cv.addWeighted(frame,.76,cv.cvtColor(gray,cv.COLOR_GRAY2BGR),.24,0,dst=frame)
     # Split tone using a per-channel LUT so skin midtones retain their balance.
     frame[:] = cv.LUT(frame,curve(art["shadow"]))
+    vig = float(art.get("vignette", 0))
+    if vig > 0.005:
+        h, w = frame.shape[:2]
+        m = vignette_mask(h, w) * min(0.55, vig)
+        frame[:] = np.clip(frame.astype(np.float32) * (1.0 - m[:, :, None]), 0, 255).astype(np.uint8)
 
 
 @lru_cache(16)
@@ -159,6 +171,16 @@ def soundbed(beats, path):
             wave *= np.minimum(1,t*950)*np.minimum(1,(1-u)*10)
         elif b["sound"]=="tap":
             wave = (air+.18*np.sin(2*pi*185*t))*np.exp(-32*t)*np.minimum(1,t*800)
+        elif b["sound"]=="whoosh":
+            # Soft sweeping stereo air burst for wipe bars and transitions
+            sweep = sosfilt(butter(2,[140,1800],fs=rate,btype="bandpass",output="sos"),rng.standard_normal(len(t)))
+            wave = sweep * 0.75 * (np.sin(pi * u) ** 1.35)
+            pan = 0.55 * (u - 0.5)
+        elif b["sound"]=="sub":
+            # Clean low punch landing (58 -> 32 Hz) without harsh clipping
+            freq = 32.0 + 26.0 * np.exp(-t * 14.0)
+            phase = 2 * pi * np.cumsum(freq) / rate
+            wave = 0.34 * np.sin(phase) * np.exp(-t * 6.5) * np.minimum(1, t * 400)
         else:
             wave = air*.4*np.sin(pi*u)**2
         out[:,0] += wave*(1-pan)

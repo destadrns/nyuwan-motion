@@ -585,7 +585,14 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 for b in beats if b["kind"] in ("headline", "echo")}
     art = (brief or {}).get("art")
     mixed = bool(clip.get("mix"))
-    foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"])+kinetic.cues(beats,subs), work/"foley.wav")
+    profile = clip.get("_profile") or {}
+    foley = creative_render.soundbed(
+        beats
+        + creative_render.insert_cues(clip["scenes"])
+        + kinetic.cues(beats, subs)
+        + on_footage.cues(beats, enabled=bool(profile.get("autoSfx", True))),
+        work / "foley.wav",
+    )
     if foley:
         clip = dict(clip,mix=[*clip.get("mix",[]),foley])
     rms_env = on_footage.audio_rms(edit, n, FPS) if any(b["kind"] == "onfootage" and b.get("mode") == "hud-pill" for b in beats) else None
@@ -751,8 +758,12 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             check=gesture_review.evidence(original_live,frame,matte)
                             matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
                     elif beat["kind"]=="onfootage":
-                        on_footage.paint(frame,beat,t,color,matte,
-                                         rms_env[i] if rms_env is not None else 0.35,clearance)
+                        on_footage.paint(
+                            frame, beat, t, color, matte,
+                            rms_env[i] if rms_env is not None else 0.35, clearance,
+                            dim=float(profile.get("dimOnBehind", 0.0)),
+                            zoom_pulse=float(profile.get("zoomPulse", 0.0)),
+                        )
                     elif beat["kind"]=="kinetic":
                         background = None
                         if "backdrop" in beat:
@@ -1094,6 +1105,31 @@ def audit(path, track, clip, locked, jumps, flags, subs, preview):
     }, np.array(signature)
 
 
+def apply_style_profile(config, clip):
+    """Apply an optional channel-level styleProfile without overriding explicit clip choices."""
+    raw = clip.get("styleProfile", config.get("styleProfile"))
+    profile = on_footage.resolve_profile(raw)
+    if not profile:
+        return clip
+    out = dict(clip, _profile=profile)
+    brief = out.get("direction")
+    if isinstance(brief, dict):
+        brief = dict(brief)
+        brief.setdefault("accent", profile["accent"])
+        if isinstance(brief.get("art"), dict):
+            art = dict(brief["art"])
+            art.setdefault("shadow", profile["shadow"])
+            art.setdefault("vignette", profile["vignette"])
+            brief["art"] = art
+        if isinstance(brief.get("beats"), list):
+            brief["beats"] = [
+                {**b, "mood": b.get("mood", profile["mood"])} if b.get("kind") == "onfootage" else b
+                for b in brief["beats"]
+            ]
+        out["direction"] = brief
+    return out
+
+
 def podcast_layout(config, clip):
     """A four-person episode may show only one pair in each source shot."""
     if config.get("speakerCount") == 4:
@@ -1157,7 +1193,7 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False, no_
     for clip in clips:
         name = clip["name"]
         work = output / name
-        clip = direction.apply_art(dict(clip))
+        clip = direction.apply_art(apply_style_profile(config, dict(clip)))
         for key in ("online", "library"):
             if key in config:
                 clip.setdefault(key, config[key])

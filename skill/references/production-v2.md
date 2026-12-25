@@ -84,6 +84,13 @@ Untuk animasi hidup **di atas footage tanpa ganti scene** (`scripts/on_footage.p
 
 **Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, bayangan lembut, garis tipis, node ikon, dan mask kedalaman agar footage tetap bersih.
 
+### Profil gaya channel (`styleProfile`)
+
+Untuk menjaga **1 identitas visual seragam di seluruh episode** (tanpa gado-gado warna antar-klip), tulis `"styleProfile"` di root `plan.json` — berupa nama preset (`"noir-cinema"`, `"clean-glass"`, `"fresh-bounce"`, `"pixel-hud"`, `"acid-kinetic"`) atau objek kustom (`accent`, `mood`, `shadow`, `vignette`, `dimOnBehind`, `zoomPulse`, `autoSfx`):
+
+- Default mengisi warna `accent`, `mood` `onfootage`, `art.shadow`, `art.vignette` (mempertahankan terang kulit di tengah), `dimOnBehind` (meredupkan latar *di belakang* mask pembicara saat `behind-stack`), `zoomPulse` (dorongan kamera lembut pada beat penekanan), dan **auto-SFX** (`whoosh`, `sub`, `click`, `air` ke `foley.wav`).
+- Pilihan eksplisit di klip atau beat (`accent`, `mood`, `sfx: false`) selalu menang atas profil. Set `"autoSfx": false` bila pengguna meminta audio asli tanpa efek suara.
+
 ### Kombinasi dan revisi
 
 Setiap pembaruan memperluas pilihan agen. Pertahankan kemampuan lama dan uji bersama fitur baru. Nilai tiap ucapan dari tiga kemungkinan sekaligus. Gestur atau tatapan yang bermakna layak tetap terlihat, aksi yang memerlukan ruang bisa memakai adegan penuh, dan reaksi yang sudah kuat perlu jeda bersih. Dalam satu cerita, pindahkan perhatian dari tangan ke benda di cutaway, lalu kembali ke ekspresi saat respons terdengar jika urutan itu mendukung isi. Variasikan urutan antarklip. Jangan memaksakan ketiganya atau otomatis mengarahkan semua dialog ke efek terbaru.
