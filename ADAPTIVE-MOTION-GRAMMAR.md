@@ -30,7 +30,7 @@ Perbaikan timing/durasi/kata di template yang sama TIDAK menyelesaikan ini.
 5. Tetap selektif: tidak semua clip wajib motion, nol overlay sah, wajah
    ≥70%, word-locked (start = trigger −0,08 dtk), 1 SFX per overlay
    (jenis mengikuti aksi visualnya, vol 0,22–0,28), caption calm-clean tidak
-   duplikat, watermark Caclips center opacity 0,22 fontSize 64, tanpa BGM.
+   duplikat, watermark sesuai pilihan pengguna saat intake (PNG/teks/tanpa watermark; contoh opacity 0,15–0,30 di posisi aman), tanpa BGM.
 
 ## Peta jenis momen → konsep visual
 | Jenis momen | Konsep (bukan template teks) | Contoh engine/pendekatan |
