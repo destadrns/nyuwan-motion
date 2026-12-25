@@ -16,7 +16,7 @@
 **AI Agent Skill & Studio Video Clipping / Motion Graphics Lokal (9:16 · 1080×1920 · 30 fps · bt709 · −14 LUFS)**  
 untuk **YouTube Shorts**, **TikTok**, dan **Instagram / Facebook Reels**.
 
-[Identitas Visual](#identitas-visual-sobekan-kertas-selotip--3d) · [Fitur Utama](#fitur-utama) · [Pipeline Aset 4-Tier](#pipeline-aset-4-tier-provider-agnostic) · [Instalasi](#cara-pemasangan) · [Penggunaan](#cara-penggunaan)
+[Identitas Visual](#identitas-visual-kinetic-typography-core) · [Fitur Utama](#fitur-utama) · [Pipeline Aset 4-Tier](#pipeline-aset-4-tier-provider-agnostic) · [Instalasi](#cara-pemasangan) · [Penggunaan](#cara-penggunaan)
 
 </div>
 
@@ -30,26 +30,24 @@ Saat intake, skill selalu menanyakan kebutuhan pengguna secara umum: sumber vide
 
 ---
 
-## Identitas Visual: Sobekan Kertas, Selotip & 3D
+## Identitas Visual: Kinetic Typography Core
 
-Nyuwanlex meninggalkan gaya HUD neon/glow/kotak kartu dan memakai bahasa visual editorial yang terasa dikerjakan editor manusia — **kertas sobek berserat, selotip masking transparan, kuas stabilo serat basah, panah tinta lengkung, dan stiker die-cut MIT Microsoft Fluent 3D** (nol `rounded_rectangle` card).
+Nyuwanlex adalah mesin **Kinetic Typography** asli (nol `rounded_rectangle` card, nol HUD neon/glow) dengan **mask-reveal per kata dari baseline tak terlihat**, **motion blur shutter 180° searah kecepatan** (0 px saat berhenti), **living hold drift** (nafas halus selama ditahan), **optical grain match**, dan opsi `"replaceCaption": true` saat beat kinetik menggantikan subtitle bawah. Elemen kolase (*sobekan kertas, selotip masking, stiker die-cut MIT Microsoft Fluent 3D*) tetap tersedia sebagai **aksen opsional** via `"variant"`.
 
 <p align="center">
   <img src="./docs/modes-showcase.jpg" alt="6 mode on-footage Nyuwanlex: lapis-judul, busur-kompas, tanda-tunjuk, strip-suara, susun-tipografi, bilah-rana" width="100%" />
 </p>
 
-### 6 Mode On-Footage (`scripts/on_footage.py`) — Multi-Variant Tanpa Card Seragam
+### 6 Mode On-Footage (`scripts/on_footage.py`) — Kinetic Default + Opsi Aksen
 
-Setiap mode punya default berbeda yang lega (sobekan kertas **bukan** template di belakang semua judul!) plus opsi `"variant"` untuk variasi antar klip:
-
-| Mode | Default & Opsi `variant` | Cocok Untuk |
+| Mode | Default Kinetik & Opsi `variant` | Cocok Untuk |
 | :--- | :--- | :--- |
-| **`lapis-judul`** | **`bare`** *(teks bersih di belakang kepala)* · `stabilo` · `poster` · `paper` | Pembuka hook, angka utama, judul bab |
-| **`busur-kompas`** | **`paper`** *(sobekan + selotip + 3D)* · `stickers` · `steps` | Hitungan berurutan, 3 langkah, perbandingan |
-| **`tanda-tunjuk`** | **`arrow`** *(teks bersih + panah lengkung)* · `paper` | Penanda tokoh, lokasi, detail penting |
+| **`lapis-judul`** | **`bare`** *(kinetik bersih di belakang kepala)* · `stabilo` · `poster` · `paper` | Pembuka hook, angka utama, judul bab |
+| **`busur-kompas`** | **`steps`** *(angka serif `01/02/03` + garis progres)* · `stickers` · `paper` | Hitungan berurutan, 3 langkah, perbandingan |
+| **`tanda-tunjuk`** | **`arrow`** *(teks kinetik + panah lengkung)* · `paper` | Penanda tokoh, lokasi, detail penting |
 | **`strip-suara`** | **`editorial`** *(angka serif + stabilo aktif)* · `bar` · `paper` | Daftar angka, fakta singkat, penekanan suara |
 | **`susun-tipografi`** | **`brush`** *(lead italic + kuas stabilo)* · `minimal` · `paper` | Punchline, kontras, frasa kunci |
-| **`bilah-rana`** | **`wipe`** *(sapuan tinta tipis + label stabilo)* · `paper` | Transisi tegas tanpa memutus shot |
+| **`bilah-rana`** | **`wipe`** *(sapuan tinta blur horizontal + label)* · `paper` | Transisi tegas tanpa memutus shot |
 
 *Alias mode lama (`behind-stack`, `halo-arc`, `callout-leader`, `hud-pill`, `type-cluster`, `wipe-bar`) tetap kompatibel.*
 

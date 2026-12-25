@@ -959,7 +959,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 proof.record(i,frame,baseline)
                 if i+1 in accents and i not in accents:
                     previous = frame.copy()
-                spelled = beat and beat["kind"]=="kinetic" and beat["stage"]!="behind"
+                spelled = beat and ((beat["kind"]=="kinetic" and beat["stage"]!="behind") or (beat["kind"]=="onfootage" and bool(beat.get("replaceCaption"))))
                 if idx >= 0 and t < subs[idx]["end"] and not spelled and not (
                     beat and beat["kind"] in ("echo","headline","location")
                     and norm(subs[idx]["text"]) in (

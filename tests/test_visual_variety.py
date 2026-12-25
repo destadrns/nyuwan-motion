@@ -11,9 +11,9 @@ import on_footage
 
 class VisualVarietyTests(unittest.TestCase):
     def test_defaults_avoid_uniform_paper_and_all_variants_render(self):
-        # Only busur-kompas keeps 'paper' as default; lapis-judul & others stay breathable!
+        # All 6 modes default to pure kinetic typography; paper/stickers stay optional!
         self.assertEqual(on_footage.VARIANTS["lapis-judul"][0], "bare")
-        self.assertEqual(on_footage.VARIANTS["busur-kompas"][0], "paper")
+        self.assertEqual(on_footage.VARIANTS["busur-kompas"][0], "steps")
         self.assertEqual(on_footage.VARIANTS["tanda-tunjuk"][0], "arrow")
         self.assertEqual(on_footage.VARIANTS["strip-suara"][0], "editorial")
         self.assertEqual(on_footage.VARIANTS["susun-tipografi"][0], "brush")
@@ -49,7 +49,7 @@ class VisualVarietyTests(unittest.TestCase):
                 "direction": {
                     "beats": [
                         {"kind": "onfootage", "mode": "lapis-judul", "variant": "paper", "start": 0.2, "end": 2.4},
-                        {"kind": "onfootage", "mode": "busur-kompas", "start": 8.0, "end": 11.0},
+                        {"kind": "onfootage", "mode": "busur-kompas", "variant": "paper", "start": 8.0, "end": 11.0},
                     ],
                     "story": [],
                 },
