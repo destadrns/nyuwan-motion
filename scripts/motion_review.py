@@ -13,7 +13,7 @@ import visual_audit
 
 
 def blockers(brief, structure, comparisons):
-    """Do not turn a repeated underline or a renamed video into a new design."""
+    """Block unmotivated ink-only spam or identical copy-paste templates (same sequence + rhythm)."""
     kinds = [s["kind"] for s in structure]
     beats = brief.get("beats", [])
     problems = []
@@ -23,8 +23,8 @@ def blockers(brief, structure, comparisons):
         problems.append("Repeated ink only. Redesign around the spoken change or document a protected reaction.")
     for other in comparisons:
         flags = other["reasons"]
-        if len(kinds)>1 and ("same composition" in flags or "shared sequence" in flags):
-            problems.append(f"Rework the shared sequence with {other['clip']}: {', '.join(kinds)}")
+        if len(kinds)>1 and "same composition" in flags and "same rhythm" in flags:
+            problems.append(f"Copy-paste template with {other['clip']} (same sequence and rhythm): {', '.join(kinds)}")
     return problems
 
 
@@ -34,6 +34,13 @@ def review_batch(plans):
     batch = [row for path in plans for row in review(path, used, history, signatures=signatures)]
     seen = {}
     for row in batch:
+        row.setdefault("advisories", [])
+        for other in row.get("compare", []):
+            flags = other["reasons"]
+            if ("shared sequence" in flags or "same composition" in flags) and "same rhythm" not in flags:
+                msg = f"Shared sequence with {other['clip']}. Keep only if dialogue context calls for it."
+                if msg not in row["advisories"]:
+                    row["advisories"].append(msg)
         for b in row["direction"].get("beats", []):
             if b["kind"]=="surround":
                 design = ("surround",b["mode"],b.get("prop"))
@@ -49,9 +56,9 @@ def review_batch(plans):
             prior = seen.setdefault(design,row)
             if prior is not row:
                 for one,other in ((prior,row),(row,prior)):
-                    message = f"Repeated {label} with {other['name']}. Recompose around the shot."
-                    if message not in one["blockers"]:
-                        one["blockers"].append(message)
+                    message = f"Shared {label} with {other['name']}. Confirm dialogue context warrants reuse."
+                    if message not in one.setdefault("advisories", []):
+                        one["advisories"].append(message)
     visual_audit.enforce(batch)
     return batch
 

@@ -115,7 +115,8 @@ class DesignTests(unittest.TestCase):
             rows = review_batch([file])
             self.assertEqual(len(rows), 5)
             for r in rows:
-                self.assertTrue(any("Repeated title" in b for b in r["blockers"]))
+                self.assertFalse(any("Repeated title" in b for b in r["blockers"]))
+                self.assertTrue(any("Shared title treatment" in a for a in r["advisories"]))
 
     def test_stage_avoids_busy_area_and_logo(self):
         img = np.zeros((1920, 1080, 3), np.uint8)

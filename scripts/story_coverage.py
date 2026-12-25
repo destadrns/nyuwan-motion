@@ -74,7 +74,7 @@ def coverage(clip, rows):
         evidence.append(tokens[indices[0]][1])
     if not any(
         kind == "scene"
-        or (kind == "beat" and beats[i]["kind"] in ("route", "flight", "location", "surround", "kinetic"))
+        or (kind == "beat" and beats[i]["kind"] in ("route", "flight", "location", "surround", "kinetic", "onfootage"))
         for kind, i in used
     ):
         if not (

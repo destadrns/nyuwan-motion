@@ -16,7 +16,7 @@ def mask(x=55, y=29):
 
 
 class SpeakerMotion(unittest.TestCase):
-    def test_recolor_is_not_a_new_design(self):
+    def test_shared_mode_warns_advisory_without_blocking(self):
         rows = [
             dict(
                 name=str(i),
@@ -29,7 +29,9 @@ class SpeakerMotion(unittest.TestCase):
         ]
         with patch("motion_review.review", return_value=rows):
             results = review_batch([Path("batch.json")])
-        self.assertEqual([bool(r["blockers"]) for r in results], [True, False, True])
+        # Same mode is allowed across clips when context fits; advisory prompts review
+        self.assertEqual([bool(r["blockers"]) for r in results], [False, False, False])
+        self.assertEqual([bool(r["advisories"]) for r in results], [True, False, True])
 
     def test_lock_and_travel(self):
         pose, report = sm.track(

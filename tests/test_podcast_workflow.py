@@ -81,7 +81,23 @@ class WorkflowTests(unittest.TestCase):
         b = dict(beats=[dict(kind="ink")]*2,quiet=[[4,7]],restraint="Protect the unspoken reaction")
         shape = [dict(kind="ink")]*2
         self.assertFalse(blockers(b,shape,[]))
-        self.assertTrue(blockers(b,shape,[dict(clip="other",reasons=["same composition"])]))
+        # Consistent style with different timing/rhythm is allowed; copy-paste sequence+rhythm is blocked
+        self.assertFalse(blockers(b,shape,[dict(clip="other",reasons=["same composition"])]))
+        self.assertTrue(blockers(b,shape,[dict(clip="other",reasons=["same composition","same rhythm"])]))
+
+    def test_same_onfootage_mode_different_rhythm_passes(self):
+        from story_coverage import coverage
+        rows = [dict(text="bawa bendera Indonesia di sini", times=[1.0, 1.4, 1.8, 2.2, 2.6], end=3.0),
+                dict(text="lalu penutup cerita selesai juga", times=[34.0, 34.4, 34.8, 35.2, 35.6], end=36.0)]
+        clip = dict(scenes=[], direction=dict(
+            beats=[dict(kind="onfootage", mode="behind-stack", start=1.0, end=3.0, behind=True, bottom="TES")],
+            quiet=[[33.5, 36.0]],
+            story=[
+                dict(quote="bendera Indonesia", beat=0, choice="Depth-mask", alternative="Plain"),
+                dict(quote="penutup cerita", quiet=0, choice="Keep face", alternative="Overlay"),
+            ],
+        ))
+        self.assertEqual(coverage(clip, rows), [])
 
     def test_no_partial_release_after_matte_fallback(self):
         with TemporaryDirectory() as tmp:
