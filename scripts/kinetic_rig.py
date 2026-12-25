@@ -775,7 +775,7 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None):
     wlist = words if words else _beat_words(beat)
     stage = beat.get("stage", "world" if style in ("terowong-kata", "lintas-sorot") else "overlay")
     behind = bool(beat.get("behind")) and stage != "world"
-    y_center = int(beat["y"]) - H // 2 if "y" in beat else (-540 if behind else (-40 if stage == "world" else -260))
+    y_center = int(beat["y"]) - H // 2 if "y" in beat else (-40 if stage == "world" else 0)
 
     canvas = frame.astype(np.float32)
     if stage == "world":
@@ -804,6 +804,23 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None):
         dim_mask = 1.0 - m
 
     cam_keys, hits, specs, decor = build_choreography(style, wlist, t0, t1, accent=accent, y_center=y_center)
+    if stage != "world":
+        # Lock overlay lockups strictly inside visible speaker headroom above the crown at ANY zoom.
+        # Formula: screen_y = H/2 + (word_y - cam_y) * cz  =>  cam_y = (H/2 - target_y) / cz
+        target_y = int(beat["y"]) if "y" in beat else int(np.clip((clearance * 0.56) if clearance >= 180 else 250, 175, 315))
+        scale_fit = 0.72
+        for sp in specs:
+            sp["x"] = float(sp["x"]) * scale_fit
+            sp["y"] = float(sp["y"]) * scale_fit
+            sp["size"] = max(28, int(round(int(sp["size"]) * scale_fit)))
+            if "dx" in sp:
+                sp["dx"] = float(sp["dx"]) * scale_fit
+            if "dy" in sp:
+                sp["dy"] = float(sp["dy"]) * scale_fit
+        cam_keys = [
+            {**k, "zoom": min(1.18, max(0.86, float(k["zoom"]))), "y": (H * 0.5 - target_y) / max(0.5, min(1.18, max(0.86, float(k["zoom"]))))}
+            for k in cam_keys
+        ]
     cx, cy, cz, crot, vx, vy = camera_at(t, cam_keys)
     sx, sy, sr = shake_offset(t, hits)
     cam = (cx + sx, cy + sy, cz, crot + sr)
