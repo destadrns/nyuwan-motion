@@ -1,15 +1,16 @@
 """In-scene (on-footage) motion graphics composited live around the tracked speaker.
 
-Original Nyuwanlex visual identity — warm editorial Indonesian-cinema palette,
-bundled OFL typography (Bricolage Grotesque, Instrument Serif Italic, Space Mono),
-distinct easing curves, and the "Tanda Siku & Garis Jeda" motif (zero card/box/capsule):
+Original Nyuwanlex "Stabilo & Tinta Tangan" editorial language — warm hand-inked
+typography (Bricolage Grotesque, Instrument Serif Italic, DM Sans), organic tilted
+highlighter swipes, imperfect pen underlines, and natural curved arrows (zero AI
+HUD diamonds, zero neon glow halos, zero card/box/capsule containers):
 
-  lapis-judul      Depth-masked display stack + Space Mono diamond eyebrow + datum rule
-  busur-kompas     Graduated compass dial arc with diamond-rimmed circular icon nodes
-  tanda-tunjuk     Registration crosshair (+), corner ticks, stepped leader & mono/serif label
-  strip-suara      Voice-reactive tapered RMS waveform strip or diamond-node rule list
-  susun-tipografi  [SPACE MONO] + Instrument Serif italic lead + Bricolage punch & double rule
-  bilah-rana       Cinema shutter blade sweep + film-gate flash + micro zoom pulse
+  lapis-judul      Depth-masked display stack over tilted stabilo swipe + italic note
+  busur-kompas     Hand-drawn curved ink trail linking pen-circled nodes & swipe focus
+  tanda-tunjuk     Natural curved ink arrow + small pen ring pointing off the face
+  strip-suara      Editorial serif-numbered list with active stabilo swipe or ink bars
+  susun-tipografi  Italic serif lead + Bricolage punch slammed across stabilo marker
+  bilah-rana       Bold dry-brush ink wipe sweep + tilted marker label
 """
 
 from functools import lru_cache
@@ -308,16 +309,103 @@ def _alpha_blit(frame, layer, matte=None, behind=False):
     frame[:] = np.clip(frame.astype(np.float32) * (1.0 - alpha) + rgb * alpha, 0, 255).astype(np.uint8)
 
 
-def _print_text(layer, pos, text, f, fill, edge_col=None, radius=8, alpha=1.0):
-    """Crisp editorial press-shadow typography (warm subtle halo, zero heavy neon blur)."""
+def _print_text(layer, pos, text, f, fill, edge_col=None, radius=0, alpha=1.0):
+    """Crisp editorial ink typography with tight grounded shadow (zero AI neon glow)."""
     x, y = pos
-    if edge_col and alpha > 0.05 and radius > 0:
-        gl = Image.new("RGBA", layer.size, (0, 0, 0, 0))
-        ImageDraw.Draw(gl).text((x, y), text, font=f, fill=(*edge_col, int(72 * alpha)))
-        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(radius)))
     d = ImageDraw.Draw(layer)
-    d.text((x + 3, y + 4), text, font=f, fill=(10, 8, 8, int(195 * alpha)))
+    sh_a = int(175 * alpha) if radius >= 0 else 0
+    if sh_a > 4:
+        d.text((x + 2, y + 3), text, font=f, fill=(14, 11, 10, sh_a))
     d.text((x, y), text, font=f, fill=(*fill, int(255 * alpha)))
+
+
+def _ink_on(rgb):
+    """Pick dark charcoal or warm ivory ink with crisp print contrast over a highlighter swipe."""
+    luma = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+    return (22, 18, 15) if luma > 128 else IVORY
+
+
+def _beat_seed(beat, extra=0):
+    return int(round(float(beat.get("start", 0.0)) * 1000)) * 31 + extra + len(canonical_mode(beat.get("mode", ""))) * 7
+
+
+def _wobble_swipe(layer, x0, y0, x1, y1, rgb, alpha, progress=1.0, seed=7, angle=-1.4):
+    """Organic tilted stabilo highlighter stroke wiping left-to-right (deterministic per beat)."""
+    p = min(1.0, max(0.0, progress))
+    if p <= 0.02 or alpha <= 0.02 or x1 <= x0 + 6:
+        return
+    rng = np.random.default_rng(seed)
+    w = max(14, int(x1 - x0))
+    h = max(18, int(y1 - y0))
+    strip = Image.new("RGBA", (w + 30, h + 26), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(strip)
+    steps = max(4, min(14, w // 42))
+    top_edge = [(10 + (w * k / steps), 8 + float(rng.uniform(-2.6, 2.6))) for k in range(steps + 1)]
+    bot_edge = [(10 + (w * k / steps) + float(rng.uniform(-2, 2)), h + 15 + float(rng.uniform(-2.6, 2.6))) for k in range(steps, -1, -1)]
+    sd.polygon(top_edge + bot_edge, fill=(*rgb, int(234 * alpha)))
+    if p < 0.999:
+        cut_x = int(10 + (w + 18) * p)
+        mask = Image.new("L", strip.size, 0)
+        ImageDraw.Draw(mask).polygon([(0, 0), (cut_x + 10, 0), (cut_x - 4, strip.height), (0, strip.height)], fill=255)
+        arr = np.asarray(strip).copy()
+        arr[:, :, 3] = (arr[:, :, 3].astype(np.float32) * (np.asarray(mask, dtype=np.float32) / 255.0)).astype(np.uint8)
+        strip = Image.fromarray(arr, "RGBA")
+    rot = strip.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    layer.alpha_composite(rot, (int(x0 - 14), int(y0 - 12)))
+
+
+def _hand_stroke(d, pts, color, width, progress=1.0, seed=11, wobble=1.8):
+    """Draw a deterministic organic pen stroke with progressive draw-on animation."""
+    if len(pts) < 2 or progress <= 0.02:
+        return
+    rng = np.random.default_rng(seed)
+    dense = []
+    for k in range(len(pts) - 1):
+        ax, ay = pts[k]
+        bx, by = pts[k + 1]
+        seg_len = max(1.0, float(np.hypot(bx - ax, by - ay)))
+        sub = max(2, min(14, int(seg_len / 28)))
+        nx, ny = -(by - ay) / seg_len, (bx - ax) / seg_len
+        for j in range(sub):
+            t = j / sub
+            jit = 0.0 if (k == 0 and j == 0) else float(rng.uniform(-wobble, wobble))
+            dense.append((ax + (bx - ax) * t + nx * jit, ay + (by - ay) * t + ny * jit))
+    dense.append(pts[-1])
+    total = max(2, int(round(len(dense) * min(1.0, progress))))
+    d.line(dense[:total], fill=color, width=width, joint="curve")
+
+
+def _hand_underline(d, x0, y0, width_px, color, width=4, progress=1.0, seed=13):
+    """Slightly bowed hand-inked underline drawn left-to-right."""
+    w = max(16.0, float(width_px))
+    pts = [(x0 + w * (k / 6.0), y0 + sin(pi * k / 6.0) * 2.8) for k in range(7)]
+    _hand_stroke(d, pts, color, width=width, progress=progress, seed=seed, wobble=1.5)
+
+
+def _hand_circle(d, cx, cy, rx, ry, color, width=4, progress=1.0, seed=17):
+    """Imperfect hand-drawn pen loop overlapping slightly past 360 degrees."""
+    rng = np.random.default_rng(seed)
+    n = 28
+    pts = []
+    for k in range(n + 1):
+        ang = -pi * 0.65 + (2.08 * pi) * (k / n)
+        dr = 1.0 + float(rng.uniform(-0.045, 0.045)) + 0.04 * (k / n)
+        pts.append((cx + rx * dr * cos(ang), cy + ry * dr * sin(ang)))
+    total = max(2, int(round(len(pts) * min(1.0, progress))))
+    d.line(pts[:total], fill=color, width=width, joint="curve")
+
+
+def _hand_arrow(d, pts, color, width=4, progress=1.0, seed=19):
+    """Natural curved ink arrow with hand-drawn open V-tip."""
+    _hand_stroke(d, pts, color, width=width, progress=min(1.0, progress * 1.08), seed=seed, wobble=1.6)
+    if progress >= 0.86 and len(pts) >= 2:
+        p0, p1 = pts[-2], pts[-1]
+        ang = np.arctan2(p1[1] - p0[1], p1[0] - p0[0])
+        head = 17.0
+        for off in (0.58, -0.58):
+            ex = p1[0] - head * cos(ang + off)
+            ey = p1[1] - head * sin(ang + off)
+            d.line([p1, (ex, ey)], fill=color, width=width, joint="curve")
 
 
 def _speaker_anchor(frame, matte=None, clearance=0):
@@ -353,26 +441,27 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
     if a <= 0.01:
         return
     d = ImageDraw.Draw(layer)
+    seed = _beat_seed(beat, 1)
     top = str(beat.get("top", "")).upper()
     bot = str(beat.get("bottom", beat.get("anchor", ""))).upper()
-    pill = str(beat.get("pill", "")).upper()
+    pill = str(beat.get("pill", "")).strip()
     head_cx, head_top_y, head_w = anchor
-    dy = int(22 * (1.0 - p_in))
+    dy = int(18 * (1.0 - p_in))
 
     top_margin = 104
-    base_pill = 34 if pill else 0
-    base_gap = 20 if pill else 0
-    base_top = 122 if top else 0
-    base_bot = 142 if bot else 0
-    unit_h = base_pill + base_gap + int(base_top * 0.88) + int(base_bot * 0.92)
+    base_pill = 44 if pill else 0
+    base_gap = 24 if pill else 0
+    base_top = 114 if top else 0
+    base_bot = 132 if bot else 0
+    unit_h = base_pill + base_gap + int(base_top * 0.88) + int(base_bot * 0.94)
     budget = max(120, head_top_y - top_margin + 24)
-    scale = float(np.clip(budget / max(unit_h, 1), 0.45, 1.08))
+    scale = float(np.clip(budget / max(unit_h, 1), 0.45, 1.06))
     pill_h = int(base_pill * scale) if pill else 0
     gap = int(base_gap * scale) if pill else 0
-    tf = _fit_font("display", top, 900, int(base_top * scale), 700) if top else None
-    bf = _fit_font("display", bot, 920, int((base_bot if top else 178) * scale), 800) if bot else None
-    top_step = int(tf.size * 0.88) if tf else 0
-    bot_step = int(bf.size * 0.92) if bf else 0
+    tf = _fit_font("display", top, 880, int(base_top * scale), 800) if top else None
+    bf = _fit_font("display", bot, 860, int((base_bot if top else 168) * scale), 800) if bot else None
+    top_step = int(tf.size * 0.90) if tf else 0
+    bot_step = int(bf.size * 0.96) if bf else 0
     total_h = pill_h + gap + top_step + bot_step
 
     if "y" in beat:
@@ -382,40 +471,31 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
         y_base = max(top_margin, head_top_y + tuck - total_h)
     cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
 
-    # Subtle warm ambient rim (never a harsh neon blob or card edge).
-    if beat.get("panel", False):
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        gw = int(min(780, max(500, head_w * 2.3)))
-        gh = max(76, int(total_h * 0.80))
-        gx0 = int(np.clip(cx - gw // 2, 24, W - 24 - gw))
-        gy0 = max(28, y_base - int(22 * scale) + dy)
-        ImageDraw.Draw(gl).ellipse((gx0, gy0, gx0 + gw, gy0 + gh), fill=(*rgb, int(36 * a)))
-        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(56)))
-
     cur_y = y_base + dy
     if pill:
-        pf = _font("mono", max(16, int(21 * scale)))
-        tw = pf.getlength(pill)
-        tx = np.clip(cx - tw / 2, 82, W - 82 - tw)
-        ty = cur_y + max(0, (pill_h - pf.size) // 2)
-        mid_y = ty + pf.size * 0.52
-        _diamond(d, tx - 20, mid_y, 5, fill=(*rgb, int(245 * a)))
-        _diamond(d, tx + tw + 20, mid_y, 5, fill=(*rgb, int(245 * a)))
-        _print_text(layer, (tx, ty), pill, pf, IVORY, edge_col=rgb, radius=4, alpha=a)
-        _double_rule(d, cx, cur_y + pill_h + 2, min(420, tw + 110) * p_in, rgb, a, thick=3, ratio=0.28, align="center")
+        pf = _font("serif", max(30, int(44 * scale)))
+        label_txt = pill.capitalize() if pill.isupper() else pill
+        tw = pf.getlength(label_txt)
+        tx = np.clip(cx - tw / 2, 76, W - 76 - tw)
+        ty = cur_y + max(0, (pill_h - pf.size) // 2) - 4
+        _print_text(layer, (tx, ty), label_txt, pf, IVORY, alpha=a)
+        _hand_underline(d, tx - 4, ty + pf.size + 4, tw + 8, (*rgb, int(242 * a)), width=max(2, int(4 * scale)), progress=min(1.0, p_in * 1.15), seed=seed)
         cur_y += pill_h + gap
 
     if tf:
         tw = tf.getlength(top)
         tx = np.clip(cx - tw / 2, 56, W - 56 - tw)
-        _print_text(layer, (tx, cur_y), top, tf, IVORY, radius=0, alpha=a)
+        _print_text(layer, (tx, cur_y), top, tf, IVORY, alpha=a)
         cur_y += top_step
 
     if bf:
         tw = bf.getlength(bot)
-        bx = np.clip(cx - tw / 2, 56, W - 56 - tw)
-        halo = 10 if mood in ("bara", "kunyit") else 6
-        _print_text(layer, (bx, cur_y), bot, bf, rgb, edge_col=rgb, radius=halo, alpha=a)
+        bx = np.clip(cx - tw / 2, 68, W - 68 - tw)
+        pad_x = max(14, int(24 * scale))
+        pad_y = max(4, int(8 * scale))
+        swipe_p = min(1.0, max(0.0, (p_in - 0.05) / 0.85))
+        _wobble_swipe(layer, bx - pad_x, cur_y + pad_y, bx + tw + pad_x, cur_y + bf.size + pad_y, rgb, a, progress=swipe_p, seed=seed + 3, angle=-1.4)
+        _print_text(layer, (bx, cur_y), bot, bf, _ink_on(rgb), radius=-1, alpha=a)
 
 
 _ANCHOR_STATE = {}
@@ -431,7 +511,6 @@ def _lock_anchor(frame, beat, matte, clearance):
     key = (canonical_mode(beat.get("mode")), float(beat["start"]), float(beat["end"]), int(clearance))
     prev = _ANCHOR_STATE.get(key)
     if prev is not None:
-        # Snap only on real shot/subject jumps (>60px); ignore small nods/sways.
         if abs(raw[0] - prev[0]) < 60 and abs(raw[1] - prev[1]) < 60 and abs(raw[2] - prev[2]) < 50:
             return prev
     if len(_ANCHOR_STATE) > 64:
@@ -441,7 +520,7 @@ def _lock_anchor(frame, beat, matte, clearance):
 
 
 def _aa_node_sprite(r, rgb, icon_name, ring_diamond=True, circle_fill=True, icon_col=None, scale_aa=2):
-    """Render one crisp 2x-supersampled diamond/circle icon badge (zero jagged edges)."""
+    """Render one crisp 2x-supersampled diamond/circle icon badge (retained helper)."""
     pad = 14
     size = int((r + pad) * 2)
     hi = Image.new("RGBA", (size * scale_aa, size * scale_aa), (0, 0, 0, 0))
@@ -492,63 +571,52 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
         return
     nodes = beat["nodes"]
     count = len(nodes)
+    seed = _beat_seed(beat, 21)
     hx, hy, hw = anchor
     cx = int(np.clip(hx, 340, 740))
     rx = int(np.clip(hw * 1.40, 275, 395))
-    ry = int(np.clip(hw * 0.94, 180, 255))
-    cy = int(np.clip(hy + int(ry * 0.52), 290 + ry // 2, 850))
+    ry = int(np.clip(hw * 0.92, 180, 250))
+    cy = int(np.clip(hy + int(ry * 0.50), 290 + ry // 2, 850))
     d = ImageDraw.Draw(layer)
-    # Determine active node index smoothly along clip progress
     active_f = min(count - 1e-4, max(0.0, u * count * 1.12))
     active_idx = int(active_f)
-    # Graduated compass base arc (dim ivory) + illuminated progress sweep arc (accent)
-    n_seg = 56
-    base_pts = [
-        (cx + rx * cos(pi * (1.12 + 0.76 * (k / n_seg))), cy + ry * sin(pi * (1.12 + 0.76 * (k / n_seg))))
+    # Organic hand-drawn curved ink trail (zero CAD compass tick marks).
+    n_seg = 16
+    trail_pts = [
+        (cx + rx * cos(pi * (1.14 + 0.72 * (k / n_seg))), cy + ry * sin(pi * (1.14 + 0.72 * (k / n_seg))))
         for k in range(n_seg + 1)
     ]
-    d.line(base_pts, fill=(*IVORY, int(72 * a)), width=2, joint="curve")
-    sweep_n = max(2, int(n_seg * min(1.0, active_f / max(1, count - 1) * 0.85 + 0.15 * p_in)))
-    d.line(base_pts[: sweep_n + 1], fill=(*rgb, int(218 * a)), width=4, joint="curve")
-    for k in range(0, n_seg + 1, 2):
-        ang = pi * (1.12 + 0.76 * (k / n_seg))
-        tlen = 13 if k % 6 == 0 else 6
-        lit = k <= sweep_n
-        d.line(
-            [
-                (cx + (rx - tlen * 0.45) * cos(ang), cy + (ry - tlen * 0.45) * sin(ang)),
-                (cx + (rx + tlen * 0.80) * cos(ang), cy + (ry + tlen * 0.80) * sin(ang)),
-            ],
-            fill=(*(rgb if lit else IVORY), int((230 if (lit and k % 6 == 0) else 135 if lit else 65) * a)),
-            width=3 if k % 6 == 0 else 2,
-        )
+    _hand_stroke(d, trail_pts, (*IVORY, int(92 * a)), width=3, progress=p_in, seed=seed, wobble=2.6)
+    sweep_p = min(1.0, active_f / max(1, count - 1) * 0.85 + 0.15 * p_in)
+    _hand_stroke(d, trail_pts, (*rgb, int(232 * a)), width=5, progress=sweep_p, seed=seed, wobble=2.6)
 
     angles = [pi * 1.24, pi * 1.76] if count == 2 else [pi * 1.22, pi * 1.50, pi * 1.78]
-    lf = _font("mono", 21)
+    nf = _font("serif", 42)
+    lf = _font("sans", 27, 700)
     for j, (node, ang) in enumerate(zip(nodes, angles)):
-        enter_t = j * (0.58 / max(1, count))
-        np_in = _motion((u - enter_t) / 0.24, mood) * p_out
+        enter_t = j * (0.52 / max(1, count))
+        np_in = _motion((u - enter_t) / 0.26, mood) * p_out
         if np_in <= 0.02:
             continue
         is_active = j == active_idx
-        focus_gain = 1.12 if is_active else (0.92 if j < active_idx else 0.84)
-        node_alpha = np_in * (1.0 if is_active else (0.76 if j < active_idx else 0.58))
+        node_alpha = np_in * (1.0 if is_active else (0.80 if j < active_idx else 0.64))
         nx = cx + rx * cos(ang)
-        ny = max(142, cy + ry * sin(ang))
-        r = max(24, int(44 * (0.68 + 0.32 * np_in) * focus_gain))
-        # Solid backing disc keeps the compass arc from showing through dimmed inactive nodes.
-        d.ellipse((nx - r, ny - r, nx + r, ny + r), fill=(16, 13, 12, int(238 * np_in)))
-        sprite = _aa_node_sprite(r, rgb, node.get("icon", "spark"), ring_diamond=True, circle_fill=True)
-        if node_alpha < 0.99:
-            sp_arr = np.asarray(sprite, dtype=np.float32).copy()
-            sp_arr[:, :, 3] *= node_alpha
-            sprite = Image.fromarray(sp_arr.astype(np.uint8), "RGBA")
-        layer.alpha_composite(sprite, (int(nx - sprite.width * 0.5), int(ny - sprite.height * 0.5)))
-        lbl = node["label"].upper()
+        ny = max(168, cy + ry * sin(ang))
+        r = max(28, int((44 if is_active else 36) * (0.72 + 0.28 * np_in)))
+        d.ellipse((nx - r, ny - r, nx + r, ny + r), fill=(20, 17, 15, int(218 * node_alpha)))
+        _hand_circle(d, nx, ny, r, r * 0.96, (*(rgb if is_active else IVORY), int(244 * node_alpha)), width=4 if is_active else 3, progress=min(1.0, np_in * 1.15), seed=seed + j * 11)
+        ntxt = str(j + 1)
+        ntw = nf.getlength(ntxt)
+        _print_text(layer, (nx - ntw * 0.5, ny - nf.size * 0.56), ntxt, nf, rgb if is_active else IVORY, alpha=node_alpha)
+        lbl = node["label"]
         tw = lf.getlength(lbl)
-        lx = np.clip(nx - tw / 2, 48, W - 48 - tw)
-        ly = ny - r - 48
-        _print_text(layer, (lx, ly), lbl, lf, IVORY if is_active else (220, 212, 200), radius=6 if is_active else 0, edge_col=rgb if is_active else None, alpha=node_alpha)
+        lx = np.clip(nx - tw / 2, 54, W - 54 - tw)
+        ly = ny - r - 58
+        if is_active:
+            _wobble_swipe(layer, lx - 12, ly - 2, lx + tw + 12, ly + lf.size + 8, rgb, node_alpha, progress=min(1.0, np_in * 1.1), seed=seed + 30 + j, angle=-1.6 if j % 2 == 0 else 1.2)
+            _print_text(layer, (lx, ly), lbl, lf, _ink_on(rgb), radius=-1, alpha=node_alpha)
+        else:
+            _print_text(layer, (lx, ly), lbl, lf, IVORY, alpha=node_alpha)
 
 
 def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
@@ -556,80 +624,56 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     if a <= 0.01:
         return
     d = ImageDraw.Draw(layer)
-    # Two opposite editorial registration corner ticks (not 4 CCTV viewfinder brackets).
-    if beat.get("viewfinder", False):
-        m, bl = 58, 48
-        va = int(205 * a)
-        d.line([(m, m + 92 + bl), (m, m + 92), (m + bl, m + 92)], fill=(*rgb, va), width=4)
-        d.line([(W - m - bl, H - 520), (W - m, H - 520), (W - m, H - 520 - bl)], fill=(*IVORY, int(170 * a)), width=3)
-
+    seed = _beat_seed(beat, 41)
     hx, hy, hw = anchor
     if "target" in beat:
         tx = int(beat["target"][0] * W)
         ty = int(beat["target"][1] * H)
         side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
     else:
-        # Place crosshair cleanly outside the face/forehead (outer shoulder/collar zone).
         side = beat.get("side") or ("left" if hx > W * 0.5 else "right")
         dir_sign = -1 if side == "left" else 1
-        tx = int(np.clip(hx + dir_sign * max(115, hw * 0.78), 160, W - 160))
-        ty = int(np.clip(hy + hw * 0.92, 320, 960))
-    title = beat["title"].upper()
+        tx = int(np.clip(hx + dir_sign * max(148, hw * 0.96), 140, W - 140))
+        ty = int(np.clip(hy + hw * 0.88, 320, 940))
+    title = beat["title"]
     sub = beat.get("sub", "")
-    tf = _fit_font("mono", title, 320, 26)
-    sf = _fit_font("serif", sub, 300, 36) if sub else _font("serif", 36)
-    bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 12)
-    bx = max(44, min(78, tx - bw - 52)) if side == "left" else min(W - 44 - bw, max(W - 78 - bw, tx + 52))
-    by = int(np.clip(ty - 190, 220, 860))
-    line_y = by + 40
-    ax = bx + bw if side == "left" else bx
-    far_x = bx if side == "left" else bx + bw
-    elbow_x = int(ax + (tx - ax) * 0.45)
-    pts = [(far_x, line_y), (ax, line_y), (elbow_x, line_y), (tx, ty)]
-    lp = min(1.0, p_in * 1.25)
-    if lp > 0.02:
-        segs = [np.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) for k in range(3)]
-        rem = sum(segs) * lp
-        drawn = [pts[0]]
-        for k, seg in enumerate(segs):
-            if rem >= seg:
-                drawn.append(pts[k + 1])
-                rem -= seg
-            else:
-                frac = rem / max(seg, 1e-4)
-                drawn.append((pts[k][0] + (pts[k + 1][0] - pts[k][0]) * frac,
-                              pts[k][1] + (pts[k + 1][1] - pts[k][1]) * frac))
-                break
-        if len(drawn) >= 2:
-            d.line(drawn, fill=(*rgb, int(242 * a)), width=3, joint="curve")
-        if lp > 0.85:
-            cr = 12 + 3 * sin(u * 9)
-            d.line([(tx - cr, ty), (tx + cr, ty)], fill=(*IVORY, int(235 * a)), width=2)
-            d.line([(tx, ty - cr), (tx, ty + cr)], fill=(*IVORY, int(235 * a)), width=2)
-            _diamond(d, tx, ty, 6, fill=(*rgb, int(255 * a)))
-
-    ba = _motion(max(0.0, (p_in - 0.12) / 0.88), mood) * p_out
+    tf = _fit_font("sans", title, 310, 38, 800)
+    sf = _fit_font("serif", sub, 290, 42) if sub else _font("serif", 42)
+    bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 16)
+    bx = max(44, min(78, tx - bw - 48)) if side == "left" else min(W - 44 - bw, max(W - 78 - bw, tx + 32))
+    by = int(np.clip(ty - 244, 180, 820))
+    ba = _motion(max(0.0, (p_in - 0.06) / 0.94), mood) * p_out
     if ba > 0.02:
         tx0 = bx if side == "left" else bx + bw - tf.getlength(title)
-        _print_text(layer, (tx0, by + 2), title, tf, IVORY, radius=0, alpha=ba)
-        _double_rule(d, far_x if side == "left" else bx + bw, line_y, bw, rgb, ba, thick=3, ratio=0.35, align=side)
+        _print_text(layer, (tx0, by), title, tf, IVORY, alpha=ba)
+        _hand_underline(d, tx0 - 2, by + tf.size + 8, tf.getlength(title) + 4, (*rgb, int(242 * ba)), width=4, progress=min(1.0, ba * 1.1), seed=seed)
         if sub:
             sx0 = bx if side == "left" else bx + bw - sf.getlength(sub)
-            _print_text(layer, (sx0, line_y + 12), sub, sf, rgb, radius=0, alpha=ba)
+            _print_text(layer, (sx0, by + tf.size + 18), sub, sf, rgb, alpha=ba)
+
+    # Smooth natural curved arrow from below text directly toward outer shoulder target (zero CCTV crosshair).
+    start_x = int(bx + bw * (0.45 if side == "left" else 0.55))
+    start_y = int(by + tf.size + (sf.size + 26 if sub else 22))
+    mid_x = int(start_x + (tx - start_x) * 0.42)
+    mid_y = int(start_y + (ty - start_y) * 0.68)
+    arrow_p = min(1.0, max(0.0, (p_in - 0.14) / 0.86))
+    _hand_arrow(d, [(start_x, start_y), (mid_x, mid_y), (tx, ty)], (*IVORY, int(240 * a)), width=4, progress=arrow_p, seed=seed + 5)
+    if arrow_p > 0.88:
+        _hand_circle(d, tx, ty, 13, 12, (*rgb, int(240 * a)), width=3, progress=(arrow_p - 0.88) / 0.12, seed=seed + 9)
+        d.ellipse((tx - 4, ty - 4, tx + 4, ty + 4), fill=(*IVORY, int(245 * a)))
 
 
 def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
     a = p_in * p_out
     if a <= 0.01:
         return
-    d = ImageDraw.Draw(layer)
+    seed = _beat_seed(beat, 61)
     if "items" in beat:
         items = beat["items"]
         count = len(items)
         base_y = int(beat.get("y", 780))
-        align_x = int(beat.get("x", 78))
+        align_x = int(beat.get("x", 76))
         numbered = bool(beat.get("numbered", True))
-        # Determine per-item reveal fractions [0..1] using optional explicit 'at' or even stagger
         a_t, b_t = float(beat["start"]), float(beat["end"])
         span = max(0.01, b_t - a_t)
         starts = [
@@ -638,65 +682,73 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
         ]
         now = a_t + u * span
         active_idx = max((j for j, st in enumerate(starts) if now >= st - 0.04), default=0)
-        nf = _font("mono", 22)
+        nf = _font("serif", 48)
+        sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sc)
         for j, item in enumerate(items):
-            local = (now - starts[j]) / 0.36
-            ip = _motion(local, mood) * p_out
+            ip = _motion((now - starts[j]) / 0.36, mood) * p_out
             if ip <= 0.02:
                 continue
             is_active = j == active_idx
-            dim_mult = 1.0 if is_active else 0.58
-            alpha_j = ip * dim_mult
-            slide_x = int((1.0 - min(1.0, ip)) * -26 + (10 if is_active else 0))
-            f = _font("mono", 27 if is_active else 24)
+            f = _font("display", 44 if is_active else 34, 800 if is_active else 700)
+            tw = f.getlength(item["label"].upper())
+            y0 = base_y + j * 108
+            sd.ellipse((max(0, align_x - 36), max(0, y0 - 20), min(W, align_x + tw + 145), min(H, y0 + 88)),
+                       fill=(14, 12, 10, int((84 if is_active else 64) * ip)))
+        layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(28)))
+        d = ImageDraw.Draw(layer)
+        for j, item in enumerate(items):
+            ip = _motion((now - starts[j]) / 0.36, mood) * p_out
+            if ip <= 0.02:
+                continue
+            is_active = j == active_idx
+            alpha_j = ip * (1.0 if is_active else 0.80)
+            slide_x = int((1.0 - min(1.0, ip)) * -22 + (6 if is_active else 0))
+            f = _font("display", 44 if is_active else 34, 800 if is_active else 700)
             num_txt = str(item.get("num") or f"{j + 1:02d}")
             raw_lbl = item["label"].upper()
-            lbl = _format_count_label(raw_lbl, max(0.0, (now - starts[j]) / 0.52))
+            lbl = _format_count_label(raw_lbl, max(0.0, (now - starts[j]) / 0.48))
             tw = f.getlength(lbl)
-            y0 = base_y + j * 92 + int((1.0 - min(1.0, ip)) * 12)
+            y0 = base_y + j * 108 + int((1.0 - min(1.0, ip)) * 10)
             x0 = align_x + slide_x
-            r = int((23 if is_active else 19) * min(1.0, ip * 1.15))
-            ic_col = (18, 14, 10) if mood in ("kunyit", "pandan", "bahari") else IVORY
-            badge = _aa_node_sprite(r, rgb, item.get("icon", "spark"), ring_diamond=is_active, circle_fill=False, icon_col=ic_col)
-            if alpha_j < 0.99:
-                arr = np.asarray(badge, dtype=np.float32).copy()
-                arr[:, :, 3] *= alpha_j
-                badge = Image.fromarray(arr.astype(np.uint8), "RGBA")
-            layer.alpha_composite(badge, (int(x0 + 24 - badge.width * 0.5), int(y0 + 26 - badge.height * 0.5)))
-            text_x = x0 + 68
+            text_x = x0
             if numbered:
-                _print_text(layer, (text_x, y0 + 8), num_txt, nf, rgb if is_active else IVORY, radius=0, alpha=alpha_j)
-                text_x += 44
-            rule_p = max(0.0, (ip - 0.12) / 0.88)
-            if rule_p > 0.02:
-                _print_text(
-                    layer, (text_x, y0 + (4 if is_active else 7)), lbl, f,
-                    IVORY, edge_col=rgb if is_active else None, radius=6 if is_active else 0, alpha=alpha_j,
-                )
-                _double_rule(d, x0 + 68, y0 + 50, max(96, tw + (44 if numbered else 0)) * rule_p, rgb, alpha_j, thick=4 if is_active else 2, ratio=0.45 if is_active else 0.25)
+                _print_text(layer, (text_x, y0 - (2 if is_active else 6)), num_txt, nf, rgb if is_active else IVORY, alpha=alpha_j)
+                text_x += 64
+            if is_active:
+                # Snappy marker swipe leads the text so dark ink never sits off-swipe over dark footage.
+                swipe_p = min(1.0, max(0.0, (now - starts[j]) / 0.16))
+                txt_a = min(1.0, max(0.0, (now - starts[j] - 0.03) / 0.18)) * p_out
+                _wobble_swipe(layer, text_x - 14, y0 - 2, text_x + tw + 18, y0 + f.size + 10, rgb, alpha_j, progress=swipe_p, seed=seed + j * 13, angle=-1.4 if j % 2 == 0 else 1.1)
+                if txt_a > 0.05:
+                    _print_text(layer, (text_x, y0), lbl, f, _ink_on(rgb), radius=-1, alpha=txt_a)
+            else:
+                _print_text(layer, (text_x, y0 + 4), lbl, f, IVORY, alpha=alpha_j)
+                _hand_underline(d, text_x, y0 + f.size + 12, tw, (*rgb, int(218 * alpha_j)), width=3, progress=min(1.0, ip * 1.1), seed=seed + j * 7)
         return
 
-    lbl = beat["label"].upper()
-    f = _font("mono", 22)
+    lbl = beat["label"]
+    f = _font("sans", 30, 700)
     has_wave = bool(beat.get("waveform", True))
     tw = f.getlength(lbl)
-    wave_w = 112 if has_wave else 0
-    pw = int(tw + 38 + wave_w)
-    px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 64))
-    py = int(beat.get("y", 214)) - int(16 * (1.0 - p_in))
-    _diamond(d, px + 12, py + 22, 7 + 3 * rms_val, fill=(*rgb, int(255 * a)))
-    _print_text(layer, (px + 30, py + 8), lbl, f, IVORY, radius=0, alpha=a)
+    wave_w = 116 if has_wave else 0
+    pw = int(tw + 42 + wave_w)
+    px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 68))
+    py = int(beat.get("y", 214)) - int(14 * (1.0 - p_in))
+    _wobble_swipe(layer, px - 10, py + 2, px + tw + 14, py + f.size + 10, rgb, a, progress=min(1.0, p_in * 1.15), seed=seed, angle=-1.2)
+    _print_text(layer, (px, py + 2), lbl, f, _ink_on(rgb), radius=-1, alpha=a)
     if has_wave:
-        wx0 = int(px + 44 + tw)
-        count = 11
+        d = ImageDraw.Draw(layer)
+        wx0 = int(px + 30 + tw)
+        count = 10
         for k in range(count):
             taper = sin(pi * (k + 0.5) / count)
             phase = 0.52 + 0.48 * abs(sin(u * 24.0 + k * 0.85))
-            amp = max(0.10, min(1.0, rms_val * phase * (0.45 + 0.75 * taper)))
-            bh = int(4 + 30 * amp)
-            x = wx0 + k * 9
-            col = rgb if k % 2 == 0 else IVORY
-            d.line([(x, py + 22 - bh // 2), (x, py + 22 + bh // 2)], fill=(*col, int(242 * a)), width=3)
+            amp = max(0.12, min(1.0, rms_val * phase * (0.45 + 0.75 * taper)))
+            bh = int(6 + 28 * amp)
+            x = wx0 + k * 10
+            col = IVORY if k % 2 == 0 else rgb
+            d.line([(x, py + 21 - bh // 2), (x, py + 21 + bh // 2)], fill=(*col, int(242 * a)), width=4)
 
 
 def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
@@ -704,64 +756,61 @@ def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
     if a <= 0.01:
         return
     d = ImageDraw.Draw(layer)
-    tag = beat.get("tag", "").upper()
+    seed = _beat_seed(beat, 81)
+    tag = beat.get("tag", "").strip()
     lead = beat.get("lead", "")
     punch = beat["punch"].upper()
-    x0 = int(beat.get("x", 92))
-    y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(20 * (1.0 - p_in))
-    sf = _font("serif", 52) if lead else None
-    pf = _fit_font("display", punch, W - x0 - 96, 104, 800)
+    x0 = int(beat.get("x", 86))
+    y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(18 * (1.0 - p_in))
+    sf = _font("serif", 58) if lead else None
+    pf = _fit_font("display", punch, W - x0 - 110, 96, 800)
     est_w = max(pf.getlength(punch), sf.getlength(lead) if sf else 0)
-    # Soft diffused editorial shadow sized tightly to text block (zero card border).
     sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sc).ellipse((max(0, x0 - 50), max(0, y0 - 36), min(W, x0 + est_w + 90), min(H, y0 + 245)),
-                               fill=(10, 8, 8, int(52 * a)))
-    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(56)))
+    ImageDraw.Draw(sc).ellipse((max(0, x0 - 44), max(0, y0 - 28), min(W, x0 + est_w + 80), min(H, y0 + 230)),
+                               fill=(12, 10, 8, int(52 * a)))
+    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(44)))
     if tag:
-        tf = _font("mono", 21)
-        mid_y = y0 + 13
-        _diamond(d, x0 + 6, mid_y, 5, fill=(*rgb, int(248 * a)))
-        _print_text(layer, (x0 + 20, y0), tag, tf, rgb, radius=0, alpha=a)
-        y0 += 36
+        tf = _font("sans", 24, 700)
+        d.line([(x0, y0 + 16), (x0 + 24, y0 + 16)], fill=(*rgb, int(248 * a)), width=4)
+        _print_text(layer, (x0 + 34, y0), tag.capitalize() if tag.isupper() else tag, tf, IVORY, alpha=a)
+        y0 += 38
     if sf:
-        _print_text(layer, (x0, y0), lead, sf, IVORY, radius=0, alpha=a)
-        y0 += 58
-    _print_text(layer, (x0, y0), punch, pf, rgb, edge_col=rgb, radius=8, alpha=a)
-    uw = pf.getlength(punch) * min(1.0, p_in * 1.15)
-    uy = y0 + int(pf.size * 1.14)
-    _double_rule(d, x0, uy, uw, rgb, a, thick=6, ratio=0.42)
+        _print_text(layer, (x0, y0), lead, sf, IVORY, alpha=a)
+        _hand_underline(d, x0, y0 + sf.size + 4, sf.getlength(lead), (*rgb, int(235 * a)), width=4, progress=min(1.0, p_in * 1.1), seed=seed)
+        y0 += 68
+    pw = pf.getlength(punch)
+    _wobble_swipe(layer, x0 - 14, y0 + 4, x0 + pw + 18, y0 + pf.size + 12, rgb, a, progress=min(1.0, max(0.0, (p_in - 0.04) / 0.88)), seed=seed + 5, angle=-1.5)
+    _print_text(layer, (x0, y0), punch, pf, _ink_on(rgb), radius=-1, alpha=a)
 
 
 def _paint_wipe_bar(frame, layer, beat, u, rgb):
     if 0.0 < u < 1.0:
-        zoom = 1.0 + 0.032 * sin(pi * u)
+        zoom = 1.0 + 0.028 * sin(pi * u)
         if zoom > 1.002:
             M = np.float32([[zoom, 0, W / 2 * (1 - zoom)], [0, zoom, H / 2 * (1 - zoom)]])
             frame[:] = cv.warpAffine(frame, M, (W, H), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REFLECT)
-    # Cinema shutter blade: narrow crisp ivory flash + warm feathered trail (zero thick neon laser).
-    pos = -200 + (W + 400) * _ease_out(u)
+    # Bold editorial marker/ink brush wipe across frame (zero glowing laser).
+    seed = _beat_seed(beat, 99)
+    pos = -220 + (W + 440) * _ease_out(u)
     fade = sin(pi * min(1.0, max(0.0, u)))
-    skew = 150
-    trail = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(trail).polygon(
-        [(pos - 24 + skew, 0), (pos + 24 + skew, 0), (pos + 24 - skew, H), (pos - 24 - skew, H)],
-        fill=(*rgb, int(155 * fade)),
-    )
-    layer.alpha_composite(trail.filter(ImageFilter.GaussianBlur(26)))
+    skew = 135
     d = ImageDraw.Draw(layer)
-    d.polygon([(pos - 4 + skew, 0), (pos + 4 + skew, 0), (pos + 4 - skew, H), (pos - 4 - skew, H)],
-              fill=(*IVORY, int(235 * fade)))
-    # Brief horizontal film-gate flash line at mid-sweep
-    if 0.30 < u < 0.70:
-        ga = sin(pi * (u - 0.30) / 0.40)
-        d.line([(64, H // 2 - 40), (W - 64, H // 2 - 40)], fill=(*IVORY, int(130 * ga)), width=2)
+    d.polygon(
+        [(pos - 30 + skew, 0), (pos + 24 + skew, 0), (pos + 18 - skew, H), (pos - 38 - skew, H)],
+        fill=(*rgb, int(195 * fade)),
+    )
+    d.polygon(
+        [(pos - 6 + skew, 0), (pos + 5 + skew, 0), (pos + 2 - skew, H), (pos - 9 - skew, H)],
+        fill=(*IVORY, int(225 * fade)),
+    )
     lbl = beat.get("label", "").upper()
-    if lbl and 0.16 < u < 0.88:
-        la = min(1.0, (u - 0.16) / 0.16, (0.88 - u) / 0.16)
-        lf = _fit_font("display", lbl, 820, 88, 800)
+    if lbl and 0.14 < u < 0.88:
+        la = min(1.0, (u - 0.14) / 0.16, (0.88 - u) / 0.16)
+        lf = _fit_font("display", lbl, 800, 86, 800)
         tw = lf.getlength(lbl)
-        _print_text(layer, ((W - tw) / 2, 1020), lbl, lf, IVORY, edge_col=rgb, radius=8, alpha=la)
-        _double_rule(d, W * 0.5, 1020 + int(lf.size * 1.16), tw * la, rgb, la, thick=5, ratio=0.36, align="center")
+        lx, ly = (W - tw) / 2, 1004
+        _wobble_swipe(layer, lx - 22, ly + 4, lx + tw + 24, ly + lf.size + 12, rgb, la, progress=min(1.0, (u - 0.14) / 0.22), seed=seed, angle=-1.6)
+        _print_text(layer, (lx, ly), lbl, lf, _ink_on(rgb), radius=-1, alpha=la)
 
 
 def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0, zoom_pulse=0.0):
