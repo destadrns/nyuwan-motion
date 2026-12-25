@@ -932,6 +932,24 @@ def _world_glow():
     return glow * np.float32([10, 22, 40])
 
 
+def lead_room_offset(matte, frame_w=W):
+    """Return horizontal negative-space bias (px) opposite a leaning speaker centroid."""
+    if matte is None:
+        return 0
+    m = matte if matte.ndim == 2 else matte[:, :, 0]
+    fg = m > (100 if m.max() > 1.5 else 0.4)
+    band = fg[: max(120, int(m.shape[0] * 0.55))]
+    cols = np.flatnonzero(band.sum(axis=0) >= 8)
+    if len(cols) < 40:
+        return 0
+    cx = float(cols.mean())
+    if cx < frame_w * 0.43:
+        return 140
+    if cx > frame_w * 0.57:
+        return -140
+    return 0
+
+
 def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None, subs=None):
     """Render any Nyuwanlex kinetic rig style live onto a 1080x1920 BGR frame."""
     t0, t1 = float(beat["start"]), float(beat["end"])
@@ -959,6 +977,7 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None, subs=N
         canvas = canvas * (1.0 - mix) + bg * mix
 
     dim_mask = None
+    m_full = None
     if behind and matte is not None:
         m = matte.astype(np.float32)
         if m.ndim == 2:
@@ -969,16 +988,18 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None, subs=N
             pad = np.zeros((H, W, 1), dtype=np.float32)
             pad[:m.shape[0]] = m
             m = pad
+        m_full = m
         dim_mask = 1.0 - m
 
     cam_keys, hits, specs, decor = build_choreography(style, wlist, t0, t1, accent=accent, y_center=y_center, word_times=wt)
+    lead_x = 0 if "x" in beat else (lead_room_offset(matte) if stage != "world" else 0)
     if stage != "world":
         # Lock overlay lockups strictly inside visible speaker headroom above the crown at ANY zoom.
         # Formula: screen_y = H/2 + (word_y - cam_y) * cz  =>  cam_y = (H/2 - target_y) / cz
         target_y = int(beat["y"]) if "y" in beat else int(np.clip((clearance * 0.56) if clearance >= 180 else 250, 175, 315))
         scale_fit = 0.72
         for sp in specs:
-            sp["x"] = float(sp["x"]) * scale_fit
+            sp["x"] = float(sp["x"]) * scale_fit + lead_x
             sp["y"] = float(sp["y"]) * scale_fit
             sp["size"] = max(28, int(round(int(sp["size"]) * scale_fit)))
             if "dx" in sp:
@@ -992,6 +1013,33 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None, subs=N
     cx, cy, cz, crot, vx, vy = camera_at(t, cam_keys)
     sx, sy, sr = shake_offset(t, hits)
     cam = (cx + sx, cy + sy, cz, crot + sr)
+    if behind and m_full is not None:
+        # Render text separately inside tight ROI for ambient light wrap + DOF softness + occlusion shadow.
+        base_copy = canvas.copy()
+        for sp in specs:
+            render_word(canvas, sp, t, cam, (vx, vy), dim_mask=None)
+        if decor is not None:
+            decor(canvas, t, cam)
+        y_top = 0
+        y_bot = min(H, int(max(360, (clearance + 140) if clearance >= 150 else 560)))
+        diff = canvas[y_top:y_bot] - base_copy[y_top:y_bot]
+        # Ambient color from actual unmasked upper studio wall pixels (zero neon paste look).
+        wall_mask = (dim_mask[y_top:y_bot, :, 0] > 0.5)
+        ambient = base_copy[y_top:y_bot][wall_mask].mean(axis=0) if np.any(wall_mask) else np.array([32.0, 26.0, 24.0], dtype=np.float32)
+        blended = base_copy[y_top:y_bot] + diff
+        soft = cv.GaussianBlur(blended, (3, 3), 0.65)
+        changed = (np.abs(diff).sum(axis=2, keepdims=True) > 1.5).astype(np.float32)
+        # Subtle 14% room ambient light wrap + soft head occlusion halo directly behind silhouette edge.
+        lit = soft * 0.86 + ambient.reshape(1, 1, 3) * 0.14
+        dil = cv.dilate(m_full[y_top:y_bot, :, 0], np.ones((15, 15), np.uint8))
+        shadow = (1.0 - 0.18 * cv.GaussianBlur(dil, (17, 17), 5.0))[:, :, None]
+        lit = lit * shadow
+        dm = dim_mask[y_top:y_bot]
+        frame[y_top:y_bot] = np.clip(
+            base_copy[y_top:y_bot] * (1.0 - dm * changed) + lit * (dm * changed),
+            0, 255,
+        ).astype(np.uint8)
+        return True
     for sp in specs:
         render_word(canvas, sp, t, cam, (vx, vy), dim_mask=dim_mask)
     if decor is not None:

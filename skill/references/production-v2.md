@@ -97,6 +97,8 @@ Tambahkan `"rigStyle"` pada beat `kind: "onfootage"` untuk menjalankan panggung 
 - **`lintas-sorot`**: kalimat 2–3 baris naik pelan, kata aktif menyala bar aksen (kutipan panjang penting).
 - **`kolase-tangan`**: otomatis dialihkan ke `on_footage.py` `paper`/`stickers` (arsip/bukti, maks `1×/klip`).
 
+*Aturan sutradara:* mesin otomatis mengunci timestamp kata ke `captions.json`, membunyikan SFX tepat pada *impact hit*, menyembunyikan subtitle duplikat, memberi *ambient light wrap* + *DOF softness* + bayangan tepi kepala pada `behind: true`, serta menggeser overlay ke *lead room* (sisi ruang kosong lawan posisi pembicara). `motion_review.py` memberi peringatan bila 1 klip mencampur `> 2` keluarga `rigStyle` agar identitas visual tetap kohesif.
+
 **Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, shadow cetak halus, garis ganda, node berlian, dan mask kedalaman agar footage tetap bersih.
 
 ### Profil gaya channel (`styleProfile`)

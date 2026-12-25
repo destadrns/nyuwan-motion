@@ -104,6 +104,30 @@ class KineticRigTests(unittest.TestCase):
         self.assertEqual(hero.get("weightFrom"), 500)
         self.assertEqual(hero.get("weight"), 800)
 
+    def test_lead_room_offset_and_cohesion_advisory(self):
+        left_m = np.zeros((1920, 1080), dtype=np.uint8)
+        left_m[300:900, 120:360] = 255
+        right_m = np.zeros((1920, 1080), dtype=np.uint8)
+        right_m[300:900, 720:960] = 255
+        center_m = np.zeros((1920, 1080), dtype=np.uint8)
+        center_m[300:900, 420:660] = 255
+        self.assertEqual(kr.lead_room_offset(left_m), 140)
+        self.assertEqual(kr.lead_room_offset(right_m), -140)
+        self.assertEqual(kr.lead_room_offset(center_m), 0)
+
+        import motion_review
+        batch = [{
+            "name": "c1",
+            "direction": {"beats": [
+                {"kind": "onfootage", "mode": "lapis-judul", "rigStyle": "hentak-panggung", "start": 0, "end": 2},
+                {"kind": "onfootage", "mode": "lapis-judul", "rigStyle": "belah-bidang", "start": 4, "end": 6},
+                {"kind": "onfootage", "mode": "lapis-judul", "rigStyle": "susun-arsip", "start": 8, "end": 10},
+            ], "story": []},
+            "composition": [], "candidates": [], "advisories": [],
+        }]
+        motion_review._batch_craft_advisories(batch)
+        self.assertTrue(any("Rig style cohesion" in a for a in batch[0]["advisories"]))
+
 
 if __name__ == "__main__":
     unittest.main()

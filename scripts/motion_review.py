@@ -71,6 +71,20 @@ def _batch_craft_advisories(batch):
             )
             if msg not in row.setdefault("advisories", []):
                 row["advisories"].append(msg)
+        rig_families = sorted({
+            str(b.get("rigStyle")).strip().lower()
+            for b in beats
+            if b.get("kind") == "onfootage"
+            and b.get("rigStyle")
+            and str(b.get("rigStyle")).strip().lower() not in ("auto", "kolase-tangan")
+        })
+        if len(rig_families) > 2:
+            msg = (
+                f"Rig style cohesion: {len(rig_families)} distinct rigStyle families in one clip ({', '.join(rig_families)}). "
+                "Keep 1-2 dominant styles per clip so it feels art-directed, not like a template showcase."
+            )
+            if msg not in row.setdefault("advisories", []):
+                row["advisories"].append(msg)
         for b in beats:
             if b.get("kind") == "onfootage" and canonical_mode(b.get("mode")) == "lapis-judul":
                 title_variants.append((row, resolve_variant(b)))
