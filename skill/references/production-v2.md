@@ -75,14 +75,14 @@ Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug
 
 Untuk animasi hidup **di atas footage tanpa ganti scene** (`scripts/on_footage.py`), pilih `"mode"` sesuai dialog dan mood (`"noir"`, `"glass"`, `"bounce"`, `"hud"`, `"acid"`):
 
-- **`behind-stack`** (`behind: true`): judul display dua baris (`top` + `bottom`) + opsional `pill` dan panel/pita kaca bercahaya (`panel: true`) di belakang mask pembicara.
-- **`halo-arc`**: busur melengkung putus-putus di atas kepala berisi 2–3 node ikon bercahaya (`nodes: [{"icon","label"}]`). Opsional `behind: true`.
-- **`callout-leader`**: tag melayang ringkas (`title`, opsional `sub`) dengan garis penunjuk L menuju kepala/target (`target: [nx, ny]`) dan opsional 4 sudut viewfinder (`viewfinder: true`).
-- **`hud-pill`**: micro-pill status (`label`) dengan **waveform audio hidup** dari RMS asli klip (`waveform: true`), atau tumpukan chip ikon yang mengembang jadi pill (`items: [{"icon","label"}]`).
-- **`type-cluster`**: cluster tipografi campuran (`tag` `[MONO]`, `lead` serif italic, `punch` display bold bergaris bawah aksen) tanpa kotak kartu besar.
+- **`behind-stack`** (`behind: true`): judul display dua baris (`top` + `bottom`) + opsional label eyebrow `pill` diapit garis tipis di belakang mask pembicara (`panel: true` menambah pendar cahaya lembut tanpa kotak/border).
+- **`halo-arc`**: busur melengkung putus-putus di atas kepala berisi 2–3 node ikon bercahaya dan teks telanjang (`nodes: [{"icon","label"}]`, tanpa kotak label). Opsional `behind: true`.
+- **`callout-leader`**: teks telanjang (`title`, opsional `sub`) di atas garis bawah tipis yang tersambung langsung ke garis penunjuk L menuju kepala/target (`target: [nx, ny]`) dan opsional 4 sudut viewfinder (`viewfinder: true`).
+- **`hud-pill`**: teks status telanjang (`label`) + **waveform audio hidup** dari RMS asli klip (`waveform: true`), atau daftar node ikon + teks bergaris bawah tipis (`items: [{"icon","label"}]`) tanpa kapsul/card.
+- **`type-cluster`**: cluster tipografi campuran (`tag` `[MONO]`, `lead` serif italic, `punch` display bold bergaris bawah aksen) dengan pendar bayangan lembut tanpa kotak.
 - **`wipe-bar`**: sapuan pita cahaya diagonal + micro zoom-pulse halus di atas pembicara tanpa memutus shot (opsional `label`).
 
-Aturan "anti-card" berlaku untuk kotak presentasi besar yang menutupi frame, bukan micro-pill, status chip, glass tag, atau leader-line callout.
+**Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, bayangan lembut, garis tipis, node ikon, dan mask kedalaman agar footage tetap bersih.
 
 ### Kombinasi dan revisi
 

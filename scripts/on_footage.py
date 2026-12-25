@@ -3,11 +3,11 @@
 Zero cutaway scene change — every mode renders over, around, or behind (with matte)
 the live 1080x1920 portrait frame, adapting to any accent color and mood preset:
 
-  behind-stack    Multi-line display title + optional pill/glowing panel behind speaker matte
-  halo-arc        Overhead curved dashed arc with 2-3 glowing circular icon nodes
-  callout-leader  Minimal floating tooltip linked to head/hand via animated leader line (+ optional viewfinder)
-  hud-pill        Voice-reactive waveform micro-pill or expanding icon-to-pill stack
-  type-cluster    Mixed typography ([MONO TAG] + italic serif lead + bold accent punch, no card box)
+  behind-stack    Multi-line depth-masked display title + optional top eyebrow behind speaker matte (zero card/panel)
+  halo-arc        Overhead curved dashed arc with 2-3 glowing circular icon nodes + bare labels (zero box)
+  callout-leader  Bare floating title + hairline underline linked via animated leader line (+ optional viewfinder)
+  hud-pill        Bare live voice-reactive RMS waveform readout or sliding icon-dot hairline list (zero capsule/card)
+  type-cluster    Mixed typography ([MONO TAG] + italic serif lead + bold accent punch, zero box)
   wipe-bar        Sweeping glowing accent bar wipe + micro zoom pulse over live footage
 """
 
@@ -273,28 +273,26 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
     # Nudge softly toward speaker X while staying inside frame margins
     cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
 
-    # Optional translucent glowing glass panel/ribbon behind head
+    # Optional soft radial ambient glow directly behind text (zero card/box/border!)
     if beat.get("panel", False):
-        pw = int(min(920, max(620, head_w * 3.1)) * (0.86 + 0.14 * p_in))
-        ph = total_h + int(34 * scale)
-        x0 = int(np.clip(cx - pw // 2, 56, W - 56 - pw))
-        y0 = max(84, y_base - int(16 * scale) + dy)
         gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(gl).rounded_rectangle((x0 - 8, y0 - 8, x0 + pw + 8, y0 + ph + 8), 34, fill=(*rgb, int(55 * a)))
-        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(24)))
-        d.rounded_rectangle((x0, y0, x0 + pw, y0 + ph), 28,
-                            fill=(rgb[0] // 5, rgb[1] // 5, rgb[2] // 5, int(125 * a)),
-                            outline=(*rgb, int(185 * a)), width=3)
+        gw = int(min(820, max(520, head_w * 2.5)))
+        gh = max(80, int(total_h * 0.85))
+        gx0 = int(np.clip(cx - gw // 2, 20, W - 20 - gw))
+        gy0 = max(24, y_base - int(28 * scale) + dy)
+        ImageDraw.Draw(gl).ellipse((gx0, gy0, gx0 + gw, gy0 + gh), fill=(*rgb, int(52 * a)))
+        layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(52)))
 
     cur_y = y_base + dy
     if pill:
-        pf = _font("sans", max(18, int(24 * scale)), 700)
+        # Bare eyebrow label with tiny accent flanks (no pill capsule/box)
+        pf = _font("sans", max(18, int(24 * scale)), 750)
         tw = pf.getlength(pill)
-        px0 = np.clip(cx - tw / 2 - 22, 68, W - 68 - tw - 44)
-        d.rounded_rectangle((px0, cur_y, px0 + tw + 44, cur_y + pill_h), pill_h // 2,
-                            fill=(252, 250, 245, int(235 * a)) if mood == "bounce" else (*rgb, int(225 * a)))
-        ink = (18, 22, 20) if mood in ("bounce", "acid") else (255, 255, 255)
-        d.text((px0 + 22, cur_y + max(1, (pill_h - pf.size) // 2 - 2)), pill, font=pf, fill=(*ink, int(255 * a)))
+        tx = np.clip(cx - tw / 2, 68, W - 68 - tw)
+        ty = cur_y + max(0, (pill_h - pf.size) // 2)
+        d.line([(tx - 34, ty + pf.size * 0.52), (tx - 12, ty + pf.size * 0.52)], fill=(*rgb, int(235 * a)), width=3)
+        d.line([(tx + tw + 12, ty + pf.size * 0.52), (tx + tw + 34, ty + pf.size * 0.52)], fill=(*rgb, int(235 * a)), width=3)
+        _glow_text(layer, (tx, ty), pill, pf, rgb, glow_col=rgb, radius=8, alpha=a)
         cur_y += pill_h + gap
 
     if tf:
@@ -352,8 +350,7 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
         tw = lf.getlength(lbl)
         lx = np.clip(nx - tw / 2, 48, W - 48 - tw)
         ly = ny - r - 38
-        d.rounded_rectangle((lx - 12, ly - 5, lx + tw + 12, ly + 31), 12, fill=(10, 12, 16, int(195 * np_in)))
-        d.text((lx, ly), lbl, font=lf, fill=(252, 250, 245, int(250 * np_in)))
+        _glow_text(layer, (lx, ly), lbl, lf, (252, 250, 245), glow_col=(0, 0, 0), radius=8, alpha=np_in)
 
 
 def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
@@ -376,23 +373,21 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
     title = beat["title"].upper()
     sub = beat.get("sub", "")
-    tf = _fit_font("sans", title, 340, 30, 750)
-    sf = _font("sans", 24, 500)
-    bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 46)
-    bh = 94 if sub else 60
+    tf = _fit_font("sans", title, 340, 32, 800)
+    sf = _font("sans", 24, 550)
+    bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 12)
     bx = 78 if side == "left" else W - 78 - bw
-    by = int(np.clip(ty - 210, 220, 860))
-    # Leader-line anchor from box edge -> elbow -> target dot
+    by = int(np.clip(ty - 190, 220, 860))
+    # Pure hairline underline extending seamlessly into leader line (zero box/card!)
+    line_y = by + 46
     ax = bx + bw if side == "left" else bx
-    ay = by + bh // 2
-    elbow_x = int(ax + (tx - ax) * 0.48)
-    pts = [(ax, ay), (elbow_x, ay), (tx, ty)]
+    far_x = bx if side == "left" else bx + bw
+    elbow_x = int(ax + (tx - ax) * 0.45)
+    pts = [(far_x, line_y), (ax, line_y), (elbow_x, line_y), (tx, ty)]
     lp = min(1.0, p_in * 1.25)
     if lp > 0.02:
-        # Interpolate polyline by lp
-        segs = [np.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) for k in range(2)]
-        total = sum(segs)
-        rem = total * lp
+        segs = [np.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) for k in range(3)]
+        rem = sum(segs) * lp
         drawn = [pts[0]]
         for k, seg in enumerate(segs):
             if rem >= seg:
@@ -404,23 +399,20 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
                               pts[k][1] + (pts[k + 1][1] - pts[k][1]) * frac))
                 break
         if len(drawn) >= 2:
-            d.line(drawn, fill=(*rgb, int(235 * a)), width=4, joint="curve")
+            d.line(drawn, fill=(*rgb, int(245 * a)), width=4, joint="curve")
         if lp > 0.85:
             pulse = 10 + 4 * sin(u * 12)
-            d.ellipse((tx - pulse, ty - pulse, tx + pulse, ty + pulse), outline=(*rgb, int(200 * a)), width=3)
+            d.ellipse((tx - pulse, ty - pulse, tx + pulse, ty + pulse), outline=(*rgb, int(215 * a)), width=3)
             d.ellipse((tx - 6, ty - 6, tx + 6, ty + 6), fill=(255, 255, 255, int(255 * a)))
 
-    # Crisp glass tag box (minimal footprint, never full-width card!)
-    ba = _motion(max(0.0, (p_in - 0.15) / 0.85), mood) * p_out
+    # Bare typography floating cleanly above/below the hairline (zero card box)
+    ba = _motion(max(0.0, (p_in - 0.12) / 0.88), mood) * p_out
     if ba > 0.02:
-        bg = (248, 250, 252, int(235 * ba)) if mood == "glass" else (12, 16, 22, int(218 * ba))
-        ink_main = (18, 22, 26) if mood == "glass" else (252, 250, 245)
-        ink_sub = (70, 78, 86) if mood == "glass" else (*rgb,)
-        d.rounded_rectangle((bx, by, bx + bw, by + bh), 16, fill=bg, outline=(*rgb, int(225 * ba)), width=3)
-        d.rounded_rectangle((bx, by + 12, bx + 6, by + bh - 12), 3, fill=(*rgb, int(255 * ba)))
-        d.text((bx + 24, by + 14), title, font=tf, fill=(*ink_main, int(255 * ba)))
+        tx0 = bx if side == "left" else bx + bw - tf.getlength(title)
+        _glow_text(layer, (tx0, by + 4), title, tf, (252, 250, 245), glow_col=(0, 0, 0), radius=10, alpha=ba)
         if sub:
-            d.text((bx + 24, by + 54), sub, font=sf, fill=(*ink_sub, int(245 * ba)))
+            sx0 = bx if side == "left" else bx + bw - sf.getlength(sub)
+            _glow_text(layer, (sx0, line_y + 10), sub, sf, rgb, glow_col=(0, 0, 0), radius=8, alpha=ba)
 
 
 def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
@@ -429,53 +421,50 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
         return
     d = ImageDraw.Draw(layer)
     if "items" in beat:
-        # Expanding icon-to-pill stack (chip -> horizontal pill!)
-        base_y = int(beat.get("y", 945))
-        align_x = int(beat.get("x", 92))
-        f = _font("sans", 28, 700)
+        # Bare icon-node + animated hairline rule + floating text (zero pill/capsule/card!)
+        base_y = int(beat.get("y", 930))
+        align_x = int(beat.get("x", 84))
+        f = _font("sans", 30, 800)
         for j, item in enumerate(beat["items"]):
             ip = _motion((u * 3.8) - j * 0.25, mood) * p_out
             if ip <= 0.02:
                 continue
             lbl = item["label"].upper()
-            full_w = int(f.getlength(lbl) + 98)
-            w = int(64 + (full_w - 64) * max(0.0, (ip - 0.18) / 0.82))
-            y0 = base_y + j * 78
-            fill = (250, 250, 252, int(232 * ip)) if mood == "glass" else (12, 16, 20, int(222 * ip))
-            ink = (18, 22, 26) if mood == "glass" else (252, 250, 245)
-            d.rounded_rectangle((align_x, y0, align_x + w, y0 + 62), 31, fill=fill, outline=(*rgb, int(210 * ip)), width=2)
-            d.ellipse((align_x + 8, y0 + 8, align_x + 54, y0 + 54), fill=(*rgb, int(245 * ip)))
+            tw = f.getlength(lbl)
+            y0 = base_y + j * 74
+            r = int(23 * min(1.0, ip * 1.15))
+            d.ellipse((align_x + 24 - r, y0 + 24 - r, align_x + 24 + r, y0 + 24 + r),
+                      fill=(*rgb, int(240 * ip)))
             ic_col = (14, 18, 20) if mood in ("acid", "bounce") else (255, 255, 255)
-            _draw_icon(d, item.get("icon", "spark"), align_x + 31, y0 + 31, 15, ic_col, width=3)
-            if w > 120:
-                ta = min(1.0, (w - 110) / max(40, full_w - 110)) * ip
-                d.text((align_x + 70, y0 + 15), lbl, font=f, fill=(*ink, int(255 * ta)))
+            _draw_icon(d, item.get("icon", "spark"), align_x + 24, y0 + 24, 14, ic_col, width=3)
+            rule_p = max(0.0, (ip - 0.14) / 0.86)
+            if rule_p > 0.02:
+                _glow_text(layer, (align_x + 62, y0 + 4), lbl, f, (252, 250, 245), glow_col=(0, 0, 0), radius=10, alpha=rule_p)
+                d.line([(align_x + 62, y0 + 46), (align_x + 62 + tw * rule_p, y0 + 46)],
+                       fill=(*rgb, int(220 * rule_p)), width=3)
         return
 
-    # Single status micro-pill + real voice-reactive audio waveform
+    # Bare floating status readout + real voice-reactive audio waveform (zero capsule/card!)
     lbl = beat["label"].upper()
-    f = _font("sans", 26, 750)
+    f = _font("sans", 26, 800)
     has_wave = bool(beat.get("waveform", True))
+    tw = f.getlength(lbl)
     wave_w = 104 if has_wave else 0
-    pw = int(f.getlength(lbl) + 64 + wave_w)
+    pw = int(tw + 38 + wave_w)
     px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 64))
     # Default y=214 clears top-left watermarks across platforms (typical y=92..190)
     py = int(beat.get("y", 214)) - int(18 * (1.0 - p_in))
-    bg = (250, 250, 252, int(230 * a)) if mood == "glass" else (12, 16, 20, int(218 * a))
-    ink = (18, 22, 26) if mood == "glass" else (252, 250, 245)
-    d.rounded_rectangle((px, py, px + pw, py + 54), 27, fill=bg, outline=(*rgb, int(220 * a)), width=2)
-    # Live pulsing dot
     dr = 7 + 2 * rms_val
-    d.ellipse((px + 22 - dr, py + 27 - dr, px + 22 + dr, py + 27 + dr), fill=(*rgb, int(255 * a)))
-    d.text((px + 42, py + 12), lbl, font=f, fill=(*ink, int(255 * a)))
+    d.ellipse((px + 12 - dr, py + 24 - dr, px + 12 + dr, py + 24 + dr), fill=(*rgb, int(255 * a)))
+    _glow_text(layer, (px + 30, py + 8), lbl, f, (252, 250, 245), glow_col=(0, 0, 0), radius=9, alpha=a)
     if has_wave:
-        wx0 = px + pw - wave_w + 8
+        wx0 = int(px + 44 + tw)
         for k in range(10):
             phase = 0.55 + 0.45 * abs(sin(u * 26.0 + k * 0.9))
             amp = max(0.14, min(1.0, rms_val * phase * (0.7 + 0.35 * sin(k * 0.7))))
-            bh = int(6 + 26 * amp)
+            bh = int(6 + 28 * amp)
             x = wx0 + k * 9
-            d.rounded_rectangle((x, py + 27 - bh // 2, x + 5, py + 27 + bh // 2), 2, fill=(*rgb, int(240 * a)))
+            d.line([(x, py + 24 - bh // 2), (x, py + 24 + bh // 2)], fill=(*rgb, int(245 * a)), width=4)
 
 
 def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
@@ -488,11 +477,11 @@ def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
     punch = beat["punch"].upper()
     x0 = int(beat.get("x", 92))
     y0 = int(np.clip(beat.get("y", 910), 160, 1020)) + int(22 * (1.0 - p_in))
-    # Subtle soft radial scrim behind mixed type so white/bright shirts stay crisp
+    # Soft diffused ellipse shadow behind mixed type (zero visible card edge!)
     sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sc).rounded_rectangle((max(0, x0 - 36), max(0, y0 - 24), min(W, x0 + 680), min(H, y0 + 235)),
-                                         48, fill=(8, 10, 14, int(92 * a)))
-    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(34)))
+    ImageDraw.Draw(sc).ellipse((max(0, x0 - 70), max(0, y0 - 50), min(W, x0 + 690), min(H, y0 + 250)),
+                               fill=(6, 8, 12, int(90 * a)))
+    layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(58)))
     if tag:
         tf = _font("sans", 24, 700)
         bt = f"[ {tag} ]"
@@ -509,7 +498,7 @@ def _paint_type_cluster(layer, beat, p_in, p_out, rgb):
     # Drawn glowing accent underline
     uw = int(pf.getlength(punch) * min(1.0, p_in * 1.15))
     uy = y0 + int(pf.size * 0.94)
-    d.rounded_rectangle((x0, uy, x0 + max(8, uw), uy + 8), 4, fill=(*rgb, int(240 * a)))
+    d.line([(x0, uy + 4), (x0 + max(8, uw), uy + 4)], fill=(*rgb, int(240 * a)), width=7)
 
 
 def _paint_wipe_bar(frame, layer, beat, u, rgb):

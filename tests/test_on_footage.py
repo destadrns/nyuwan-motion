@@ -65,6 +65,11 @@ class OnFootageTests(unittest.TestCase):
             on_footage.paint(f2, dict(mode="halo-arc", start=0, end=2, nodes=[{"icon": "bolt", "label": "A"}, {"icon": "eye", "label": "B"}], mood="noir"), 0.9, "#FACC15", matte, 0.5, top_y)
             self.assertGreater(int((f2 != base).sum()), 1000)
 
+    def test_zero_card_containers_in_source(self):
+        src = Path(on_footage.__file__).read_text(encoding="utf-8")
+        # Only tiny waveform/underline strokes allowed; zero card/panel/pill rounded_rectangle calls
+        self.assertNotIn("rounded_rectangle", src)
+
     def test_recenter_crop_always_full_bleed(self):
         src = np.full((1080, 1920, 3), 140, dtype=np.uint8)
         out = recenter_crop(src, 0.5, 0.5, 1.0)
