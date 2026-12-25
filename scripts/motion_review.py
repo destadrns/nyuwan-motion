@@ -10,6 +10,52 @@ from story_coverage import coverage
 from podcast_direction import apply_art, propose, composition, design, repetition
 from slop_gate import slop_flags
 import visual_audit
+from on_footage import canonical_mode
+
+_CUTAWAY_CUE = re.compile(
+    r"\b(juta|miliar|ribu|persen|tahun|bulan|modal|sewa|harga|turun|naik|bep|siklus|dampak|proses|awal|akhir)\b",
+    re.I,
+)
+
+
+def _batch_craft_advisories(batch):
+    """Warn agents against autopilot 'lapis-judul' openers and missed contextual cutaways."""
+    openers = []
+    for row in batch:
+        beats = (row.get("direction") or {}).get("beats", [])
+        if any(
+            b.get("kind") == "onfootage"
+            and canonical_mode(b.get("mode")) == "lapis-judul"
+            and float(b.get("start", 99)) <= 5.0
+            for b in beats
+        ):
+            openers.append(row)
+    limit = max(1, int(len(batch) * 0.4))
+    if len(batch) >= 3 and len(openers) > limit:
+        for row in openers:
+            msg = (
+                f"Opening variety: {len(openers)}/{len(batch)} clips open with lapis-judul (<= 5s). "
+                "Rotate openers with cold-open face, 2.5D cutaway, side typography, or data hook."
+            )
+            if msg not in row.setdefault("advisories", []):
+                row["advisories"].append(msg)
+    for row in batch:
+        comp = row.get("composition") or []
+        has_cutaway = any(c.get("kind") == "cutaway" for c in comp)
+        if has_cutaway:
+            continue
+        quotes = " ".join(
+            [str(s.get("quote", "")) for s in (row.get("direction") or {}).get("story", [])]
+            + [str(c.get("context", "")) for c in row.get("candidates", [])]
+        )
+        hits = len(set(m.group(0).casefold() for m in _CUTAWAY_CUE.finditer(quotes)))
+        if hits >= 2:
+            msg = (
+                f"Contextual cutaway cue: {hits} numeric/process terms with 0 cutaway scenes. "
+                "Consider plate_motion.py or Remotion visual where helpful (keep face if emotion-led)."
+            )
+            if msg not in row.setdefault("advisories", []):
+                row["advisories"].append(msg)
 
 
 def blockers(brief, structure, comparisons):
@@ -59,6 +105,7 @@ def review_batch(plans):
                     message = f"Shared {label} with {other['name']}. Confirm dialogue context warrants reuse."
                     if message not in one.setdefault("advisories", []):
                         one["advisories"].append(message)
+    _batch_craft_advisories(batch)
     visual_audit.enforce(batch)
     return batch
 

@@ -418,56 +418,137 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor):
         _print_text(layer, (bx, cur_y), bot, bf, rgb, edge_col=rgb, radius=halo, alpha=a)
 
 
+_ANCHOR_STATE = {}
+
+
+def _reset_anchor_cache():
+    _ANCHOR_STATE.clear()
+
+
+def _lock_anchor(frame, beat, matte, clearance):
+    """Hold a calm per-beat anchor with deadzone so micro head nods never jitter graphics."""
+    raw = _speaker_anchor(frame, matte, clearance)
+    key = (canonical_mode(beat.get("mode")), float(beat["start"]), float(beat["end"]), int(clearance))
+    prev = _ANCHOR_STATE.get(key)
+    if prev is not None:
+        # Snap only on real shot/subject jumps (>60px); ignore small nods/sways.
+        if abs(raw[0] - prev[0]) < 60 and abs(raw[1] - prev[1]) < 60 and abs(raw[2] - prev[2]) < 50:
+            return prev
+    if len(_ANCHOR_STATE) > 64:
+        _ANCHOR_STATE.clear()
+    _ANCHOR_STATE[key] = raw
+    return raw
+
+
+def _aa_node_sprite(r, rgb, icon_name, ring_diamond=True, circle_fill=True, icon_col=None, scale_aa=2):
+    """Render one crisp 2x-supersampled diamond/circle icon badge (zero jagged edges)."""
+    pad = 14
+    size = int((r + pad) * 2)
+    hi = Image.new("RGBA", (size * scale_aa, size * scale_aa), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hi)
+    c = (size * scale_aa) * 0.5
+    rr = r * scale_aa
+    if ring_diamond:
+        _diamond(hd, c, c, rr + 10 * scale_aa, outline=(*rgb, 185), width=max(2, 3 * scale_aa))
+    if circle_fill:
+        hd.ellipse((c - rr, c - rr, c + rr, c + rr),
+                   fill=(16, 13, 12, 238), outline=(*IVORY, 232), width=max(2, 3 * scale_aa))
+    else:
+        _diamond(hd, c, c, rr + 2 * scale_aa, fill=(*rgb, 244))
+    _draw_icon(hd, icon_name, c, c, rr * 0.54, icon_col or rgb, width=max(2, 3 * scale_aa))
+    return hi.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def _format_count_label(label, progress):
+    """Optional smooth rolling count-up for leading integer values (e.g. '100 BULAN')."""
+    if progress >= 0.99 or not label:
+        return label
+    import re
+    m = re.search(r"(\d+(?:[.,]\d+)?)", label)
+    if not m:
+        return label
+    raw = m.group(1)
+    norm = raw.replace(",", ".")
+    try:
+        target = float(norm)
+    except ValueError:
+        return label
+    if target <= 1 or len(raw.replace(",", "").replace(".", "")) > 6:
+        return label
+    val = target * _ease_out(progress)
+    if "." in norm:
+        dec = len(norm.split(".")[1])
+        shown = f"{val:.{dec}f}"
+        if "," in raw:
+            shown = shown.replace(".", ",")
+    else:
+        shown = str(max(1, round(val)))
+    return label[: m.start()] + shown + label[m.end() :]
+
+
 def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor):
     a = p_in * p_out
     if a <= 0.01:
         return
     nodes = beat["nodes"]
+    count = len(nodes)
     hx, hy, hw = anchor
     cx = int(np.clip(hx, 340, 740))
-    rx = int(np.clip(hw * 1.38, 270, 390))
-    ry = int(np.clip(hw * 0.96, 185, 265))
-    cy = int(np.clip(hy + int(ry * 0.52), 290 + ry // 2, 860))
+    rx = int(np.clip(hw * 1.40, 275, 395))
+    ry = int(np.clip(hw * 0.94, 180, 255))
+    cy = int(np.clip(hy + int(ry * 0.52), 290 + ry // 2, 850))
     d = ImageDraw.Draw(layer)
-    # Signature Nyuwanlex graduated compass dial arc (solid hairline + tick marks).
-    n_seg = 48
-    drawn = int(n_seg * min(1.0, p_in * 1.15))
-    pts = [
+    # Determine active node index smoothly along clip progress
+    active_f = min(count - 1e-4, max(0.0, u * count * 1.12))
+    active_idx = int(active_f)
+    # Graduated compass base arc (dim ivory) + illuminated progress sweep arc (accent)
+    n_seg = 56
+    base_pts = [
         (cx + rx * cos(pi * (1.12 + 0.76 * (k / n_seg))), cy + ry * sin(pi * (1.12 + 0.76 * (k / n_seg))))
-        for k in range(max(2, drawn + 1))
+        for k in range(n_seg + 1)
     ]
-    d.line(pts, fill=(*IVORY, int(130 * a)), width=2, joint="curve")
-    for k in range(0, drawn + 1, 2):
+    d.line(base_pts, fill=(*IVORY, int(72 * a)), width=2, joint="curve")
+    sweep_n = max(2, int(n_seg * min(1.0, active_f / max(1, count - 1) * 0.85 + 0.15 * p_in)))
+    d.line(base_pts[: sweep_n + 1], fill=(*rgb, int(218 * a)), width=4, joint="curve")
+    for k in range(0, n_seg + 1, 2):
         ang = pi * (1.12 + 0.76 * (k / n_seg))
-        tlen = 14 if k % 6 == 0 else 7
+        tlen = 13 if k % 6 == 0 else 6
+        lit = k <= sweep_n
         d.line(
             [
-                (cx + (rx - tlen * 0.5) * cos(ang), cy + (ry - tlen * 0.5) * sin(ang)),
-                (cx + (rx + tlen * 0.8) * cos(ang), cy + (ry + tlen * 0.8) * sin(ang)),
+                (cx + (rx - tlen * 0.45) * cos(ang), cy + (ry - tlen * 0.45) * sin(ang)),
+                (cx + (rx + tlen * 0.80) * cos(ang), cy + (ry + tlen * 0.80) * sin(ang)),
             ],
-            fill=(*rgb, int((225 if k % 6 == 0 else 135) * a)),
+            fill=(*(rgb if lit else IVORY), int((230 if (lit and k % 6 == 0) else 135 if lit else 65) * a)),
             width=3 if k % 6 == 0 else 2,
         )
 
-    count = len(nodes)
     angles = [pi * 1.24, pi * 1.76] if count == 2 else [pi * 1.22, pi * 1.50, pi * 1.78]
-    lf = _font("mono", 20)
+    lf = _font("mono", 21)
     for j, (node, ang) in enumerate(zip(nodes, angles)):
-        np_in = _motion((u * 4.2) - j * 0.28, mood) * p_out
+        enter_t = j * (0.58 / max(1, count))
+        np_in = _motion((u - enter_t) / 0.24, mood) * p_out
         if np_in <= 0.02:
             continue
+        is_active = j == active_idx
+        focus_gain = 1.12 if is_active else (0.92 if j < active_idx else 0.84)
+        node_alpha = np_in * (1.0 if is_active else (0.76 if j < active_idx else 0.58))
         nx = cx + rx * cos(ang)
-        ny = max(142, cy + ry * sin(ang) + 5 * sin(u * 3.8 + j * 1.9))
-        r = int(46 * (0.65 + 0.35 * np_in))
-        _diamond(d, nx, ny, r + 10, outline=(*rgb, int(175 * np_in)), width=3)
-        d.ellipse((nx - r, ny - r, nx + r, ny + r),
-                  fill=(16, 13, 12, int(238 * np_in)), outline=(*IVORY, int(230 * np_in)), width=3)
-        _draw_icon(d, node.get("icon", "spark"), nx, ny, r * 0.52, rgb, width=4)
+        ny = max(142, cy + ry * sin(ang))
+        r = max(24, int(44 * (0.68 + 0.32 * np_in) * focus_gain))
+        # Solid backing disc keeps the compass arc from showing through dimmed inactive nodes.
+        d.ellipse((nx - r, ny - r, nx + r, ny + r), fill=(16, 13, 12, int(238 * np_in)))
+        sprite = _aa_node_sprite(r, rgb, node.get("icon", "spark"), ring_diamond=True, circle_fill=True)
+        if node_alpha < 0.99:
+            sp_arr = np.asarray(sprite, dtype=np.float32).copy()
+            sp_arr[:, :, 3] *= node_alpha
+            sprite = Image.fromarray(sp_arr.astype(np.uint8), "RGBA")
+        layer.alpha_composite(sprite, (int(nx - sprite.width * 0.5), int(ny - sprite.height * 0.5)))
         lbl = node["label"].upper()
         tw = lf.getlength(lbl)
         lx = np.clip(nx - tw / 2, 48, W - 48 - tw)
         ly = ny - r - 48
-        _print_text(layer, (lx, ly), lbl, lf, IVORY, radius=0, alpha=np_in)
+        _print_text(layer, (lx, ly), lbl, lf, IVORY if is_active else (220, 212, 200), radius=6 if is_active else 0, edge_col=rgb if is_active else None, alpha=node_alpha)
 
 
 def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
@@ -483,15 +564,22 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor):
         d.line([(W - m - bl, H - 520), (W - m, H - 520), (W - m, H - 520 - bl)], fill=(*IVORY, int(170 * a)), width=3)
 
     hx, hy, hw = anchor
-    tx = int(beat["target"][0] * W) if "target" in beat else int(hx)
-    ty = int(beat["target"][1] * H) if "target" in beat else int(np.clip(hy + hw * 0.35, 190, 900))
-    side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
+    if "target" in beat:
+        tx = int(beat["target"][0] * W)
+        ty = int(beat["target"][1] * H)
+        side = beat.get("side") or ("left" if tx > W * 0.5 else "right")
+    else:
+        # Place crosshair cleanly outside the face/forehead (outer shoulder/collar zone).
+        side = beat.get("side") or ("left" if hx > W * 0.5 else "right")
+        dir_sign = -1 if side == "left" else 1
+        tx = int(np.clip(hx + dir_sign * max(115, hw * 0.78), 160, W - 160))
+        ty = int(np.clip(hy + hw * 0.92, 320, 960))
     title = beat["title"].upper()
     sub = beat.get("sub", "")
-    tf = _fit_font("mono", title, 360, 26)
-    sf = _font("serif", 36)
+    tf = _fit_font("mono", title, 320, 26)
+    sf = _fit_font("serif", sub, 300, 36) if sub else _font("serif", 36)
     bw = int(max(tf.getlength(title), sf.getlength(sub) if sub else 0) + 12)
-    bx = 78 if side == "left" else W - 78 - bw
+    bx = max(44, min(78, tx - bw - 52)) if side == "left" else min(W - 44 - bw, max(W - 78 - bw, tx + 52))
     by = int(np.clip(ty - 190, 220, 860))
     line_y = by + 40
     ax = bx + bw if side == "left" else bx
@@ -536,24 +624,56 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val):
         return
     d = ImageDraw.Draw(layer)
     if "items" in beat:
-        base_y = int(beat.get("y", 930))
-        align_x = int(beat.get("x", 84))
-        f = _font("mono", 24)
-        for j, item in enumerate(beat["items"]):
-            ip = _motion((u * 3.8) - j * 0.25, mood) * p_out
+        items = beat["items"]
+        count = len(items)
+        base_y = int(beat.get("y", 780))
+        align_x = int(beat.get("x", 78))
+        numbered = bool(beat.get("numbered", True))
+        # Determine per-item reveal fractions [0..1] using optional explicit 'at' or even stagger
+        a_t, b_t = float(beat["start"]), float(beat["end"])
+        span = max(0.01, b_t - a_t)
+        starts = [
+            float(it["at"]) if "at" in it else (a_t + span * 0.62 * (j / max(1, count)))
+            for j, it in enumerate(items)
+        ]
+        now = a_t + u * span
+        active_idx = max((j for j, st in enumerate(starts) if now >= st - 0.04), default=0)
+        nf = _font("mono", 22)
+        for j, item in enumerate(items):
+            local = (now - starts[j]) / 0.36
+            ip = _motion(local, mood) * p_out
             if ip <= 0.02:
                 continue
-            lbl = item["label"].upper()
+            is_active = j == active_idx
+            dim_mult = 1.0 if is_active else 0.58
+            alpha_j = ip * dim_mult
+            slide_x = int((1.0 - min(1.0, ip)) * -26 + (10 if is_active else 0))
+            f = _font("mono", 27 if is_active else 24)
+            num_txt = str(item.get("num") or f"{j + 1:02d}")
+            raw_lbl = item["label"].upper()
+            lbl = _format_count_label(raw_lbl, max(0.0, (now - starts[j]) / 0.52))
             tw = f.getlength(lbl)
-            y0 = base_y + j * 84
-            r = int(23 * min(1.0, ip * 1.15))
-            _diamond(d, align_x + 24, y0 + 25, r + 3, fill=(*rgb, int(242 * ip)))
+            y0 = base_y + j * 92 + int((1.0 - min(1.0, ip)) * 12)
+            x0 = align_x + slide_x
+            r = int((23 if is_active else 19) * min(1.0, ip * 1.15))
             ic_col = (18, 14, 10) if mood in ("kunyit", "pandan", "bahari") else IVORY
-            _draw_icon(d, item.get("icon", "spark"), align_x + 24, y0 + 25, 13, ic_col, width=3)
-            rule_p = max(0.0, (ip - 0.14) / 0.86)
+            badge = _aa_node_sprite(r, rgb, item.get("icon", "spark"), ring_diamond=is_active, circle_fill=False, icon_col=ic_col)
+            if alpha_j < 0.99:
+                arr = np.asarray(badge, dtype=np.float32).copy()
+                arr[:, :, 3] *= alpha_j
+                badge = Image.fromarray(arr.astype(np.uint8), "RGBA")
+            layer.alpha_composite(badge, (int(x0 + 24 - badge.width * 0.5), int(y0 + 26 - badge.height * 0.5)))
+            text_x = x0 + 68
+            if numbered:
+                _print_text(layer, (text_x, y0 + 8), num_txt, nf, rgb if is_active else IVORY, radius=0, alpha=alpha_j)
+                text_x += 44
+            rule_p = max(0.0, (ip - 0.12) / 0.88)
             if rule_p > 0.02:
-                _print_text(layer, (align_x + 64, y0 + 6), lbl, f, IVORY, radius=0, alpha=rule_p)
-                _double_rule(d, align_x + 64, y0 + 50, max(80, tw) * rule_p, rgb, rule_p, thick=3, ratio=0.38)
+                _print_text(
+                    layer, (text_x, y0 + (4 if is_active else 7)), lbl, f,
+                    IVORY, edge_col=rgb if is_active else None, radius=6 if is_active else 0, alpha=alpha_j,
+                )
+                _double_rule(d, x0 + 68, y0 + 50, max(96, tw + (44 if numbered else 0)) * rule_p, rgb, alpha_j, thick=4 if is_active else 2, ratio=0.45 if is_active else 0.25)
         return
 
     lbl = beat["label"].upper()
@@ -678,7 +798,7 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0,
         factor = 1.0 - (1.0 - m) * min(0.45, bg_dim) * env
         frame[:] = np.clip(frame.astype(np.float32) * factor, 0, 255).astype(np.uint8)
 
-    anchor = _speaker_anchor(frame, matte, clearance)
+    anchor = _lock_anchor(frame, beat, matte, clearance)
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if mode == "lapis-judul":

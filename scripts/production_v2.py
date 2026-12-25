@@ -1,11 +1,14 @@
 """Nyuwanlex V4. Render approved edits, preserving the smart-crop timeline."""
 
 import argparse
+from functools import lru_cache
 import hashlib
 import itertools
 import json
 import math
+import os
 import re
+import shutil
 import subprocess as sp
 from pathlib import Path
 
@@ -352,7 +355,39 @@ def events(clip, n, base):
     return table
 
 
+@lru_cache(1)
+def detect_encoder():
+    """Return h264_nvenc when a working NVIDIA encoder is available, else libx264."""
+    probe = [
+        "ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi",
+        "-i", "color=c=black:s=256x256:d=0.1", "-c:v", "h264_nvenc", "-f", "null", "-",
+    ]
+    try:
+        res = sp.run(probe, stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=5)
+        return "h264_nvenc" if res.returncode == 0 else "libx264"
+    except (OSError, sp.SubprocessError):
+        return "libx264"
+
+
+def beat_shot_issues(brief, track, panels, n):
+    """Catch behind-matte beats crossing shot cuts or split-screen panels BEFORE encoding."""
+    issues = []
+    cuts = set(track.get("cuts", [])) | set(track.get("speakerCuts", []))
+    for b in (brief or {}).get("beats", []):
+        if not b.get("behind") or b.get("kind") not in ("onfootage", "kinetic"):
+            continue
+        a, end = max(0, round(b["start"] * FPS)), min(n, round(b["end"] * FPS))
+        if any(j in panels for j in range(a, end)):
+            issues.append(f"{b.get('mode', b['kind'])} [{b['start']:.2f}..{b['end']:.2f}s] hits split-screen panel; move to single shot.")
+        crossed = [c for c in cuts if a < c < end]
+        if crossed:
+            issues.append(f"{b.get('mode', b['kind'])} [{b['start']:.2f}..{b['end']:.2f}s] crosses shot cut at {min(crossed)/FPS:.2f}s; trim before cut.")
+    return issues
+
+
 def encoder(edit, path, clip, base, codec, preview):
+    if codec == "auto":
+        codec = detect_encoder()
     args = [
         "ffmpeg",
         "-y",
@@ -403,9 +438,9 @@ def encoder(edit, path, clip, base, codec, preview):
         codec,
     ]
     args += (
-        ["-preset", "veryfast" if preview else "fast", "-crf", "16" if preview else "13"]
+        ["-preset", "veryfast" if preview else "fast", "-crf", "18" if preview else "16"]
         if codec == "libx264"
-        else ["-preset", "p5", "-cq", "18" if preview else "15", "-b:v", "0"]
+        else ["-preset", "p5", "-cq", "21" if preview else "19", "-b:v", "0"]
     )
     if preview:
         args += ["-vf", "scale=540:960"]
@@ -454,22 +489,37 @@ def spoken_check(clip, edit, subs, work, strict):
 def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     work.mkdir(parents=True, exist_ok=True)
     edit = work / "edit.mp4"
+    track_path = work / "track.json"
     from setup_bins import ensure_yunet
     ensure_yunet(clip.get("online", True))
-    prepare(clip, base, edit)
-    track_path = work / "track.json"
-    cmd_smart_crop(
-        argparse.Namespace(
-            input=edit,
-            output=work / "unused.mp4",
-            stride=3,
-            focus="auto",
-            focus_map="",
-            dry_run=True,
-            track_json=track_path,
-            clean_screen=clip.get("cleanScreenShare", True),
+    src_path = (base / clip["source"]).resolve()
+    stat = src_path.stat()
+    pkey = hashlib.sha256(
+        json.dumps([str(src_path), stat.st_size, int(stat.st_mtime), clip.get("cuts"), bool(clip.get("cleanScreenShare", True))]).encode()
+    ).hexdigest()[:16]
+    prep_dir = work.parent.parent / f"prep-{pkey}"
+    cached_edit = prep_dir / "edit.mp4"
+    cached_track = prep_dir / "track.json"
+    if cached_edit.is_file() and cached_track.is_file():
+        shutil.copy2(cached_edit, edit)
+        shutil.copy2(cached_track, track_path)
+    else:
+        prepare(clip, base, edit)
+        cmd_smart_crop(
+            argparse.Namespace(
+                input=edit,
+                output=work / "unused.mp4",
+                stride=3,
+                focus="auto",
+                focus_map="",
+                dry_run=True,
+                track_json=track_path,
+                clean_screen=clip.get("cleanScreenShare", True),
+            )
         )
-    )
+        prep_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(edit, cached_edit)
+        shutil.copy2(track_path, cached_track)
     track = read(track_path)
     n = track["frames"]
     if (
@@ -568,6 +618,10 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     beats = (brief or {}).get("beats", [])
     lanes = gesture_review.caption_lanes(subs,beats)
     critique["raisedCaptionRows"]=sorted(lanes)
+    if not scout and not preview:
+        shot_probs = beat_shot_issues(brief, track, panels, n)
+        if shot_probs:
+            critique["issues"].extend(shot_probs)
     save(work/"combination.json",critique)
     if critique["issues"] and not preview:
         raise MotionRequired(" ".join(critique["issues"])+f" See {work}")
@@ -873,7 +927,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         "cuts": clip.get("cuts", []),
     }
     edges = retry_edge_frames(report["inspectFaceEdges"], (brief or {}).get("quiet") or [])
-    if edges and clip.get("retryEdges", True):
+    if edges and clip.get("retryEdges", False):
         wider = np.zeros(n, dtype=bool)
         cuts = sorted({0, n, *track["cuts"], *track.get("speakerCuts", [])})
         for a, b in itertools.pairwise(cuts):
@@ -1137,7 +1191,7 @@ def podcast_layout(config, clip):
     return clip
 
 
-def run(plan, output, codec="libx264", preview=False, peers=(), scout=False, no_retry=False):
+def run(plan, output, codec="auto", preview=False, peers=(), scout=False, no_retry=False):
     output = output.resolve()
     check_work_path(output)
     projects = Path(__file__).resolve().parents[1] / "projects"
@@ -1304,7 +1358,7 @@ if __name__ == "__main__":
         "output", type=Path, help="New directory for outputs and review files"
     )
     parser.add_argument(
-        "--encoder", choices=["libx264", "h264_nvenc"], default="libx264"
+        "--encoder", choices=["auto", "libx264", "h264_nvenc"], default="auto"
     )
     parser.add_argument(
         "--preview", action="store_true", help="Encode 540x960 review copies"

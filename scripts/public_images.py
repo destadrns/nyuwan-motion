@@ -14,6 +14,7 @@ HOSTS = {
     "api.openverse.org",
     "live.staticflickr.com",
     "commons.wikimedia.org",
+    "thumb.wikimedia.org",
     "upload.wikimedia.org",
     "images-assets.nasa.gov",
     "images.metmuseum.org",

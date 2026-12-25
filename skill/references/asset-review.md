@@ -12,6 +12,20 @@ Gunakan bersama [alur produksi podcast](podcast-workflow.md) sejak menyusun peta
    - **Tier 2 — Stok foto/video berlisensi gratis + cache global + kompositor 2.5D:** saat online, `find_public()` mencari berurutan di **Openverse** (CC0/PDM) lalu **Wikimedia Commons** (tanpa API key, lisensi komersial aman tanpa NC/ND), lalu **Pexels** (`PEXELS_API_KEY` opsional) dan **Pixabay** (`PIXABAY_API_KEY` opsional). Simpan pelat terpilih ke cache lintas proyek `~/.nyuwanlex-assets/` (override lewat env `NYUWANLEX_ASSETS_DIR`; tetap di luar Git). Animasikan foto asli, stok, atau pelat dengan `python scripts/plate_motion.py plate.jpg out.mp4 --preset dolly|spotlight|impact-beats|beam-reveal` (`1080×1920`, `30 fps`, `bt709`, kabut paralaks, cahaya volumetrik, motes, opsional `--plate-after`).
    - **Tier 3 — AI Image Provider opsional dengan batas anggaran:** atur `"imageProvider": "auto" | "openai" | "fal" | "comfyui" | "none"` dan `"maxGeneratedPerBatch": 2` di root plan (env opsional `OPENAI_API_KEY`, `FAL_KEY`, `COMFYUI_URL`). Gunakan `python scripts/image_providers.py "prompt" out.jpg --provider openai|fal|comfyui|auto` (stdlib HTTP tanpa dependensi tambahan, mendukung cache otomatis `--cache`). `asset-review.json` selalu mencatat `generationPolicy` (hanya boolean env, tidak pernah membocorkan nilai secret). Bila `"none"` atau env belum diset, mesin otomatis turun ke Tier 2/4.
    - **Tier 4 — Tipografi / Data / Remotion:** untuk ide abstrak atau hubungan angka. **Dilarang keras mengganti adegan atmosferik/bercerita dengan gambar primitif `PIL.ImageDraw` (elips polos, garis kaku, titik putih).** Jika internet tidak diinginkan, tulis `"online": false` di plan. Periksa halaman asal, lisensi, kecocokan sudut dan kualitas. Simpan kredit. Jangan memasukkan gambar pertama secara otomatis.
+
+## Matriks Keputusan Cutaway & Variasi Pembuka (Anti-Autopilot)
+
+Gunakan matriks ini agar cutaway dan pembuka batch mengikuti isi dialog, bukan kebiasaan otomatis atau kuota paksa:
+
+| Tipe penjelasan dalam dialog | Pilihan visual utama |
+| --- | --- |
+| Hitungan, modal, harga, perbandingan waktu/skala | Cutaway grafik/angka bergerak (Remotion atau `plate_motion.py`) |
+| Siklus, sebab-akibat, langkah berurutan | Cutaway alur singkat (`adaptive-process-flow` atau `plate_motion.py` + `strip-suara` bernomor `01/02/03`) |
+| Tempat atau benda nyata (lapangan, mobil, ruang) | Stok foto Tier 2 (`Openverse`, `Wikimedia` termasuk `thumb.wikimedia.org`, `Pexels`/`Pixabay`) + `plate_motion.py` |
+| Murni curhat, emosi, pengakuan, tawa/reaksi | Tahan wajah pembicara; jangan paksa cutaway |
+
+- **Rotasi pembuka batch (`>= 3` klip):** batasi pembuka `lapis-judul` (`0..5s`) maksimal **40% batch** (contoh: maks 2 dari 5 klip). Rotasi sisanya memakai cold-open wajah bersih, cutaway 2.5D, tipografi samping, atau hook angka.
+- **Anti-jitter:** jangkar `on_footage` terkunci per beat (deadzone 60px) agar grafis tenang saat pembicara mengangguk; target `tanda-tunjuk` otomatis ditempatkan di samping wajah/bahu.
 5. Buat mekanisme yang bisa dibaca tanpa judul. Contoh tenun, pisahkan benang depan dan belakang, buka celah, lewatkan teropong, tarik benang hingga rapat dan sisakan getaran singkat. Untuk adegan naratif/atmosferik berbasis layer ilustrasi, ubah keadaan ruang atau cahaya secara nyata (bukan sekadar menggeser/menggoyang satu gambar diam). Tempatkan bayangan di bidang sentuh. Gerakkan elemen dengan waktu dan titik putar berbeda. Cocokkan cahaya, perspektif dan fokus dengan shot. Hindari kartu generik, ikon yang hanya bergeser serta teks yang mengulang subtitle. Beri ruang untuk hening dan tawa.
 6. Sesuaikan bahasa visual dengan isi. Untuk gestur pakai aksen di sekitar subjek dan uji mask, arah tangan serta oklusi. Untuk mekanisme rumit pakai adegan penuh. Gabungkan jika keduanya memberi informasi. Jika unsur lama seperti peta, tipografi di belakang kepala atau video khusus lebih jelas, pertahankan. Hindari pola urutan yang identik pada satu batch.
 
