@@ -27,7 +27,7 @@ untuk **YouTube Shorts**, **TikTok**, dan **Facebook / Instagram Reels**.
 
 ## Nyuwanlex — produksi adaptif
 
-[Pemilihan aset dan uji dua versi](skill/references/asset-review.md) menjelaskan katalog lokal, pencarian Openverse, mode luring, pembuatan gerak khusus dan perbandingan MP4.
+[Pemilihan aset dan uji dua versi](skill/references/asset-review.md) menjelaskan pipeline 4-tier (on-footage, fallback stok Openverse + Wikimedia Commons + opsional Pexels/Pixabay, cache lintas proyek `~/.nyuwanlex-assets/`, kompositor 2.5D `scripts/plate_motion.py`, serta `imageProvider` / `maxGeneratedPerBatch` opsional), mode luring, pembuatan gerak khusus dan perbandingan MP4.
 
 Ikuti [pencarian momen](skill/references/moments.md). Jalankan discover_moments.py dari transkrip utuh, periksa jendela terhadap sumber, lalu gunakan rank_moments.py untuk seleksi akhir. Render di projects/<video-slug>/render-work/<run> baru. Setelah memeriksa MP4 bersuara, ikuti [prosedur publikasi](skill/references/clip-review.md#publikasi). Hanya scripts/publish.py menulis ke output/. Untuk render.bat gunakan argumen slug sumber, misalnya render.bat rrq-hoshi-pak-ap. Satu daftar untuk satu sumber.
 

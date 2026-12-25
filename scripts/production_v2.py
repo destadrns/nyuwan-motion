@@ -1194,7 +1194,7 @@ def run(plan, output, codec="libx264", preview=False, peers=(), scout=False, no_
         name = clip["name"]
         work = output / name
         clip = direction.apply_art(apply_style_profile(config, dict(clip)))
-        for key in ("online", "library"):
+        for key in ("online", "library", "imageProvider", "maxGeneratedPerBatch"):
             if key in config:
                 clip.setdefault(key, config[key])
         if not isinstance(clip.get("online", True), bool):

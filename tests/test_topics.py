@@ -205,4 +205,6 @@ class Topics(unittest.TestCase):
             "public_images.fetch", return_value=json.dumps(dict(results=results))
         ) as req:
             self.assertIsNone(find_public("coffee", self.base, set()))
-            self.assertEqual(req.call_count, 1)
+            self.assertTrue(
+                all("incidental.jpg" not in c.args[0] for c in req.call_args_list)
+            )
