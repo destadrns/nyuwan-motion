@@ -20,6 +20,7 @@ import asset_catalog
 import visual_audit
 import caption_check
 import kinetic
+import on_footage
 import shot_type
 import motion_proof
 import creative_render
@@ -587,6 +588,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     foley = creative_render.soundbed(beats+creative_render.insert_cues(clip["scenes"])+kinetic.cues(beats,subs), work/"foley.wav")
     if foley:
         clip = dict(clip,mix=[*clip.get("mix",[]),foley])
+    rms_env = on_footage.audio_rms(edit, n, FPS) if any(b["kind"] == "onfootage" and b.get("mode") == "hud-pill" for b in beats) else None
+    edge_det = face_edge_detector()
     photos = {b["start"]:prepare_photo(base,b) for b in beats if "photo" in b}
     accents = {i:e for a,b,e in intervals(beats,n) for i in range(a,b)}
     save(work / "direction.json", brief)
@@ -627,8 +630,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 split = i in panels
                 frame = transition if transition is not None else stack(im, panels[i]) if split else crop(im, x, y, z)
                 if transition is None and retry and wider[i]:
-                    frame = inset_crop(im, x)
-                    split = False
+                    frame = recenter_crop(im, x, y, z, edge_det)
                 elif transition is None and i in ai:
                     ai_detail.blend(frame, im.shape, poses[i], work, i, ai[i])
                 if art:
@@ -700,12 +702,12 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         try:
                             if any(j in panels or (retry and wider[j]) for j in range(i,end)):
                                 raise ValueError("preserve split or wider framing")
-                            height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else 760 if beat.get("display") else 615
+                            height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else (1200 if beat.get("mode")=="behind-stack" else 860) if beat["kind"]=="onfootage" else 760 if beat.get("display") else 615
                             cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
                             live = beat["kind"]=="surround"
                             crossed = [c for c in cuts if i < c < end]
-                            if beat["kind"]=="kinetic" and crossed:
-                                raise ValueError(f"the word would jump to another shot, end the beat by {min(crossed)/FPS:.2f}s")
+                            if beat["kind"] in ("kinetic","onfootage") and crossed:
+                                raise ValueError(f"the beat would jump to another shot, end the beat by {min(crossed)/FPS:.2f}s")
                             gesture = beat.get("gesture")
                             hand_window = (round(gesture[0][0]*FPS),round(gesture[-1][0]*FPS)+3) if gesture else None
                             masks, quality = video_matte.check(
@@ -748,6 +750,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         if baseline is not None:
                             check=gesture_review.evidence(original_live,frame,matte)
                             matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
+                    elif beat["kind"]=="onfootage":
+                        on_footage.paint(frame,beat,t,color,matte,
+                                         rms_env[i] if rms_env is not None else 0.35,clearance)
                     elif beat["kind"]=="kinetic":
                         background = None
                         if "backdrop" in beat:
@@ -914,6 +919,19 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
 def retry_edge_frames(edges, quiet):
     """Ignore edge flags inside protected quiet ranges to avoid useless full re-encodes."""
     return [k for k in (edges or []) if not any(a <= k / FPS < b for a, b in quiet)]
+
+
+def recenter_crop(frame, x, y, z, detector=None):
+    """Keep full-bleed 1080x1920 by shifting horizontally toward the face (no blurred letterbox)."""
+    h, w = frame.shape[:2]
+    if detector is not None:
+        _, faces = detector.detect(cv.resize(frame, (288, 512)))
+        if faces is not None and len(faces):
+            best = max(faces, key=lambda f: f[2] * f[3])
+            fx = float(best[0] + best[2] / 2) / 288.0
+            if abs(fx - x) < 0.28:
+                x = float(np.clip(fx, 0.16, 0.84))
+    return crop(frame, x, y, max(1.0, z))
 
 
 def inset_crop(frame, x):

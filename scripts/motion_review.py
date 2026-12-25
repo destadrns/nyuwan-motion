@@ -38,6 +38,9 @@ def review_batch(plans):
             if b["kind"]=="surround":
                 design = ("surround",b["mode"],b.get("prop"))
                 label = "speaker motion"
+            elif b["kind"]=="onfootage":
+                design = ("onfootage",b["mode"])
+                label = "on-footage motion"
             elif b["kind"] in ("headline","echo"):
                 design = (treatment(b),bool(b.get("behind")),bool(b.get("kicker")))
                 label = "title treatment"

@@ -28,7 +28,7 @@ Hitung seluruh peserta episode, termasuk host dan co-host, meskipun kamera hanya
 
 ## Detail gambar podcast
 
-Gunakan media_prep.py download dengan batas default 2160p. Cek resolusi asli dengan ffprobe. Pertahankan tinggi sumber semaksimal mungkin dan hindari encode perantara tambahan. Jika crop vertikal membutuhkan pembesaran di atas 2×, bandingkan framing penuh dengan framing lebih lebar memakai inset_crop sebelum mengunci shot. Jaga wajah, teks bawaan, dan ruang subtitle. Hindari zoom tambahan jika detail wajah mulai pecah.
+Gunakan media_prep.py download dengan batas default 2160p. Cek resolusi asli dengan ffprobe. Pertahankan tinggi sumber semaksimal mungkin dan hindari encode perantara tambahan. Pertahankan framing full-bleed `1080×1920` (jangan otomatis beralih ke `inset_crop` dengan bar blur atas-bawah sesuai [clip-review.md](clip-review.md#kamera)). Jaga wajah, teks bawaan, dan ruang subtitle. Hindari zoom tambahan jika detail wajah mulai pecah.
 
 Renderer memakai interpolasi bikubik dan penajaman ringan pada footage yang diperbesar lebih dari 1,25× sebelum grafis. Master memakai x264 CRF 13 atau NVENC CQ 15. Bandingkan mata, rambut dan tepi kacamata pada skala asli serta saat bergerak. Periksa halo dan noise. Bitrate mengikuti isi gambar.
 
@@ -70,6 +70,19 @@ Mesin mendengarkan ulang audio hasil edit lalu membandingkannya dengan setiap ba
 Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug/project.json`. Pakai `listenModel` pada klip atau `--model` untuk model yang lebih teliti jika sudah tersedia.
 
 ## Gerak di sekitar pembicara
+
+### Aksen on-footage lintas gaya (`kind: "onfootage"`)
+
+Untuk animasi hidup **di atas footage tanpa ganti scene** (`scripts/on_footage.py`), pilih `"mode"` sesuai dialog dan mood (`"noir"`, `"glass"`, `"bounce"`, `"hud"`, `"acid"`):
+
+- **`behind-stack`** (`behind: true`): judul display dua baris (`top` + `bottom`) + opsional `pill` dan panel/pita kaca bercahaya (`panel: true`) di belakang mask pembicara.
+- **`halo-arc`**: busur melengkung putus-putus di atas kepala berisi 2–3 node ikon bercahaya (`nodes: [{"icon","label"}]`). Opsional `behind: true`.
+- **`callout-leader`**: tag melayang ringkas (`title`, opsional `sub`) dengan garis penunjuk L menuju kepala/target (`target: [nx, ny]`) dan opsional 4 sudut viewfinder (`viewfinder: true`).
+- **`hud-pill`**: micro-pill status (`label`) dengan **waveform audio hidup** dari RMS asli klip (`waveform: true`), atau tumpukan chip ikon yang mengembang jadi pill (`items: [{"icon","label"}]`).
+- **`type-cluster`**: cluster tipografi campuran (`tag` `[MONO]`, `lead` serif italic, `punch` display bold bergaris bawah aksen) tanpa kotak kartu besar.
+- **`wipe-bar`**: sapuan pita cahaya diagonal + micro zoom-pulse halus di atas pembicara tanpa memutus shot (opsional `label`).
+
+Aturan "anti-card" berlaku untuk kotak presentasi besar yang menutupi frame, bukan micro-pill, status chip, glass tag, atau leader-line callout.
 
 ### Kombinasi dan revisi
 
@@ -119,7 +132,7 @@ Ikuti [desain adaptif](adaptive-design.md) untuk semua batch. Jalankan python sc
 Perintah tetap memakai scripts/production_v2.py agar plan lama dapat digunakan. Untuk plan sederhana, gunakan source dan words per klip serta watermark pada level batch. Gunakan `python scripts/demo_adaptive.py projects/demo-auto` lalu `python scripts/production_v2.py projects/demo-auto/adaptive.json projects/demo-auto/render-work/demo-auto` untuk menguji kelima animasi tanpa menentukan nama efek.
 
 - Baca [visual lintas topik](story-visuals.md). Tanpa scenes atau visuals, renderer memilih dari transkrip, aset lokal, aksi prosedural dan gambar Openverse. Untuk topik baru, ikuti [prosedur animasi orisinal](motion-v4.md). Selesaikan semua motion-request.json tanpa meminta arahan pengguna. scenes eksplisit didahulukan. Opsi online false menonaktifkan pencarian. Lima efek khusus olahraga tetap tersedia melalui spinning-kick, ringside, punch-bag, hand-mic dan flag-walk.
-- YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split dan override, renderer mencoba sekali dengan crop lebih lebar dan mempertahankan revisi hanya jika daftar frame bermasalah berkurang tanpa temuan baru. Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
+- YuNet mengukur posisi wajah pada sumber. Kamera mengunci shot tunggal yang aman dan mengikuti gerak besar dengan penghalusan per shot. Dua wajah terpisah yang bertahan dapat memakai split otomatis. Lihat panels.json dan splitFrames. Gunakan autoSplit false untuk menonaktifkan. Shot dengan override kamera tetap mengikuti plan. Jika audit menemukan wajah dekat tepi di luar insert, split, override dan `direction.quiet`, renderer mencoba sekali dengan `recenter_crop` horizontal **full-bleed `1080×1920`** (tanpa bar blur letterbox). Periksa initialFaceEdges, widerFrames, inspectFaceEdges dan review.jpg.
 - Subtitle DM Sans hingga 60 px pada kanvas 1080×1920 mengikuti posisi panel. Frasa cepat dapat digabung tanpa membuang kata atau melewati pergantian speaker yang ditandai. Gunakan autoCaptions false untuk mempertahankan pembagian frasa eksplisit.
 - cuts mengacu pada waktu sumber. sourceWords opsional berupa array token sumber atau path JSON dengan key words untuk mendeteksi potongan di tengah kata. words tetap relatif terhadap edit. Durasi audio sumber yang tersedia diperiksa sebelum padding. Audit boundaryReview mencatat frasa awal, akhir dan risiko ujung terlalu rapat. Dengarkan kedua sisi potongan untuk memastikan makna tuntas.
 - Agen menulis `"upload":{"title":"Judul","description":"#Tokoh #Acara #Topik #PodcastIndonesia #Caclips"}` per klip. Render final menyimpan nama-klip.txt di sebelah MP4. Judul layar menggunakan field title tersendiri. Setelah render atau revisi, ikuti [tahap 4.3](../SKILL.md#43-judul-dan-hashtag-siap-salin-di-chat). Tampilkan upload.title dan upload.description langsung di chat dalam satu blok salin per klip, meski TXT sudah dibuat.

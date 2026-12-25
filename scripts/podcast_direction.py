@@ -18,8 +18,8 @@ PATTERNS = [
     ("choice", r"\b(?:pilih|mending|antara)\b.{2,110}?\b(atau)\b", "ink"),
     ("scale", r"\b(?:biaya|harganya|sebanyak|total|sekitar)\b.{0,90}?\b(\d+ (?:ribu|juta|persen|miliar))\b", "headline"),
 ]
-KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround", "kinetic"}
-STAGED = {"surround": "mode", "kinetic": "stage"}
+KINDS = {"headline", "echo", "route", "ink", "location", "flight", "surround", "kinetic", "onfootage"}
+STAGED = {"surround": "mode", "kinetic": "stage", "onfootage": "mode"}
 
 
 def design(beat):
@@ -189,6 +189,9 @@ def validate(direction, rows, duration, scenes):
         if beat["kind"]=="kinetic":
             import kinetic
             kinetic.validate(beat, rows)
+        if beat["kind"]=="onfootage":
+            import on_footage
+            on_footage.validate(beat)
         if beat["kind"]=="surround":
             import subject_motion
             subject_motion.validate(beat)
