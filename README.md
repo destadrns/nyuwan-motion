@@ -38,6 +38,16 @@ Nyuwanlex adalah mesin **Kinetic Typography** asli (nol `rounded_rectangle` card
   <img src="./docs/modes-showcase.jpg" alt="6 mode on-footage Nyuwanlex: lapis-judul, busur-kompas, tanda-tunjuk, strip-suara, susun-tipografi, bilah-rana" width="100%" />
 </p>
 
+### 10 Koreografi Kinetic Camera Rig (`scripts/kinetic_rig.py`) — Adaptif Berbasis Konteks
+
+Aktifkan `"rigStyle": "auto"` pada beat `onfootage` untuk memilih koreografi 2.5D CPU cepat sesuai isi ucapan (*bukan gilir acak*; nol kartu, nol glow neon):
+
+<p align="center">
+  <img src="./docs/rig-styles-showcase.jpg" alt="10 style kinetic camera rig Nyuwanlex: hentak-panggung, geser-rel, fokus-lensa, susun-arsip, sorot-pukul, belah-bidang, terowong-kata, papan-balik, lintas-sorot, kolase-tangan" width="100%" />
+</p>
+
+`hentak-panggung` (whip-pan + slam + shake) · `geser-rel` (pan datum horizontal) · `fokus-lensa` (slow-burn tracking) · `susun-arsip` (Swiss grid `01/02/03`) · `sorot-pukul` (hard-snap hook cepat) · `belah-bidang` (split-mask slicing) · `terowong-kata` (depth-zoom tunnel) · `papan-balik` (split-flap angka/tahun) · `lintas-sorot` (scroll highlight kalimat) · `kolase-tangan` (aksen sobekan kertas + 3D opsional maks `1×/klip`).
+
 ### 6 Mode On-Footage (`scripts/on_footage.py`) — Kinetic Default + Opsi Aksen
 
 | Mode | Default Kinetik & Opsi `variant` | Cocok Untuk |

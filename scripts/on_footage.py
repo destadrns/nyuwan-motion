@@ -264,6 +264,9 @@ def resolve_variant(beat):
 
 
 def validate(beat):
+    if "rigStyle" in beat:
+        import kinetic_rig
+        kinetic_rig.validate_rig(beat)
     mode = canonical_mode(beat.get("mode"))
     if mode not in MODES:
         raise ValueError(f"Choose onfootage mode from {sorted(MODES)}")
@@ -276,7 +279,8 @@ def validate(beat):
     span = beat["end"] - beat["start"]
     if span < (0.55 if mode == "bilah-rana" else 0.85):
         raise ValueError("Give onfootage beats enough reading/motion time")
-    if mode == "lapis-judul" and beat.get("behind") is not True:
+    is_world_rig = bool(beat.get("rigStyle")) and str(beat.get("rigStyle")).lower() != "kolase-tangan" and beat.get("stage") == "world"
+    if mode == "lapis-judul" and beat.get("behind") is not True and not is_world_rig:
         raise ValueError("lapis-judul requires behind=true for subject depth masking")
     if mode not in ("lapis-judul", "busur-kompas") and beat.get("behind"):
         raise ValueError("Only lapis-judul and busur-kompas support behind=true")

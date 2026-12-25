@@ -24,6 +24,7 @@ import visual_audit
 import caption_check
 import kinetic
 import on_footage
+import kinetic_rig
 import plate_motion
 import shot_type
 import motion_proof
@@ -918,13 +919,17 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             check=gesture_review.evidence(original_live,frame,matte)
                             matte_review[-1].setdefault("visibility",[]).append(dict(frame=i,**check))
                     elif beat["kind"]=="onfootage":
-                        on_footage.paint(
-                            frame, beat, t, color, matte,
-                            rms_env[i] if rms_env is not None else 0.35, clearance,
-                            dim=float(profile.get("dimOnBehind", 0.0)),
-                            zoom_pulse=float(profile.get("zoomPulse", 0.0)),
-                            online=bool(clip.get("online", True)),
-                        )
+                        rig_style = kinetic_rig.resolve_rig_style(beat, active)
+                        if rig_style and rig_style != "kolase-tangan":
+                            kinetic_rig.paint_rig(frame, {**beat, "rigStyle": rig_style}, t, color, matte, clearance)
+                        else:
+                            on_footage.paint(
+                                frame, beat, t, color, matte,
+                                rms_env[i] if rms_env is not None else 0.35, clearance,
+                                dim=float(profile.get("dimOnBehind", 0.0)),
+                                zoom_pulse=float(profile.get("zoomPulse", 0.0)),
+                                online=bool(clip.get("online", True)),
+                            )
                     elif beat["kind"]=="kinetic":
                         background = None
                         if "backdrop" in beat:

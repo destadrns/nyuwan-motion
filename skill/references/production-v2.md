@@ -82,6 +82,21 @@ Mesin inti **Kinetic Typography** asli Nyuwanlex (`scripts/on_footage.py`) memad
 - **`susun-tipografi`** (alias `type-cluster`): default **`brush`** (lead italic kinetik + punch di atas kuas stabilo serat basah). Opsi `variant`: **`"minimal"`** (kontras skala polos + garis), **`"paper"`** (memo sobek + `megaphone` 3D).
 - **`bilah-rana`** (alias `wipe-bar`): default **`wipe`** (sapuan tinta diagonal dengan motion blur horizontal + label kinetik). Opsi `variant`: **`"paper"`** (tepi sobekan kertas krem + label sobek + stiker 3D).
 
+### 10 Koreografi Kinetic Camera Rig (`rigStyle` via `scripts/kinetic_rig.py`)
+
+Tambahkan `"rigStyle"` pada beat `kind: "onfootage"` untuk menjalankan panggung kamera 2.5D berbasis sprite premultiplied + OpenCV ROI affine (cepat di CPU, tanpa browser). Gunakan `"rigStyle": "auto"` agar mesin memilih deterministik dari konteks kalimat & tempo ucapan (atau pilih eksplisit; `"stage": "world"` mengaktifkan latar rack-focus blur 1/8× cepat, `"stage": "overlay"` tetap di atas pembicara):
+
+- **`hentak-panggung`**: whip-pan + tilt `±3°` + slam `2.3×` + shake + coretan strike (bantahan keras, opini panas).
+- **`geser-rel`**: pan horizontal mulus di atas garis datum tipis (kronologi, proses, perbandingan).
+- **`fokus-lensa`**: slow-burn `1.04×` + *tracking-out* halus tanpa shake (refleksi, nasihat, emosional).
+- **`susun-arsip`**: grid ortogonal Swiss + indeks mono `01/02/03` + *word-push* (riset, data, hitungan uang).
+- **`sorot-pukul`**: hard-snap `2–3 frame` satu kata fokus di tengah (hook 3 detik, punchline ngebut).
+- **`belah-bidang`**: *split-mask slicing* dua belahan menggeser berlawanan lalu mengunci/retak (konflik, rahasia, kontradiksi).
+- **`terowong-kata`**: *depth-zoom tunnel* kata terbang dari titik hilang (tekanan beruntun, klimaks).
+- **`papan-balik`**: *split-flap* acak huruf/angka mengunci tepat di nilai akhir (statistik, tahun, harga, persen).
+- **`lintas-sorot`**: kalimat 2–3 baris naik pelan, kata aktif menyala bar aksen (kutipan panjang penting).
+- **`kolase-tangan`**: otomatis dialihkan ke `on_footage.py` `paper`/`stickers` (arsip/bukti, maks `1×/klip`).
+
 **Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, shadow cetak halus, garis ganda, node berlian, dan mask kedalaman agar footage tetap bersih.
 
 ### Profil gaya channel (`styleProfile`)
