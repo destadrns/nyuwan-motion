@@ -923,6 +923,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             rms_env[i] if rms_env is not None else 0.35, clearance,
                             dim=float(profile.get("dimOnBehind", 0.0)),
                             zoom_pulse=float(profile.get("zoomPulse", 0.0)),
+                            online=bool(clip.get("online", True)),
                         )
                     elif beat["kind"]=="kinetic":
                         background = None

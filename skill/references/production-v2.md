@@ -73,14 +73,14 @@ Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug
 
 ### Aksen on-footage ciri khas Nyuwanlex (`kind: "onfootage"`)
 
-Identitas visual asli Nyuwanlex (`scripts/on_footage.py`) memakai bahasa **Stabilo & Tinta Tangan** (sapuan stabilo miring deterministik, garis bawah dan panah lengkung goresan tangan, tanpa glow neon/HUD berlian/crosshair AI, tanpa kotak/card). Tipografi OFL lokal: **Bricolage Grotesque** display, **Instrument Serif Italic** catatan/penomoran, **DM Sans** label tenang (subtitle dialog tetap **DM Sans 550**). Lima mood fisika (`"bara"`, `"kertas"`, `"bahari"`, `"kunyit"`, `"pandan"`):
+Identitas visual asli Nyuwanlex (`scripts/on_footage.py`) memakai bahasa **Sobekan Kertas, Selotip & 3D** — potongan kertas sobek berserat, selotip masking transparan, kuas stabilo serat basah, panah tinta lengkung, dan stiker die-cut **MIT Microsoft FluentUI Emoji 3D** (di-cache otomatis ke `~/.nyuwanlex-assets/fluent3d/` di luar Git, dengan fallback vektor offline aman; tanpa glow neon/HUD berlian/crosshair AI/card rounded). Tipografi OFL lokal: **Bricolage Grotesque** display, **Instrument Serif Italic** catatan/penomoran, **DM Sans** label tenang (subtitle dialog tetap **DM Sans 550**). Lima mood fisika (`"bara"`, `"kertas"`, `"bahari"`, `"kunyit"`, `"pandan"`):
 
-- **`lapis-judul`** (`behind: true`, alias lama `behind-stack`): judul display **Bricolage Grotesque** dua baris (`top` + `bottom` di atas sapuan stabilo miring dengan kontras tinta gelap/terang otomatis) + eyebrow `Instrument Serif Italic` bergaris bawah tangan di belakang mask pembicara.
-- **`busur-kompas`** (alias lama `halo-arc`): jejak kurva tinta tangan **anti-jitter** (terkunci per beat) yang menyambungkan lingkaran nomor `1 / 2 / 3` goresan pena dengan sapuan stabilo pada label aktif. Opsional `behind: true`.
-- **`tanda-tunjuk`** (alias lama `callout-leader`): judul `DM Sans` + catatan `Instrument Serif` bergaris bawah tinta, tersambung **panah lengkung goresan tangan** menuju titik lingkar kecil di samping wajah/bahu (tanpa crosshair CCTV).
-- **`strip-suara`** (alias lama `hud-pill`): **daftar bernomor `01 / 02 / 03`** (`Instrument Serif Italic` + `Bricolage Grotesque`, `items: [{"icon","label","at","num"}]`, `numbered: true`) dengan sapuan stabilo cepat memimpin baris aktif, garis bawah tangan pada baris sebelumnya, dan *rolling count-up* angka otomatis (default `y: 780` aman dari boom mic); atau label tunggal bersapuan stabilo + bar RMS tinta (`waveform: true`).
-- **`susun-tipografi`** (alias lama `type-cluster`): tag `DM Sans` + garis pendek, `lead` **Instrument Serif Italic** bergaris bawah tangan, dan `punch` **Bricolage Grotesque** di atas sapuan stabilo miring.
-- **`bilah-rana`** (alias lama `wipe-bar`): sapuan tinta editorial tebal + micro zoom-pulse halus tanpa memutus shot (opsional `label` di atas stabilo).
+- **`lapis-judul`** (`behind: true`, alias lama `behind-stack`): kertas sobek krem + 2 selotip masking + stiker 3D klip kertas (`"sticker": "clip"`) di belakang mask pembicara.
+- **`busur-kompas`** (alias lama `halo-arc`): 2–3 potongan sobekan kertas + selotip + stiker 3D die-cut (`stopwatch`, `high_voltage`, `money_with_wings`, dll.) yang disambungkan kurva tinta tangan tanpa busur dial kaku.
+- **`tanda-tunjuk`** (alias lama `callout-leader`): catatan kertas sobek dipaku `round_pushpin` 3D di luar wajah/telinga + panah tinta lengkung ke titik bahu luar.
+- **`strip-suara`** (alias lama `hud-pill`): **daftar notepad sobek bernomor `01 / 02 / 03`** (`items: [{"icon","label","at","num","sticker"}]`, `numbered: true`) + selotip + stiker 3D + *rolling count-up* angka otomatis (default `y: 772` aman dari boom mic); atau pita label tunggal + bar RMS tinta (`waveform: true`).
+- **`susun-tipografi`** (alias lama `type-cluster`): memo kertas sobek (`lead` **Instrument Serif Italic**) + stiker 3D `megaphone` + `punch` **Bricolage Grotesque** di atas kuas stabilo serat basah.
+- **`bilah-rana`** (alias lama `wipe-bar`): sapuan tepi sobekan kertas diagonal + strip label sobek beraksen + stiker 3D `label`.
 
 **Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, shadow cetak halus, garis ganda, node berlian, dan mask kedalaman agar footage tetap bersih.
 
