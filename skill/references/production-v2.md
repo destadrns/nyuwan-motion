@@ -75,12 +75,12 @@ Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug
 
 Identitas visual asli Nyuwanlex (`scripts/on_footage.py`) memadukan tipografi OFL lokal (**Bricolage Grotesque** display, **Instrument Serif Italic** lead, **Space Mono** indeks teknis; subtitle dialog tetap **DM Sans 550**), motif **Tanda Siku, belah ketupat `◆`, & double-step datum rule**, serta lima mood fisika (`"bara"`, `"kertas"`, `"bahari"`, `"kunyit"`, `"pandan"`):
 
-- **`behind-stack`** (`behind: true`): judul display **Bricolage Grotesque** dua baris (`top` + `bottom`) + opsional label `Space Mono` diapit `◆` di belakang mask pembicara (`panel: true` menambah pendar rim hangat tanpa kotak/border).
-- **`halo-arc`**: busur **dial kompas terbuka** bergaris skala bertingkat di atas kepala berisi 2–3 node ikon berbingkai belah ketupat dan label `Space Mono`. Opsional `behind: true`.
-- **`callout-leader`**: label `Space Mono` (`title`) + `Instrument Serif` (`sub`) di atas double-step rule, tersambung garis patah menuju crosshair **`+`** di target (`target: [nx, ny]`) dan opsional 2 sudut tanda siku (`viewfinder: true`).
-- **`hud-pill`**: indikator `◆` + label `Space Mono` + **waveform RMS meruncing** (`waveform: true`), atau daftar node `◆` + double-step rule (`items: [{"icon","label"}]`) tanpa kapsul/card.
-- **`type-cluster`**: cluster tipografi campuran (`tag` `Space Mono` + `◆`, `lead` **Instrument Serif Italic**, `punch` **Bricolage Grotesque** bergaris bawah double-step).
-- **`wipe-bar`**: sapuan **bilah rana sinema** tipis + garis kilat film-gate horizontal + micro zoom-pulse halus tanpa memutus shot (opsional `label`).
+- **`lapis-judul`** (`behind: true`, alias lama `behind-stack`): judul display **Bricolage Grotesque** dua baris (`top` + `bottom`) + opsional label `Space Mono` diapit `◆` di belakang mask pembicara (`panel: true` menambah pendar rim hangat tanpa kotak/border).
+- **`busur-kompas`** (alias lama `halo-arc`): busur **dial kompas terbuka** bergaris skala bertingkat di atas kepala berisi 2–3 node ikon berbingkai belah ketupat dan label `Space Mono`. Opsional `behind: true`.
+- **`tanda-tunjuk`** (alias lama `callout-leader`): label `Space Mono` (`title`) + `Instrument Serif` (`sub`) di atas double-step rule, tersambung garis patah menuju crosshair **`+`** di target (`target: [nx, ny]`) dan opsional 2 sudut tanda siku (`viewfinder: true`).
+- **`strip-suara`** (alias lama `hud-pill`): indikator `◆` + label `Space Mono` + **waveform RMS meruncing** (`waveform: true`), atau daftar node `◆` + double-step rule (`items: [{"icon","label"}]`) tanpa kapsul/card.
+- **`susun-tipografi`** (alias lama `type-cluster`): cluster tipografi campuran (`tag` `Space Mono` + `◆`, `lead` **Instrument Serif Italic**, `punch` **Bricolage Grotesque** bergaris bawah double-step).
+- **`bilah-rana`** (alias lama `wipe-bar`): sapuan **bilah rana sinema** tipis + garis kilat film-gate horizontal + micro zoom-pulse halus tanpa memutus shot (opsional `label`).
 
 **Tanpa card/kotak:** jangan membungkus teks, label, atau status dengan kotak/panel/kapsul rounded rectangle pada overlay on-footage. Gunakan ruang negatif, shadow cetak halus, garis ganda, node berlian, dan mask kedalaman agar footage tetap bersih.
 

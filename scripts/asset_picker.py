@@ -16,11 +16,13 @@ THEMES = [
     ("swiss-amber", "archaeology,documentary,history,news,journalism"),
     ("cobalt-studio", "science,tech,business,debate,education,logic"),
     ("kurzgesagt-cosmos", "cosmos,science,evolution,psychology,mindset,space"),
-    ("noir-crimson", "drama,mystery,warning,health,controversy,thriller"),
+    ("senja-bara", "drama,mystery,warning,health,controversy,thriller,debate"),
+    ("arsip-kertas", "archive,history,business,essay,news,journalism"),
+    ("bahari-malam", "science,tech,growth,startup,finance,ocean"),
+    ("kunyit-hangat", "comedy,roast,fun,banter,casual,podcast,energy"),
+    ("pandan-tenang", "lifestyle,health,habit,fitness,positive,calm"),
     ("monochrome-ink", "reflection,philosophy,minimal,story,quote"),
-    ("clean-citrus", "growth,startup,finance,energy,travel,sports"),
-    ("cartoon-pop", "comedy,roast,fun,banter,casual,podcast"),
-    ("fresh-bounce", "lifestyle,health,habit,fitness,positive"),
+    ("cartoon-pop", "storytelling,humor,pop,explainer"),
 ]
 
 CALM_CAPTIONS = ["calm-clean"]

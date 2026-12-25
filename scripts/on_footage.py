@@ -4,12 +4,12 @@ Original Nyuwanlex visual identity — warm editorial Indonesian-cinema palette,
 bundled OFL typography (Bricolage Grotesque, Instrument Serif Italic, Space Mono),
 distinct easing curves, and the "Tanda Siku & Garis Jeda" motif (zero card/box/capsule):
 
-  behind-stack    Depth-masked display stack + Space Mono diamond eyebrow + datum rule
-  halo-arc        Graduated compass dial arc with diamond-rimmed circular icon nodes
-  callout-leader  Registration crosshair (+), corner ticks, stepped leader & mono/serif label
-  hud-pill        Voice-reactive tapered RMS waveform strip or diamond-node rule list
-  type-cluster    [SPACE MONO] + Instrument Serif italic lead + Bricolage punch & double rule
-  wipe-bar        Cinema shutter blade sweep + film-gate flash + micro zoom pulse
+  lapis-judul      Depth-masked display stack + Space Mono diamond eyebrow + datum rule
+  busur-kompas     Graduated compass dial arc with diamond-rimmed circular icon nodes
+  tanda-tunjuk     Registration crosshair (+), corner ticks, stepped leader & mono/serif label
+  strip-suara      Voice-reactive tapered RMS waveform strip or diamond-node rule list
+  susun-tipografi  [SPACE MONO] + Instrument Serif italic lead + Bricolage punch & double rule
+  bilah-rana       Cinema shutter blade sweep + film-gate flash + micro zoom pulse
 """
 
 from functools import lru_cache
@@ -22,7 +22,19 @@ import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = {"behind-stack", "halo-arc", "callout-leader", "hud-pill", "type-cluster", "wipe-bar"}
+MODES = {"lapis-judul", "busur-kompas", "tanda-tunjuk", "strip-suara", "susun-tipografi", "bilah-rana"}
+LEGACY_MODES = {
+    "behind-stack": "lapis-judul",
+    "halo-arc": "busur-kompas",
+    "callout-leader": "tanda-tunjuk",
+    "hud-pill": "strip-suara",
+    "type-cluster": "susun-tipografi",
+    "wipe-bar": "bilah-rana",
+}
+
+
+def canonical_mode(mode):
+    return LEGACY_MODES.get(mode, mode)
 MOODS = {"bara", "kertas", "bahari", "kunyit", "pandan"}
 ICONS = {"spark", "bolt", "heart", "alert", "eye", "clock", "check", "flame"}
 IVORY = (251, 245, 236)  # #FBF5EC warm editorial ivory
@@ -72,22 +84,22 @@ def cues(beats, enabled=True):
         if b.get("kind") != "onfootage" or b.get("sfx") is False:
             continue
         a, end = float(b["start"]), float(b["end"])
-        mode = b["mode"]
-        if mode == "wipe-bar":
+        mode = canonical_mode(b["mode"])
+        if mode == "bilah-rana":
             out.append(dict(start=a, end=end, sound="whoosh"))
-        elif mode == "behind-stack":
+        elif mode == "lapis-judul":
             out.append(dict(start=a, end=min(end, a + 0.42), sound="sub"))
             out.append(dict(start=a, end=min(end, a + 0.36), sound="air"))
-        elif mode == "type-cluster":
+        elif mode == "susun-tipografi":
             out.append(dict(start=a, end=min(end, a + 0.36), sound="sub"))
-        elif mode == "callout-leader":
+        elif mode == "tanda-tunjuk":
             out.append(dict(start=min(end - 0.08, a + 0.24), end=min(end, a + 0.38), sound="click"))
-        elif mode == "halo-arc":
+        elif mode == "busur-kompas":
             for j in range(len(b.get("nodes", []))):
                 t0 = a + j * 0.14
                 if t0 + 0.12 <= end:
                     out.append(dict(start=t0, end=t0 + 0.12, sound="click"))
-        elif mode == "hud-pill":
+        elif mode == "strip-suara":
             out.append(dict(start=a, end=min(end, a + 0.14), sound="click"))
     return out
 
@@ -231,40 +243,40 @@ def audio_rms(media_path, n_frames, fps=FPS):
 
 
 def validate(beat):
-    mode = beat.get("mode")
+    mode = canonical_mode(beat.get("mode"))
     if mode not in MODES:
         raise ValueError(f"Choose onfootage mode from {sorted(MODES)}")
     mood = beat.get("mood", "bara")
     if mood not in MOODS:
         raise ValueError(f"Choose mood from {sorted(MOODS)}")
     span = beat["end"] - beat["start"]
-    if span < (0.55 if mode == "wipe-bar" else 0.85):
+    if span < (0.55 if mode == "bilah-rana" else 0.85):
         raise ValueError("Give onfootage beats enough reading/motion time")
-    if mode == "behind-stack" and beat.get("behind") is not True:
-        raise ValueError("behind-stack requires behind=true for subject depth masking")
-    if mode not in ("behind-stack", "halo-arc") and beat.get("behind"):
-        raise ValueError("Only behind-stack and halo-arc support behind=true")
-    if mode == "halo-arc":
+    if mode == "lapis-judul" and beat.get("behind") is not True:
+        raise ValueError("lapis-judul requires behind=true for subject depth masking")
+    if mode not in ("lapis-judul", "busur-kompas") and beat.get("behind"):
+        raise ValueError("Only lapis-judul and busur-kompas support behind=true")
+    if mode == "busur-kompas":
         nodes = beat.get("nodes", [])
         if not 2 <= len(nodes) <= 3 or any(not isinstance(n, dict) or not n.get("label") for n in nodes):
-            raise ValueError("halo-arc requires 2-3 nodes with labels")
-    if mode == "callout-leader":
+            raise ValueError("busur-kompas requires 2-3 nodes with labels")
+    if mode == "tanda-tunjuk":
         if not isinstance(beat.get("title"), str) or not beat["title"].strip():
-            raise ValueError("callout-leader requires a short title")
+            raise ValueError("tanda-tunjuk requires a short title")
         if "target" in beat:
             tx, ty = beat["target"]
             if not (0.05 <= tx <= 0.95 and 0.08 <= ty <= 0.85):
-                raise ValueError("callout-leader target must be normalized inside frame")
-    if mode == "hud-pill":
+                raise ValueError("tanda-tunjuk target must be normalized inside frame")
+    if mode == "strip-suara":
         items = beat.get("items")
         if items is not None:
             if not 1 <= len(items) <= 3 or any(not isinstance(it, dict) or not it.get("label") for it in items):
-                raise ValueError("hud-pill items needs 1-3 {icon, label} entries")
+                raise ValueError("strip-suara items needs 1-3 {icon, label} entries")
         elif not beat.get("label"):
-            raise ValueError("hud-pill requires label or items")
-    if mode == "type-cluster":
+            raise ValueError("strip-suara requires label or items")
+    if mode == "susun-tipografi":
         if not isinstance(beat.get("punch"), str) or not beat["punch"].strip():
-            raise ValueError("type-cluster requires a punch word/phrase")
+            raise ValueError("susun-tipografi requires a punch word/phrase")
 
 
 def _fit_font(kind, text, target_w, max_size, weight=None):
@@ -641,10 +653,10 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0,
     p_in = _motion((t - a) / 0.34, mood)
     p_out = _ease_out((b - t) / 0.20)
     env = float(p_in * p_out)
-    mode = beat["mode"]
+    mode = canonical_mode(beat["mode"])
 
     zp = float(beat.get("zoomPulse", zoom_pulse))
-    if zp > 0.001 and mode in ("behind-stack", "type-cluster", "callout-leader") and 0.0 < u < 1.0:
+    if zp > 0.001 and mode in ("lapis-judul", "susun-tipografi", "tanda-tunjuk") and 0.0 < u < 1.0:
         zoom = 1.0 + min(0.05, zp) * sin(pi * u)
         if zoom > 1.001:
             M = np.float32([[zoom, 0, W * 0.5 * (1 - zoom)], [0, zoom, H * 0.44 * (1 - zoom)]])
@@ -653,7 +665,7 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0,
                 matte = cv.warpAffine(matte, M, (matte.shape[1], matte.shape[0]), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REPLICATE)
 
     bg_dim = float(beat.get("dim", dim))
-    if mode == "behind-stack" and matte is not None and bg_dim > 0.005 and env > 0.01:
+    if mode == "lapis-judul" and matte is not None and bg_dim > 0.005 and env > 0.01:
         m = matte.astype(np.float32)
         if m.ndim == 2:
             m = m[:, :, None]
@@ -669,17 +681,17 @@ def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0,
     anchor = _speaker_anchor(frame, matte, clearance)
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if mode == "behind-stack":
+    if mode == "lapis-judul":
         _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor)
-    elif mode == "halo-arc":
+    elif mode == "busur-kompas":
         _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor)
-    elif mode == "callout-leader":
+    elif mode == "tanda-tunjuk":
         _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor)
-    elif mode == "hud-pill":
+    elif mode == "strip-suara":
         _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, float(rms_val))
-    elif mode == "type-cluster":
+    elif mode == "susun-tipografi":
         _paint_type_cluster(layer, beat, p_in, p_out, rgb)
-    elif mode == "wipe-bar":
+    elif mode == "bilah-rana":
         _paint_wipe_bar(frame, layer, beat, u, rgb)
 
     _alpha_blit(frame, layer, matte=matte, behind=bool(beat.get("behind")))

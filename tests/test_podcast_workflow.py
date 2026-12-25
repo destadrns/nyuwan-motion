@@ -90,7 +90,7 @@ class WorkflowTests(unittest.TestCase):
         rows = [dict(text="bawa bendera Indonesia di sini", times=[1.0, 1.4, 1.8, 2.2, 2.6], end=3.0),
                 dict(text="lalu penutup cerita selesai juga", times=[34.0, 34.4, 34.8, 35.2, 35.6], end=36.0)]
         clip = dict(scenes=[], direction=dict(
-            beats=[dict(kind="onfootage", mode="behind-stack", start=1.0, end=3.0, behind=True, bottom="TES")],
+            beats=[dict(kind="onfootage", mode="lapis-judul", start=1.0, end=3.0, behind=True, bottom="TES")],
             quiet=[[33.5, 36.0]],
             story=[
                 dict(quote="bendera Indonesia", beat=0, choice="Depth-mask", alternative="Plain"),

@@ -21,7 +21,7 @@ class StyleProfileTests(unittest.TestCase):
                 direction=dict(
                     accent="#123456",
                     art=dict(shadow="#000000"),
-                    beats=[dict(kind="onfootage", mode="behind-stack", start=1, end=3)],
+                    beats=[dict(kind="onfootage", mode="lapis-judul", start=1, end=3)],
                 )
             )
             styled = apply_style_profile({"styleProfile": preset}, clip)
@@ -35,10 +35,10 @@ class StyleProfileTests(unittest.TestCase):
 
     def test_auto_sfx_cues_and_soundbed_synthesis(self):
         beats = [
-            dict(kind="onfootage", mode="behind-stack", start=0.0, end=1.2),
-            dict(kind="onfootage", mode="wipe-bar", start=1.5, end=2.2),
-            dict(kind="onfootage", mode="halo-arc", start=2.5, end=4.0, nodes=[{"label": "A"}, {"label": "B"}]),
-            dict(kind="onfootage", mode="callout-leader", start=4.2, end=5.2, sfx=False),
+            dict(kind="onfootage", mode="lapis-judul", start=0.0, end=1.2),
+            dict(kind="onfootage", mode="bilah-rana", start=1.5, end=2.2),
+            dict(kind="onfootage", mode="busur-kompas", start=2.5, end=4.0, nodes=[{"label": "A"}, {"label": "B"}]),
+            dict(kind="onfootage", mode="tanda-tunjuk", start=4.2, end=5.2, sfx=False),
         ]
         self.assertEqual(on_footage.cues(beats, enabled=False), [])
         generated = on_footage.cues(beats, enabled=True)
@@ -64,7 +64,7 @@ class StyleProfileTests(unittest.TestCase):
         matte = np.zeros((1920, 1080), dtype=np.uint8)
         matte[320:1100, 380:700] = 255
         lit = frame.copy()
-        beat = dict(mode="behind-stack", start=0, end=2, bottom="TES", behind=True, mood="bara")
+        beat = dict(mode="lapis-judul", start=0, end=2, bottom="TES", behind=True, mood="bara")
         on_footage.paint(lit, beat, 0.8, "#E85A34", matte, 0.5, 320, dim=0.30, zoom_pulse=0.0)
         # Background outside matte dims noticeably; interior face stays untouched
         self.assertLess(float(lit[600:700, 60:140].mean()), float(frame[600:700, 60:140].mean()) - 15.0)

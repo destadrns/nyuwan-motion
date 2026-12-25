@@ -52,7 +52,7 @@ class Direction(unittest.TestCase):
     def test_brand_and_silence(self):
         paths = [self.project(str(i)) for i in range(5)]
         self.assertEqual(self.batch(paths), [])
-        b = self.project("b", theme="noir-crimson")
+        b = self.project("b", theme="senja-bara")
         self.assertIn("theme differs", str(self.batch([paths[0], b])))
         self.assertEqual(self.batch([paths[0], b], varied_brand=True), [])
 

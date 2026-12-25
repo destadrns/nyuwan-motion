@@ -486,7 +486,7 @@ export const OverlayCard: React.FC<{
           zIndex: 25,
           padding: theme.pixelMode ? '10px 22px' : '11px 26px',
           borderRadius: theme.pixelMode ? 4 : 999,
-          background: theme.id === 'clean-citrus' ? theme.accent : theme.id === 'arcade-pixel' ? '#0D1433' : 'rgba(13, 16, 22, 0.88)',
+          background: theme.id === 'arsip-kertas' ? theme.accent : theme.id === 'bahari-malam' ? '#0B1A20' : 'rgba(20, 11, 9, 0.88)',
           border: `2px solid ${mood.accent}`,
           boxShadow: theme.pixelMode ? `6px 6px 0px #000000` : `0 10px 30px rgba(0,0,0,0.45)`,
           display: 'inline-flex',
@@ -494,7 +494,7 @@ export const OverlayCard: React.FC<{
           gap: 10,
         }}
       >
-        <SparkleStar color={theme.id === 'clean-citrus' ? '#FFFFFF' : mood.accent} size={20} />
+        <SparkleStar color={theme.id === 'arsip-kertas' ? '#FFFFFF' : mood.accent} size={20} />
         <span style={{ fontFamily: theme.pixelMode ? FONTS.pixel : theme.monoFont, fontSize: theme.pixelMode ? 17 : 22, fontWeight: 700, letterSpacing: '0.08em', color: '#FFFFFF', textTransform: 'uppercase' }}>
           {beat.tag ?? beat.title}
         </span>

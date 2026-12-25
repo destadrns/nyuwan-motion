@@ -595,7 +595,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     )
     if foley:
         clip = dict(clip,mix=[*clip.get("mix",[]),foley])
-    rms_env = on_footage.audio_rms(edit, n, FPS) if any(b["kind"] == "onfootage" and b.get("mode") == "hud-pill" for b in beats) else None
+    rms_env = on_footage.audio_rms(edit, n, FPS) if any(b["kind"] == "onfootage" and on_footage.canonical_mode(b.get("mode")) == "strip-suara" for b in beats) else None
     edge_det = face_edge_detector()
     photos = {b["start"]:prepare_photo(base,b) for b in beats if "photo" in b}
     accents = {i:e for a,b,e in intervals(beats,n) for i in range(a,b)}
@@ -709,7 +709,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         try:
                             if any(j in panels or (retry and wider[j]) for j in range(i,end)):
                                 raise ValueError("preserve split or wider framing")
-                            height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else (1200 if beat.get("mode")=="behind-stack" else 860) if beat["kind"]=="onfootage" else 760 if beat.get("display") else 615
+                            height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else (1200 if on_footage.canonical_mode(beat.get("mode"))=="lapis-judul" else 860) if beat["kind"]=="onfootage" else 760 if beat.get("display") else 615
                             cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
                             live = beat["kind"]=="surround"
                             crossed = [c for c in cuts if i < c < end]

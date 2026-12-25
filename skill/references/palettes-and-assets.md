@@ -21,7 +21,7 @@ Use [Creative Direction](creative-direction.md) for production. Legacy examples 
 
 ## 2. 10 Broadcast Color Palettes (`TalkingHead`)
 
-Choose intentionally based on story & creator lighting (do NOT default to `noir-crimson`):
+Choose intentionally based on story & creator lighting (do NOT default to `senja-bara`):
 
 | Theme ID | Visual World / Inspiration | Best Fit | Palette Summary |
 | :--- | :--- | :--- | :--- |
@@ -29,10 +29,11 @@ Choose intentionally based on story & creator lighting (do NOT default to `noir-
 | `editorial-ivory` | Vox / Johnny Harris warm archival magazine | Education, explainers, journalism, essays | `#F4EFE6` warm paper, `#141413` ink, `#D9381E` vermilion, `#EAB308` marker |
 | `cobalt-studio` | Modern sports / podcast broadcast | Sports, podcast clips, creator commentary | `#081121` studio cobalt, `#F8FAFC` ice, `#FBBF24` gold, `#38BDF8` telemetry cyan |
 | `monochrome-ink` | Dan Koe minimalist luxury editorial | Philosophy, mindset, solo founder thoughts | `#09090B` obsidian, `#F5F5F4` bone white, `#EAB308` surgical highlighter |
-| `noir-crimson` | High-contrast dark cinema | Intense confession, crime, dramatic hooks | `#070507` noir, `#F43F5E` crimson bloom, `#F5C56B` champagne gold |
-| `clean-citrus` | Apple Keynote bright UI | Tech reviews, app tutorials, SaaS | `#F8F9FB` white, `#111318` dark cards, `#FF6A00` citrus orange |
-| `fresh-bounce` | Bright accents | Self-improvement, advice, quick tips | `#0B1604` olive, `#A3E635` lime pills, `#FFFFFF` bento cards |
-| `arcade-pixel` | Retro 8-bit game HUD | Gaming, indie dev, tech trivia | `#0B1026` twilight grid, `#22D3EE` cyan, `#FBBF24` gold, `#FB7185` coral |
+| `senja-bara` | Warm terracotta cinema | Intense confession, debate, dramatic hooks | `#140B09` shadow, `#E85A34` bara, `#E2AF34` kunyit gold |
+| `arsip-kertas` | Warm archival editorial | History, essays, business, journalism | `#F5EEE2` paper, `#1B140E` ink, `#C97A2B` ochre |
+| `bahari-malam` | Calm deep maritime teal | Science, tech, finance, growth | `#081115` deep sea, `#48A9A6` teal, `#F3ECE1` sand |
+| `kunyit-hangat` | Nusantara warm gold | Comedy, banter, quick tips, podcast | `#120F09` warm dark, `#E2AF34` kunyit, `#E85A34` bara |
+| `pandan-tenang` | Botanical calm sage | Habits, health, lifestyle, reflection | `#0A130F` deep leaf, `#5FA882` pandan, `#F5F3EC` ivory |
 | `kurzgesagt-cosmos` | Vibrant Kurzgesagt flat-vector space | Science, trivia, big comparisons, space, curiosity | `#120B38` cosmic indigo, `#FF4D8D` neon magenta, `#38BDF8` sky glow, `#22C55E` aurora |
 | `cartoon-pop` | Bright cartoon stick-figure explainer world | Fun storytelling, humor, fast explainers, pop facts | `#162B54` cartoon cobalt, `#FF5A36` coral-orange, `#FACC15` comic yellow, `#FFFFFF` crisp cards |
 

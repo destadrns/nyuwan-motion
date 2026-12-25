@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import os
@@ -14,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import asset_catalog as catalog
+import image_providers
 import plate_motion
 import public_images
 
@@ -111,6 +113,39 @@ class AssetPipelineTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             catalog.generation_policy({"imageProvider": "unknown"})
+
+    def test_image_provider_adapters_mocked_and_budgeted(self):
+        img_bytes = _jpeg_bytes(480, 640)
+        b64 = base64.b64encode(img_bytes).decode("ascii")
+        # OpenAI adapter
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "sk-dummy"}, clear=False):
+            with patch("image_providers._http_json", return_value={"data": [{"b64_json": b64}]}):
+                res = image_providers.generate_image("editorial road", self.base / "oa.jpg", provider="openai", budget=2, used_count=0)
+        self.assertEqual(res["origin"], "openai")
+        self.assertTrue(Path(res["src"]).is_file())
+        # Budget enforcement blocks over-limit call
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "sk-dummy"}, clear=False):
+            with self.assertRaises(RuntimeError):
+                image_providers.generate_image("x", self.base / "oa2.jpg", provider="openai", budget=2, used_count=2)
+        # fal.ai adapter
+        with patch.dict(os.environ, {"FAL_KEY": "fal-dummy"}, clear=False):
+            with patch("image_providers._http_json", return_value={"images": [{"url": "https://fal.media/out.jpg"}]}), \
+                 patch("image_providers._http_bytes", return_value=img_bytes):
+                res = image_providers.generate_image("forest mist", self.base / "fal.jpg", provider="fal", budget=1)
+        self.assertEqual(res["origin"], "fal")
+        self.assertTrue(Path(res["src"]).is_file())
+        # ComfyUI local adapter
+        with patch.dict(os.environ, {"COMFYUI_URL": "http://127.0.0.1:8188"}, clear=False):
+            with patch("image_providers._http_json", side_effect=[
+                {"prompt_id": "job-1"},
+                {"job-1": {"outputs": {"9": {"images": [{"filename": "a.png", "subfolder": "", "type": "output"}]}}}},
+            ]), patch("image_providers._http_bytes", return_value=img_bytes):
+                res = image_providers.generate_image("dark room", self.base / "cf.png", provider="comfyui", budget=1)
+        self.assertEqual(res["origin"], "comfyui")
+        self.assertTrue(Path(res["src"]).is_file())
+        # None policy always blocks
+        with self.assertRaises(RuntimeError):
+            image_providers.generate_image("x", self.base / "none.jpg", provider="none")
 
     def test_plate_motion_renders_bt709_all_presets(self):
         # Landscape source proves cover_resize works cleanly without aspect distortion.

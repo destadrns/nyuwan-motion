@@ -118,10 +118,11 @@ export type TalkingHeadThemeId =
   | 'editorial-ivory'
   | 'cobalt-studio'
   | 'monochrome-ink'
-  | 'noir-crimson'
-  | 'clean-citrus'
-  | 'fresh-bounce'
-  | 'arcade-pixel'
+  | 'senja-bara'
+  | 'arsip-kertas'
+  | 'bahari-malam'
+  | 'kunyit-hangat'
+  | 'pandan-tenang'
   | 'kurzgesagt-cosmos'
   | 'cartoon-pop';
 

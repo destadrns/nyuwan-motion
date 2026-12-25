@@ -44,7 +44,7 @@ Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir d
 ## Pemeriksaan teknis
 
 - Untuk audit lintas tema, ambil daftar terbaru dari OverlayBeat.type di src/types.ts dan TALKING_HEAD_THEMES di src/themes.ts. Cocokkan dengan tipe unik di data uji. Isi parameter yang dibutuhkan setiap adegan, termasuk sumber media dan cueSec. Uji awal, aksi, dan akhir. Bandingkan kontras pada latar terang dan gelap. Gambar statis hanya membuktikan frame yang diambil. Katalog lama bisa melewatkan tipe baru.
-- Untuk kronologi nyata, timeline-journey memakai garis dan titik tanpa kotak. Periksa label serta detail pada fresh-bounce dan cartoon-pop. Jangan jadikan linimasa pola wajib tiap klip.
+- Untuk kronologi nyata, timeline-journey memakai garis dan titik tanpa kotak. Periksa label serta detail pada pandan-tenang dan cartoon-pop. Jangan jadikan linimasa pola wajib tiap klip.
 
 - Sebelum bundle Remotion, jalankan python scripts/generate_sfx.py. Periksa audio di MP4 karena gambar diam bisa lolos saat WAV belum tersedia.
 - Periksa jumlah frame terdekode, durasi audio dan video. Untuk RIFE, --realtime mempertahankan durasi, --factor 2 menggandakannya. Uji input satu detik pada 60 fps harus menghasilkan 60 atau 120 frame sesuai mode. Matte menggunakan batas akhir eksklusif.

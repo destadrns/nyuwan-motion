@@ -11,7 +11,7 @@ import type {
 } from './types';
 
 const DEFAULT_TALKING: TalkingHeadProps = {
-  theme: 'noir-crimson',
+  theme: 'senja-bara',
   durationSec: 8,
   fps: 30,
   cameraPush: false,

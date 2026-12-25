@@ -509,14 +509,14 @@ export const Captions: React.FC<{
                 WebkitTextStroke: '4px rgba(0,0,0,0.88)',
                 paintOrder: 'stroke fill',
                 textShadow:
-                  theme.id === 'noir-crimson'
+                  theme.id === 'senja-bara'
                     ? `0 0 24px ${accentColor}88, 0 8px 24px rgba(0,0,0,0.92)`
                     : '0 6px 22px rgba(0,0,0,0.92)',
               }}
             >
               {derivedHighlight}
             </span>
-            {theme.id === 'noir-crimson' && <SparkleStar color={theme.secondary} size={26} delayFrames={2} />}
+            {theme.id === 'senja-bara' && <SparkleStar color={theme.secondary} size={26} delayFrames={2} />}
           </div>
         )}
       </div>
@@ -649,7 +649,7 @@ export const Captions: React.FC<{
                   padding: pop ? '6px 18px' : '6px 4px',
                   borderRadius: 18,
                   background: isSpeaking ? theme.accent : 'transparent',
-                  color: isSpeaking ? (theme.id === 'fresh-bounce' ? '#0A1504' : '#FFFFFF') : '#FFFFFF',
+                  color: isSpeaking ? (theme.id === 'kunyit-hangat' || theme.id === 'pandan-tenang' ? '#120F09' : '#FFFFFF') : '#FFFFFF',
                   transform: `scale(${isSpeaking ? 1.08 : 1})`,
                   WebkitTextStroke: isSpeaking ? '0px transparent' : '3px rgba(0,0,0,0.85)',
                   paintOrder: 'stroke fill',
