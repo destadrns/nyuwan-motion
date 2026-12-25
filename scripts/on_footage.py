@@ -1,16 +1,15 @@
 """In-scene (on-footage) motion graphics composited live around the tracked speaker.
 
-Original Nyuwanlex "Sobekan Kertas, Selotip & 3D" editorial language — fibrous torn
-paper scraps, translucent masking tape, wet bristle-grain brush swipes, curved pen
-arrows, and auto-cached MIT Microsoft Fluent 3D die-cut stickers (offline vector
-fallback included; zero AI HUD glow, zero card/box/capsule containers):
+Original Nyuwanlex multi-variant editorial kit — every mode defaults to a distinct
+breathable treatment (zero uniform card/paper-slab spam, zero AI HUD glow, zero
+card containers) with optional `variant` overrides:
 
-  lapis-judul      Torn cream paper + masking tape + 3D paperclip behind head matte
-  busur-kompas     2-3 torn paper scraps pinned with tape & 3D stickers linked by ink
-  tanda-tunjuk     Pinned torn note + 3D pushpin + curved arrow off the face/ear
-  strip-suara      Torn notepad rows + 3D stickers + serif numbers (or ink RMS tape)
-  susun-tipografi  Torn memo lead + 3D megaphone + punch over bristle brush swipe
-  bilah-rana       Diagonal ripped-paper wipe + torn accent label & 3D label sticker
+  lapis-judul      bare* (clean behind-head type) | stabilo | poster | paper
+  busur-kompas     paper* (torn scraps + tape + 3D) | stickers | steps
+  tanda-tunjuk     arrow* (bare note + curved arrow) | paper
+  strip-suara      editorial* (serif numerals + active brush) | bar | paper
+  susun-tipografi  brush* (bare italic + bristle punch) | minimal | paper
+  bilah-rana       wipe* (slim ink wipe + swipe label) | paper
 """
 
 from functools import lru_cache
@@ -245,10 +244,32 @@ def audio_rms(media_path, n_frames, fps=FPS):
     return cv.GaussianBlur(out.reshape(1, -1), (5, 1), 1.0).ravel()
 
 
+VARIANTS = {
+    "lapis-judul": ("bare", "stabilo", "poster", "paper"),
+    "busur-kompas": ("paper", "stickers", "steps"),
+    "tanda-tunjuk": ("arrow", "paper"),
+    "strip-suara": ("editorial", "bar", "paper"),
+    "susun-tipografi": ("brush", "minimal", "paper"),
+    "bilah-rana": ("wipe", "paper"),
+}
+
+
+def resolve_variant(beat):
+    mode = canonical_mode(beat.get("mode"))
+    choices = VARIANTS.get(mode, ())
+    if not choices:
+        return None
+    v = beat.get("variant")
+    return choices[0] if v is None else str(v).strip().lower()
+
+
 def validate(beat):
     mode = canonical_mode(beat.get("mode"))
     if mode not in MODES:
         raise ValueError(f"Choose onfootage mode from {sorted(MODES)}")
+    variant = resolve_variant(beat)
+    if variant not in VARIANTS[mode]:
+        raise ValueError(f"Choose {mode} variant from {VARIANTS[mode]}")
     mood = beat.get("mood", "bara")
     if mood not in MOODS:
         raise ValueError(f"Choose mood from {sorted(MOODS)}")
@@ -638,6 +659,7 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor, online=True
     if a <= 0.01:
         return
     seed = _beat_seed(beat, 1)
+    variant = resolve_variant(beat) or "bare"
     top = str(beat.get("top", "")).upper()
     bot = str(beat.get("bottom", beat.get("anchor", ""))).upper()
     pill = str(beat.get("pill", "")).strip()
@@ -645,51 +667,93 @@ def _paint_behind_stack(layer, beat, p_in, p_out, rgb, mood, anchor, online=True
     dy = int(16 * (1.0 - p_in))
 
     top_margin = 104
-    base_pill = 38 if pill else 0
-    base_gap = 12 if pill else 0
-    base_top = 84 if top else 0
-    base_bot = 114 if bot else 0
-    unit_h = base_pill + base_gap + base_top + base_bot + 44
+    base_pill = 42 if pill else 0
+    base_gap = 14 if pill else 0
+    base_top = 108 if top else 0
+    base_bot = 132 if bot else 0
+    unit_h = base_pill + base_gap + base_top + base_bot + (44 if variant == "paper" else 22)
     budget = max(120, head_top_y - top_margin + 18)
-    scale = float(np.clip(budget / max(unit_h, 1), 0.48, 1.04))
-    tf = _fit_font("display", top, 540, int(base_top * scale), 700) if top else None
-    bf = _fit_font("display", bot, 560, int((base_bot if top else 132) * scale), 800) if bot else None
-    pf = _font("serif", max(26, int(40 * scale))) if pill else None
+    scale = float(np.clip(budget / max(unit_h, 1), 0.48, 1.06))
+    cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
     label_txt = (pill.capitalize() if pill.isupper() else pill) if pill else ""
 
-    text_w = max(
-        tf.getlength(top) if tf else 0,
-        bf.getlength(bot) if bf else 0,
-        pf.getlength(label_txt) + 48 if pf else 0,
-    )
-    paper_w = int(np.clip(text_w + 116, 360, 700))
-    paper_h = int((pf.size + 10 if pf else 0) + (tf.size * 0.92 if tf else 0) + (bf.size * 1.02 if bf else 0) + 46)
-    cx = int(np.clip((head_cx + W // 2) * 0.5, 360, 720))
-    y_base = int(beat["y"]) if "y" in beat else max(top_margin, head_top_y + 4 - paper_h)
-    px = int(np.clip(cx - paper_w // 2, 48, W - 48 - paper_w))
-    py = max(56, y_base - 24) + dy
+    if variant == "paper":
+        tf = _fit_font("display", top, 540, int(84 * scale), 700) if top else None
+        bf = _fit_font("display", bot, 560, int((114 if top else 132) * scale), 800) if bot else None
+        pf = _font("serif", max(26, int(40 * scale))) if pill else None
+        text_w = max(tf.getlength(top) if tf else 0, bf.getlength(bot) if bf else 0, pf.getlength(label_txt) + 48 if pf else 0)
+        paper_w = int(np.clip(text_w + 116, 360, 700))
+        paper_h = int((pf.size + 10 if pf else 0) + (tf.size * 0.92 if tf else 0) + (bf.size * 1.02 if bf else 0) + 46)
+        y_base = int(beat["y"]) if "y" in beat else max(top_margin, head_top_y + 4 - paper_h)
+        px = int(np.clip(cx - paper_w // 2, 48, W - 48 - paper_w))
+        py = max(56, y_base - 24) + dy
+        _paste_rgba(layer, _torn_paper_strip(paper_w, paper_h, CREAM_PAPER, seed, -3), (px - 28, py - 28), alpha=a)
+        _paste_rgba(layer, _masking_tape(112, 30, seed + 1, -34), (px - 36, py - 10), alpha=a)
+        _paste_rgba(layer, _masking_tape(112, 30, seed + 2, 26), (px + paper_w - 86, py - 16), alpha=a)
+        st_sz = max(50, int(82 * scale))
+        _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "clip"), st_sz, 6, -24, online=online), (px - 20, py - st_sz // 2 - 4), alpha=a)
+        cur_y = py + 22
+        if pf and label_txt:
+            _print_text(layer, (int(px + (paper_w - pf.getlength(label_txt)) * 0.5 + 14), cur_y), label_txt, pf, (176, 52, 32), radius=-1, alpha=a)
+            cur_y += pf.size + 8
+        if tf:
+            _print_text(layer, (int(px + (paper_w - tf.getlength(top)) * 0.5), cur_y), top, tf, (28, 24, 20), radius=-1, alpha=a)
+            cur_y += int(tf.size * 0.90)
+        if bf:
+            _print_text(layer, (int(px + (paper_w - bf.getlength(bot)) * 0.5), cur_y), bot, bf, (20, 16, 12), radius=-1, alpha=a)
+        return
 
-    # Torn cream paper scrap + two translucent masking tapes + 3D paperclip sticker behind head matte.
-    paper = _torn_paper_strip(paper_w, paper_h, CREAM_PAPER, seed, -3)
-    _paste_rgba(layer, paper, (px - 28, py - 28), alpha=a)
-    _paste_rgba(layer, _masking_tape(112, 30, seed + 1, -34), (px - 36, py - 10), alpha=a)
-    _paste_rgba(layer, _masking_tape(112, 30, seed + 2, 26), (px + paper_w - 86, py - 16), alpha=a)
-    st_key = beat.get("sticker", "clip")
-    st_sz = max(50, int(82 * scale))
-    _paste_rgba(layer, _die_cut_sticker(st_key, st_sz, 6, -24, online=online), (px - 20, py - st_sz // 2 - 4), alpha=a)
+    # Breathable borderless variants ("bare", "stabilo", "poster") — ZERO paper slab behind head!
+    if variant == "poster":
+        tf = _fit_font("display", top, 900, int(116 * scale), 800) if top else None
+        bf = _fit_font("display", bot, 900, int((146 if top else 172) * scale), 800) if bot else None
+        pf = _font("serif", max(28, int(42 * scale))) if pill else None
+    else:
+        tf = _fit_font("display", top, 860, int(102 * scale), 700) if top else None
+        bf = _fit_font("display", bot, 840, int((128 if top else 160) * scale), 800) if bot else None
+        pf = _font("serif", max(28, int(42 * scale))) if pill else None
 
-    cur_y = py + 22
+    total_h = (pf.size + int(12 * scale) if pf else 0) + (int(tf.size * 0.90) if tf else 0) + (int(bf.size * 0.94) if bf else 0)
+    y_base = int(beat["y"]) if "y" in beat else max(top_margin, head_top_y + 10 - total_h)
+    cur_y = y_base + dy
+    d = ImageDraw.Draw(layer)
+
     if pf and label_txt:
-        tx = int(px + (paper_w - pf.getlength(label_txt)) * 0.5 + 14)
-        _print_text(layer, (tx, cur_y), label_txt, pf, (176, 52, 32), radius=-1, alpha=a)
-        cur_y += pf.size + 8
+        tw = pf.getlength(label_txt)
+        tx = int(np.clip(cx - tw * 0.5, 84, W - 84 - tw))
+        if variant == "poster":
+            # Quiet wide hairline rule flanking eyebrow (A24 documentary title style)
+            mid_y = cur_y + pf.size * 0.54
+            d.line([(max(72, tx - 56), mid_y), (tx - 16, mid_y)], fill=(*rgb, int(225 * a)), width=2)
+            d.line([(tx + tw + 16, mid_y), (min(W - 72, tx + tw + 56), mid_y)], fill=(*rgb, int(225 * a)), width=2)
+            _print_text(layer, (tx, cur_y), label_txt, pf, IVORY, alpha=a)
+        else:
+            _print_text(layer, (tx, cur_y), label_txt, pf, rgb if variant == "bare" else IVORY, alpha=a)
+            _hand_underline(d, tx - 2, cur_y + pf.size + 2, tw + 4, (*rgb, int(225 * a)), width=3, progress=min(1.0, p_in * 1.15), seed=seed)
+        cur_y += pf.size + int(12 * scale)
+
     if tf:
-        tx = int(px + (paper_w - tf.getlength(top)) * 0.5)
-        _print_text(layer, (tx, cur_y), top, tf, (28, 24, 20), radius=-1, alpha=a)
+        tw = tf.getlength(top)
+        tx = int(np.clip(cx - tw * 0.5, 56, W - 56 - tw))
+        _print_text(layer, (tx, cur_y), top, tf, IVORY, alpha=a)
         cur_y += int(tf.size * 0.90)
+
     if bf:
-        bx = int(px + (paper_w - bf.getlength(bot)) * 0.5)
-        _print_text(layer, (bx, cur_y), bot, bf, (20, 16, 12), radius=-1, alpha=a)
+        tw = bf.getlength(bot)
+        bx = int(np.clip(cx - tw * 0.5, 64, W - 64 - tw))
+        if variant == "stabilo":
+            # Single tight wet-bristle swipe strictly behind the punch word (never a whole-stack slab).
+            sw_p = min(1.0, max(0.0, (p_in - 0.04) / 0.36))
+            _paste_rgba(layer, _brush_swipe(int(tw + 38), int(bf.size + 14), rgb, seed + 4, -3), (bx - 42, cur_y - 16), alpha=a, wipe_p=sw_p)
+            if sw_p > 0.30:
+                _print_text(layer, (bx, cur_y), bot, bf, _ink_on(rgb), radius=-1, alpha=a)
+        elif variant == "poster":
+            _print_text(layer, (bx, cur_y), bot, bf, IVORY, alpha=a)
+            _hand_underline(d, bx, cur_y + bf.size + 6, tw, (*rgb, int(235 * a)), width=5, progress=min(1.0, p_in * 1.1), seed=seed + 7)
+        else:
+            # "bare": crisp accent editorial display directly on footage + subtle thin ink rule
+            _print_text(layer, (bx, cur_y), bot, bf, rgb, alpha=a)
+            _hand_underline(d, bx + int(tw * 0.08), cur_y + bf.size + 4, tw * 0.84, (*IVORY, int(195 * a)), width=3, progress=min(1.0, p_in * 1.1), seed=seed + 9)
 
 
 _ANCHOR_STATE = {}
@@ -760,18 +824,18 @@ def _format_count_label(label, progress):
 
 
 def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor, online=True):
-    """Torn-paper scraps pinned with translucent masking tape + 3D die-cut stickers (user favorite #1)."""
+    """Variants: paper* (torn scraps + tape + 3D), stickers (floating 3D + brush), steps (clean numerals)."""
     a = p_in * p_out
     if a <= 0.01:
         return
     nodes = beat["nodes"]
     count = len(nodes)
     seed = _beat_seed(beat, 21)
+    variant = resolve_variant(beat) or "paper"
     hx, hy, hw = anchor
     d = ImageDraw.Draw(layer)
     active_f = min(count - 1e-4, max(0.0, u * count * 1.12))
     active_idx = int(active_f)
-    # Place 2 or 3 scraps in a natural balanced crown arch strictly above the speaker's face.
     top_y = max(150, min(280, hy - 140))
     if count == 2:
         centers = [(int(W * 0.30), top_y + 42, -5), (int(W * 0.70), top_y + 24, 4)]
@@ -781,6 +845,56 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor, online=True)
             (int(W * 0.50), top_y - 12, 3),
             (int(W * 0.81), top_y + 72, -4),
         ]
+
+    if variant == "stickers":
+        for j, (node, (cx, cy, ang_q)) in enumerate(zip(nodes, centers)):
+            enter_t = j * (0.44 / max(1, count))
+            np_in = _motion((u - enter_t) / 0.24, mood) * p_out
+            if np_in <= 0.02:
+                continue
+            is_active = j == active_idx
+            node_alpha = np_in * (1.0 if is_active else 0.84)
+            raw_lbl = str(node["label"]).strip()
+            st_key = node.get("sticker") or ("money" if ("jt" in raw_lbl.lower() or "rb" in raw_lbl.lower()) and j == count - 1 else node.get("icon", "spark"))
+            sz = 108 if is_active else 88
+            st = _die_cut_sticker(st_key, sz, 7, ang_q * 2, online=online)
+            _paste_rgba(layer, st, (cx - st.width // 2, cy - 22 - int(12 * (1.0 - np_in))), alpha=node_alpha)
+            lf = _fit_font("sans", raw_lbl, 220, 28 if is_active else 24, 800 if is_active else 700)
+            tw = lf.getlength(raw_lbl)
+            lx = int(np.clip(cx - tw * 0.5, 52, W - 52 - tw))
+            ly = cy + sz + 18
+            if is_active:
+                _paste_rgba(layer, _brush_swipe(int(tw + 26), lf.size + 12, rgb, seed + 30 + j, -2), (lx - 34, ly - 24), alpha=node_alpha)
+                _print_text(layer, (lx, ly), raw_lbl, lf, _ink_on(rgb), radius=-1, alpha=node_alpha)
+            else:
+                _print_text(layer, (lx, ly), raw_lbl, lf, IVORY, alpha=node_alpha)
+        return
+
+    if variant == "steps":
+        nf = _font("serif", 58)
+        lf = _font("sans", 27, 700)
+        for j in range(count - 1):
+            seg_p = min(1.0, max(0.0, (u - j * 0.24) / 0.24)) * p_out
+            if seg_p > 0.02:
+                x0, y0, _ = centers[j]
+                x1, y1, _ = centers[j + 1]
+                d.line([(x0 + 62, y0 + 28), (x0 + 62 + (x1 - x0 - 124) * seg_p, y0 + 28 + (y1 - y0) * seg_p)], fill=(*rgb, int(215 * a)), width=3)
+        for j, (node, (cx, cy, _)) in enumerate(zip(nodes, centers)):
+            np_in = _motion((u - j * (0.44 / max(1, count))) / 0.24, mood) * p_out
+            if np_in <= 0.02:
+                continue
+            is_active = j == active_idx
+            alpha_j = np_in * (1.0 if is_active else 0.72)
+            ntxt = f"0{j + 1}"
+            _print_text(layer, (cx - nf.getlength(ntxt) * 0.5, cy - 12), ntxt, nf, rgb if is_active else IVORY, alpha=alpha_j)
+            lbl = str(node["label"])
+            tw = lf.getlength(lbl)
+            lx = int(np.clip(cx - tw * 0.5, 48, W - 48 - tw))
+            _print_text(layer, (lx, cy + 54), lbl, lf, IVORY, alpha=alpha_j)
+            if is_active:
+                _hand_underline(d, lx, cy + 54 + lf.size + 6, tw, (*rgb, int(240 * alpha_j)), width=4, progress=min(1.0, np_in * 1.1), seed=seed + j)
+        return
+
     # Connecting hand-drawn curved pen arrows behind paper scraps
     for j in range(count - 1):
         seg_p = min(1.0, max(0.0, (u - j * 0.24) / 0.24)) * p_out
@@ -799,7 +913,6 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor, online=True)
         is_active = j == active_idx
         node_alpha = np_in * (1.0 if is_active else 0.86)
         raw_lbl = str(node["label"]).strip()
-        # Split "Rp100rb/jam" cleanly into stat + subtle unit when "/" present
         parts = raw_lbl.split("/", 1)
         stat = parts[0].strip()
         unit = ("/ " + parts[1].strip()) if len(parts) > 1 else ""
@@ -826,12 +939,13 @@ def _paint_halo_arc(layer, beat, u, p_in, p_out, rgb, mood, anchor, online=True)
 
 
 def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor, online=True):
-    """Torn note pinned with a 3D pushpin outside the face/ear + natural curved ink arrow."""
+    """Variants: arrow* (bare editorial text + curved ink arrow off face) | paper (pinned torn note)."""
     a = p_in * p_out
     if a <= 0.01:
         return
     d = ImageDraw.Draw(layer)
     seed = _beat_seed(beat, 41)
+    variant = resolve_variant(beat) or "arrow"
     hx, hy, hw = anchor
     if "target" in beat:
         tx = int(beat["target"][0] * W)
@@ -846,22 +960,29 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor, online
     sub = str(beat.get("sub", ""))
     tf = _fit_font("display", title, 280, 44, 800)
     sf = _fit_font("serif", sub, 270, 34) if sub else None
-    nw = int(np.clip(max(tf.getlength(title), sf.getlength(sub) if sf else 0) + 64, 210, 340))
-    nh = int(tf.size + (sf.size + 14 if sf else 0) + 44)
+    nw = int(np.clip(max(tf.getlength(title), sf.getlength(sub) if sf else 0) + (64 if variant == "paper" else 16), 200, 340))
+    nh = int(tf.size + (sf.size + 14 if sf else 0) + (44 if variant == "paper" else 18))
     bx = max(36, min(72, tx - nw - 32)) if side == "left" else min(W - 36 - nw, max(W - 72 - nw, tx + 24))
     by = int(np.clip(ty - nh - 120, 180, 740)) + int(14 * (1.0 - p_in))
     ba = _motion(max(0.0, (p_in - 0.05) / 0.95), mood) * p_out
     if ba > 0.02:
-        paper = _torn_paper_strip(nw, nh, CREAM_PAPER, seed, 4 if side == "right" else -4)
-        _paste_rgba(layer, paper, (bx - 28, by - 28), alpha=ba)
-        _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "pin"), 68, 5, 18 if side == "right" else -18, online=online), (bx + nw // 2 - 48, by - 52), alpha=ba)
-        _print_text(layer, (bx + 30, by + 20), title, tf, (22, 18, 14), radius=-1, alpha=ba)
-        if sf:
-            _print_text(layer, (bx + 30, by + 22 + tf.size), sub, sf, (176, 52, 32), radius=-1, alpha=ba)
+        if variant == "paper":
+            paper = _torn_paper_strip(nw, nh, CREAM_PAPER, seed, 4 if side == "right" else -4)
+            _paste_rgba(layer, paper, (bx - 28, by - 28), alpha=ba)
+            _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "pin"), 68, 5, 18 if side == "right" else -18, online=online), (bx + nw // 2 - 48, by - 52), alpha=ba)
+            _print_text(layer, (bx + 30, by + 20), title, tf, (22, 18, 14), radius=-1, alpha=ba)
+            if sf:
+                _print_text(layer, (bx + 30, by + 22 + tf.size), sub, sf, (176, 52, 32), radius=-1, alpha=ba)
+        else:
+            tx0 = bx if side == "left" else bx + nw - tf.getlength(title)
+            _print_text(layer, (tx0, by), title, tf, IVORY, alpha=ba)
+            _hand_underline(d, tx0 - 2, by + tf.size + 6, tf.getlength(title) + 4, (*rgb, int(238 * ba)), width=4, progress=min(1.0, ba * 1.1), seed=seed)
+            if sf:
+                sx0 = bx if side == "left" else bx + nw - sf.getlength(sub)
+                _print_text(layer, (sx0, by + tf.size + 14), sub, sf, rgb, alpha=ba)
 
-    # Smooth curved ink arrow pointing cleanly from bottom of pinned note down to outer shoulder dot.
     sx = int(bx + nw * 0.5)
-    sy = int(by + nh + 18)
+    sy = int(by + nh + (18 if variant == "paper" else 8))
     mx = int(sx + (tx - sx) * 0.45)
     my = int(sy + (ty - sy) * 0.58)
     arrow_p = min(1.0, max(0.0, (p_in - 0.14) / 0.86))
@@ -871,16 +992,17 @@ def _paint_callout_leader(layer, beat, u, p_in, p_out, rgb, mood, anchor, online
 
 
 def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val, online=True):
-    """Torn notepad strips with masking tape & 3D stickers, or single tape voice strip."""
+    """Variants: editorial* (bare serif numbers + active brush) | bar (Swiss vertical tick) | paper (torn notepad)."""
     a = p_in * p_out
     if a <= 0.01:
         return
     seed = _beat_seed(beat, 61)
+    variant = resolve_variant(beat) or "editorial"
     if "items" in beat:
         items = beat["items"]
         count = len(items)
         base_y = int(beat.get("y", 772))
-        align_x = int(beat.get("x", 82))
+        align_x = int(beat.get("x", 78))
         numbered = bool(beat.get("numbered", True))
         a_t, b_t = float(beat["start"]), float(beat["end"])
         span = max(0.01, b_t - a_t)
@@ -890,40 +1012,77 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val, online=True
         ]
         now = a_t + u * span
         active_idx = max((j for j, st in enumerate(starts) if now >= st - 0.04), default=0)
-        nf = _font("serif", 36)
+        nf = _font("serif", 44 if variant == "editorial" else 36)
+        if variant != "paper":
+            sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(sc)
+            for j, item in enumerate(items):
+                ip = _motion((now - starts[j]) / 0.30, mood) * p_out
+                if ip <= 0.02:
+                    continue
+                is_active = j == active_idx
+                f = _font("display", 40 if is_active else 33, 800 if is_active else 700)
+                tw = f.getlength(str(item["label"]).upper())
+                y0 = base_y + j * 102
+                sd.ellipse((max(0, align_x - 36), max(0, y0 - 18), min(W, align_x + tw + 150), min(H, y0 + 82)),
+                           fill=(12, 10, 8, int((84 if is_active else 58) * ip)))
+            layer.alpha_composite(sc.filter(ImageFilter.GaussianBlur(28)))
+        d = ImageDraw.Draw(layer)
         for j, item in enumerate(items):
             ip = _motion((now - starts[j]) / 0.30, mood) * p_out
             if ip <= 0.02:
                 continue
             is_active = j == active_idx
-            alpha_j = ip * (1.0 if is_active else 0.90)
-            slide_x = int((1.0 - min(1.0, ip)) * -24)
-            f = _font("display", 35 if is_active else 30, 800)
+            alpha_j = ip * (1.0 if is_active else 0.80)
+            slide_x = int((1.0 - min(1.0, ip)) * -22)
+            f = _font("display", 40 if is_active else 33, 800 if is_active else 700) if variant != "paper" else _font("display", 35 if is_active else 30, 800)
             num_txt = str(item.get("num") or f"{j + 1:02d}")
             raw_lbl = str(item["label"]).upper()
             lbl = _format_count_label(raw_lbl, max(0.0, (now - starts[j]) / 0.45))
             tw = f.getlength(lbl)
-            pw = int(np.clip((60 if numbered else 14) + tw + 92, 260, 560))
-            ph = 66 if is_active else 58
-            y0 = base_y + j * 118
             x0 = align_x + slide_x
-            # Active strip takes the mood accent; final warning strip in warm terracotta when inactive.
-            bg_col = rgb if is_active else CREAM_PAPER
-            ink = _ink_on(bg_col)
-            wipe_p = min(1.0, max(0.0, (now - starts[j]) / 0.16))
-            ang_q = -3 if j % 2 == 0 else 2
-            _paste_rgba(layer, _torn_paper_strip(pw, ph, bg_col, seed + j * 5, ang_q), (x0 - 28, y0 - 28), alpha=alpha_j, wipe_p=wipe_p)
-            _paste_rgba(layer, _masking_tape(58, 22, seed + 25 + j, -24 if j % 2 == 0 else 20), (x0 + pw - 42, y0 - 10), alpha=alpha_j * wipe_p)
-            st_key = item.get("sticker") or ("hourglass" if "bep" in raw_lbl.lower() or "bulan" in raw_lbl.lower() else item.get("icon", "spark"))
-            st_sz = 76 if is_active else 66
-            _paste_rgba(layer, _die_cut_sticker(st_key, st_sz, 6, -10 if j % 2 == 0 else 10, online=online), (x0 - 44, y0 - 22), alpha=alpha_j)
-            if wipe_p > 0.65:
-                tx = x0 + 56
-                ty = y0 + (ph - f.size) // 2 - 2
+            if variant == "paper":
+                pw = int(np.clip((60 if numbered else 14) + tw + 92, 260, 560))
+                ph = 66 if is_active else 58
+                y0 = base_y + j * 118
+                bg_col = rgb if is_active else CREAM_PAPER
+                ink = _ink_on(bg_col)
+                wipe_p = min(1.0, max(0.0, (now - starts[j]) / 0.16))
+                _paste_rgba(layer, _torn_paper_strip(pw, ph, bg_col, seed + j * 5, -3 if j % 2 == 0 else 2), (x0 - 28, y0 - 28), alpha=alpha_j, wipe_p=wipe_p)
+                _paste_rgba(layer, _masking_tape(58, 22, seed + 25 + j, -24 if j % 2 == 0 else 20), (x0 + pw - 42, y0 - 10), alpha=alpha_j * wipe_p)
+                st_key = item.get("sticker") or ("hourglass" if "bep" in raw_lbl.lower() or "bulan" in raw_lbl.lower() else item.get("icon", "spark"))
+                _paste_rgba(layer, _die_cut_sticker(st_key, 76 if is_active else 66, 6, -10 if j % 2 == 0 else 10, online=online), (x0 - 44, y0 - 22), alpha=alpha_j)
+                if wipe_p > 0.65:
+                    tx = x0 + 56
+                    ty = y0 + (ph - f.size) // 2 - 2
+                    if numbered:
+                        _print_text(layer, (tx, ty - 2), num_txt, nf, ink, radius=-1, alpha=alpha_j)
+                        tx += 46
+                    _print_text(layer, (tx, ty), lbl, f, ink, radius=-1, alpha=alpha_j)
+            elif variant == "bar":
+                y0 = base_y + j * 94
+                bar_c = (*rgb, int(250 * alpha_j)) if is_active else (*IVORY, int(118 * alpha_j))
+                d.rectangle((x0, y0 + 6, x0 + (7 if is_active else 4), y0 + 58), fill=bar_c)
+                tx = x0 + 24
                 if numbered:
-                    _print_text(layer, (tx, ty - 2), num_txt, nf, ink, radius=-1, alpha=alpha_j)
-                    tx += 46
-                _print_text(layer, (tx, ty), lbl, f, ink, radius=-1, alpha=alpha_j)
+                    _print_text(layer, (tx, y0 + 6), num_txt, nf, rgb if is_active else IVORY, alpha=alpha_j)
+                    tx += 54
+                _print_text(layer, (tx, y0 + (8 if is_active else 12)), lbl, f, IVORY, alpha=alpha_j)
+            else:
+                # "editorial": bare serif numerals + crisp text; only active row gets a tight brush swipe.
+                y0 = base_y + j * 102
+                tx = x0
+                if numbered:
+                    _print_text(layer, (tx, y0), num_txt, nf, rgb if is_active else IVORY, alpha=alpha_j)
+                    tx += 60
+                if is_active:
+                    sw_p = min(1.0, max(0.0, (now - starts[j]) / 0.18))
+                    _paste_rgba(layer, _brush_swipe(int(tw + 28), f.size + 14, rgb, seed + j * 13, -3 if j % 2 == 0 else 2), (tx - 34, y0 - 20), alpha=alpha_j, wipe_p=sw_p)
+                    if sw_p > 0.35:
+                        _print_text(layer, (tx, y0 + 4), lbl, f, _ink_on(rgb), radius=-1, alpha=alpha_j)
+                else:
+                    _print_text(layer, (tx, y0 + 6), lbl, f, IVORY, alpha=alpha_j)
+                    _hand_underline(d, tx, y0 + f.size + 12, tw, (*rgb, int(210 * alpha_j)), width=3, progress=min(1.0, ip * 1.1), seed=seed + j * 7)
         return
 
     lbl = str(beat["label"]).upper()
@@ -931,79 +1090,117 @@ def _paint_hud_pill(layer, beat, u, p_in, p_out, rgb, mood, rms_val, online=True
     has_wave = bool(beat.get("waveform", True))
     tw = f.getlength(lbl)
     wave_w = 114 if has_wave else 0
-    pw = int(tw + 96 + wave_w)
+    pw = int(tw + 52 + wave_w) if variant != "paper" else int(tw + 96 + wave_w)
     px = (W - pw) // 2 if beat.get("align") == "center" else int(beat.get("x", 72))
     py = int(beat.get("y", 214)) - int(14 * (1.0 - p_in))
-    _paste_rgba(layer, _torn_paper_strip(pw, 58, CREAM_PAPER, seed, -2), (px - 28, py - 28), alpha=a)
-    _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "megaphone"), 66, 5, -12, online=online), (px - 36, py - 20), alpha=a)
-    _print_text(layer, (px + 54, py + 12), lbl, f, (22, 18, 14), radius=-1, alpha=a)
+    if variant == "paper":
+        _paste_rgba(layer, _torn_paper_strip(pw, 58, CREAM_PAPER, seed, -2), (px - 28, py - 28), alpha=a)
+        _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "megaphone"), 66, 5, -12, online=online), (px - 36, py - 20), alpha=a)
+        _print_text(layer, (px + 54, py + 12), lbl, f, (22, 18, 14), radius=-1, alpha=a)
+        bar_base = (32, 26, 20)
+        wx0 = int(px + 70 + tw)
+    else:
+        _paste_rgba(layer, _brush_swipe(int(tw + 26), f.size + 14, rgb, seed, -2), (px - 30, py - 14), alpha=a, wipe_p=min(1.0, p_in * 1.15))
+        _print_text(layer, (px + 2, py + 10), lbl, f, _ink_on(rgb), radius=-1, alpha=a)
+        bar_base = IVORY
+        wx0 = int(px + 34 + tw)
     if has_wave:
         d = ImageDraw.Draw(layer)
-        wx0 = int(px + 70 + tw)
         for k in range(10):
             taper = sin(pi * (k + 0.5) / 10)
             phase = 0.52 + 0.48 * abs(sin(u * 24.0 + k * 0.85))
             amp = max(0.14, min(1.0, rms_val * phase * (0.45 + 0.75 * taper)))
             bh = int(6 + 28 * amp)
             x = wx0 + k * 10
-            d.line([(x, py + 29 - bh // 2), (x, py + 29 + bh // 2)], fill=(*(rgb if k % 2 == 0 else (32, 26, 20)), int(242 * a)), width=4)
+            d.line([(x, py + 27 - bh // 2), (x, py + 27 + bh // 2)], fill=(*(rgb if k % 2 == 0 else bar_base), int(242 * a)), width=4)
 
 
 def _paint_type_cluster(layer, beat, p_in, p_out, rgb, online=True):
-    """Torn memo lead + 3D megaphone sticker + bold punch over wet bristle-grain brush swipe."""
+    """Variants: brush* (bare italic lead + wet bristle punch) | minimal (scale + thin rule) | paper (memo scrap)."""
     a = p_in * p_out
     if a <= 0.01:
         return
     seed = _beat_seed(beat, 81)
+    variant = resolve_variant(beat) or "brush"
     tag = str(beat.get("tag", "")).strip()
     lead = str(beat.get("lead", ""))
     punch = str(beat["punch"]).upper()
     x0 = int(beat.get("x", 82))
     y0 = int(np.clip(beat.get("y", 820), 180, 960)) + int(16 * (1.0 - p_in))
-    sf = _font("serif", 42) if lead else None
-    pf = _fit_font("display", punch, W - x0 - 110, 82, 800)
-    if lead and sf:
-        lw = int(max(240, sf.getlength(lead) + 74))
-        _paste_rgba(layer, _torn_paper_strip(lw, 58, CREAM_PAPER, seed, 3), (x0 - 28, y0 - 28), alpha=a)
-        _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "megaphone"), 84, 6, -20, online=online), (x0 + lw - 42, y0 - 38), alpha=a)
-        _print_text(layer, (x0 + 30, y0 + 6), lead, sf, (22, 18, 14), radius=-1, alpha=a)
-        y0 += 84
-    elif tag:
-        tf = _font("sans", 24, 700)
-        _paste_rgba(layer, _masking_tape(int(tf.getlength(tag) + 48), 34, seed + 1, -4), (x0 - 8, y0 - 10), alpha=a)
-        _print_text(layer, (x0 + 16, y0 - 2), tag, tf, (28, 22, 16), radius=-1, alpha=a)
-        y0 += 48
-    pw = int(pf.getlength(punch) + 44)
-    swipe_p = min(1.0, max(0.0, (p_in - 0.04) / 0.24))
-    _paste_rgba(layer, _brush_swipe(pw, pf.size + 18, rgb, seed + 4, -3), (x0 - 30, y0 - 18), alpha=a, wipe_p=swipe_p)
-    if swipe_p > 0.35:
-        _print_text(layer, (x0, y0 + 4), punch, pf, _ink_on(rgb), radius=-1, alpha=a)
+    sf = _font("serif", 52 if variant != "paper" else 42) if lead else None
+    pf = _fit_font("display", punch, W - x0 - 110, 92 if variant == "minimal" else 84, 800)
+    d = ImageDraw.Draw(layer)
+    if variant == "paper":
+        if lead and sf:
+            lw = int(max(240, sf.getlength(lead) + 74))
+            _paste_rgba(layer, _torn_paper_strip(lw, 58, CREAM_PAPER, seed, 3), (x0 - 28, y0 - 28), alpha=a)
+            _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "megaphone"), 84, 6, -20, online=online), (x0 + lw - 42, y0 - 38), alpha=a)
+            _print_text(layer, (x0 + 30, y0 + 6), lead, sf, (22, 18, 14), radius=-1, alpha=a)
+            y0 += 84
+        elif tag:
+            tf = _font("sans", 24, 700)
+            _paste_rgba(layer, _masking_tape(int(tf.getlength(tag) + 48), 34, seed + 1, -4), (x0 - 8, y0 - 10), alpha=a)
+            _print_text(layer, (x0 + 16, y0 - 2), tag, tf, (28, 22, 16), radius=-1, alpha=a)
+            y0 += 48
+    else:
+        if tag:
+            tf = _font("sans", 24, 700)
+            d.line([(x0, y0 + 15), (x0 + 22, y0 + 15)], fill=(*rgb, int(245 * a)), width=4)
+            _print_text(layer, (x0 + 32, y0), tag.capitalize() if tag.isupper() else tag, tf, IVORY, alpha=a)
+            y0 += 36
+        if lead and sf:
+            _print_text(layer, (x0, y0), lead, sf, IVORY, alpha=a)
+            if variant == "brush":
+                _hand_underline(d, x0, y0 + sf.size + 4, sf.getlength(lead), (*rgb, int(225 * a)), width=3, progress=min(1.0, p_in * 1.1), seed=seed)
+            y0 += 66
+    if variant == "minimal":
+        _print_text(layer, (x0, y0), punch, pf, rgb, alpha=a)
+        _hand_underline(d, x0, y0 + pf.size + 6, pf.getlength(punch), (*IVORY, int(210 * a)), width=4, progress=min(1.0, p_in * 1.1), seed=seed + 5)
+    else:
+        pw = int(pf.getlength(punch) + 44)
+        swipe_p = min(1.0, max(0.0, (p_in - 0.04) / 0.24))
+        _paste_rgba(layer, _brush_swipe(pw, pf.size + 18, rgb, seed + 4, -3), (x0 - 30, y0 - 18), alpha=a, wipe_p=swipe_p)
+        if swipe_p > 0.35:
+            _print_text(layer, (x0, y0 + 4), punch, pf, _ink_on(rgb), radius=-1, alpha=a)
 
 
 def _paint_wipe_bar(frame, layer, beat, u, rgb, online=True):
-    """Torn-paper diagonal edge wipe + yellow torn label strip & 3D label sticker."""
+    """Variants: wipe* (slim editorial diagonal ink wipe + bare brush label) | paper (ripped cream sheet)."""
     if 0.0 < u < 1.0:
         zoom = 1.0 + 0.026 * sin(pi * u)
         if zoom > 1.002:
             M = np.float32([[zoom, 0, W / 2 * (1 - zoom)], [0, zoom, H / 2 * (1 - zoom)]])
             frame[:] = cv.warpAffine(frame, M, (W, H), flags=cv.INTER_LINEAR, borderMode=cv.BORDER_REFLECT)
     seed = _beat_seed(beat, 99)
+    variant = resolve_variant(beat) or "wipe"
     rng = np.random.default_rng(seed)
     edge_x = int(-140 + (W + 280) * _ease_out(u))
     fade = sin(pi * min(1.0, max(0.0, u)))
-    pts = [(edge_x + int(rng.uniform(-16, 16)), y) for y in range(0, H + 40, 32)]
     d = ImageDraw.Draw(layer)
-    d.polygon(pts + [(edge_x + 150, H + 20), (edge_x + 150, 0)], fill=(*CREAM_PAPER, int(235 * fade)))
-    d.line(pts, fill=(*rgb, int(230 * fade)), width=7, joint="curve")
+    if variant == "paper":
+        pts = [(edge_x + int(rng.uniform(-16, 16)), y) for y in range(0, H + 40, 32)]
+        d.polygon(pts + [(edge_x + 150, H + 20), (edge_x + 150, 0)], fill=(*CREAM_PAPER, int(235 * fade)))
+        d.line(pts, fill=(*rgb, int(230 * fade)), width=7, joint="curve")
+    else:
+        skew = 135
+        d.polygon([(edge_x - 22 + skew, 0), (edge_x + 18 + skew, 0), (edge_x + 14 - skew, H), (edge_x - 26 - skew, H)], fill=(*rgb, int(205 * fade)))
+        d.polygon([(edge_x - 4 + skew, 0), (edge_x + 4 + skew, 0), (edge_x + 2 - skew, H), (edge_x - 6 - skew, H)], fill=(*IVORY, int(235 * fade)))
     lbl = str(beat.get("label", "")).upper()
     if lbl and 0.14 < u < 0.88:
         la = min(1.0, (u - 0.14) / 0.16, (0.88 - u) / 0.16)
         lf = _fit_font("display", lbl, 680, 78, 800)
-        lw = int(lf.getlength(lbl) + 96)
-        lx, ly = (W - lw) // 2, 976
-        _paste_rgba(layer, _torn_paper_strip(lw, lf.size + 34, rgb, seed + 3, -3), (lx - 28, ly - 28), alpha=la)
-        _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "label"), 82, 6, 22, online=online), (lx + lw - 46, ly - 32), alpha=la)
-        _print_text(layer, (lx + 42, ly + 12), lbl, lf, _ink_on(rgb), radius=-1, alpha=la)
+        ly = int(beat.get("y", 976))
+        if variant == "paper":
+            lw = int(lf.getlength(lbl) + 96)
+            lx = (W - lw) // 2
+            _paste_rgba(layer, _torn_paper_strip(lw, lf.size + 34, rgb, seed + 3, -3), (lx - 28, ly - 28), alpha=la)
+            _paste_rgba(layer, _die_cut_sticker(beat.get("sticker", "label"), 82, 6, 22, online=online), (lx + lw - 46, ly - 32), alpha=la)
+            _print_text(layer, (lx + 42, ly + 12), lbl, lf, _ink_on(rgb), radius=-1, alpha=la)
+        else:
+            tw = lf.getlength(lbl)
+            lx = int((W - tw) * 0.5)
+            _paste_rgba(layer, _brush_swipe(int(tw + 44), lf.size + 18, rgb, seed + 5, -3), (lx - 42, ly - 18), alpha=la)
+            _print_text(layer, (lx, ly + 2), lbl, lf, _ink_on(rgb), radius=-1, alpha=la)
 
 
 def paint(frame, beat, t, color, matte=None, rms_val=0.35, clearance=0, dim=0.0, zoom_pulse=0.0, online=True):

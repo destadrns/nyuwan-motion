@@ -10,7 +10,7 @@ from story_coverage import coverage
 from podcast_direction import apply_art, propose, composition, design, repetition
 from slop_gate import slop_flags
 import visual_audit
-from on_footage import canonical_mode
+from on_footage import canonical_mode, resolve_variant
 
 _CUTAWAY_CUE = re.compile(
     r"\b(juta|miliar|ribu|persen|tahun|bulan|modal|sewa|harga|turun|naik|bep|siklus|dampak|proses|awal|akhir)\b",
@@ -56,6 +56,37 @@ def _batch_craft_advisories(batch):
             )
             if msg not in row.setdefault("advisories", []):
                 row["advisories"].append(msg)
+    # Anti-homogenization: prevent slapping torn-paper cards across every beat or cloning one title variant.
+    title_variants = []
+    for row in batch:
+        beats = (row.get("direction") or {}).get("beats", [])
+        paper_beats = [
+            b for b in beats
+            if b.get("kind") == "onfootage" and resolve_variant(b) == "paper"
+        ]
+        if len(paper_beats) > 1:
+            msg = (
+                f"Paper monotony: {len(paper_beats)} beats use torn-paper backing in one clip. "
+                "Keep paper for max 1 accent beat (e.g. busur-kompas) and mix bare/stabilo/poster/editorial/brush/bar/stickers."
+            )
+            if msg not in row.setdefault("advisories", []):
+                row["advisories"].append(msg)
+        for b in beats:
+            if b.get("kind") == "onfootage" and canonical_mode(b.get("mode")) == "lapis-judul":
+                title_variants.append((row, resolve_variant(b)))
+    if len(batch) >= 3 and len(title_variants) >= 3:
+        counts = {}
+        for _, v in title_variants:
+            counts[v] = counts.get(v, 0) + 1
+        top_v, top_n = max(counts.items(), key=lambda kv: kv[1])
+        if top_n > max(1, int(len(title_variants) * 0.6)):
+            msg = (
+                f"Title variant variety: {top_n}/{len(title_variants)} lapis-judul beats use variant='{top_v}'. "
+                "Rotate between bare, stabilo, poster, and paper so openings look varied."
+            )
+            for row, v in title_variants:
+                if v == top_v and msg not in row.setdefault("advisories", []):
+                    row["advisories"].append(msg)
 
 
 def blockers(brief, structure, comparisons):

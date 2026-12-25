@@ -38,16 +38,18 @@ Nyuwanlex meninggalkan gaya HUD neon/glow/kotak kartu dan memakai bahasa visual 
   <img src="./docs/modes-showcase.jpg" alt="6 mode on-footage Nyuwanlex: lapis-judul, busur-kompas, tanda-tunjuk, strip-suara, susun-tipografi, bilah-rana" width="100%" />
 </p>
 
-### 6 Mode On-Footage (`scripts/on_footage.py`)
+### 6 Mode On-Footage (`scripts/on_footage.py`) — Multi-Variant Tanpa Card Seragam
 
-| Mode | Visual Utama | Cocok Untuk |
+Setiap mode punya default berbeda yang lega (sobekan kertas **bukan** template di belakang semua judul!) plus opsi `"variant"` untuk variasi antar klip:
+
+| Mode | Default & Opsi `variant` | Cocok Untuk |
 | :--- | :--- | :--- |
-| **`lapis-judul`** | Kertas sobek krem + 2 selotip + stiker `paperclip` 3D di belakang mask kepala | Pembuka hook, angka utama, judul bab |
-| **`busur-kompas`** | 2–3 sobekan kertas + selotip + stiker 3D die-cut + kurva tinta tangan | Hitungan berurutan, 3 langkah, perbandingan |
-| **`tanda-tunjuk`** | Catatan sobek dipaku `round_pushpin` 3D + panah lengkung ke bahu luar (di luar wajah) | Penanda tokoh, lokasi, detail penting |
-| **`strip-suara`** | Notepad sobek bernomor `01 / 02 / 03` + stiker 3D + *rolling count-up* (atau bar RMS tinta) | Daftar angka, fakta singkat, penekanan suara |
-| **`susun-tipografi`** | Memo sobek (`Instrument Serif Italic`) + `megaphone` 3D + kuas stabilo serat basah | Punchline, kontras, frasa kunci |
-| **`bilah-rana`** | Sapuan tepi sobekan kertas diagonal + strip label sobek + stiker `label` 3D | Transisi tegas tanpa memutus shot |
+| **`lapis-judul`** | **`bare`** *(teks bersih di belakang kepala)* · `stabilo` · `poster` · `paper` | Pembuka hook, angka utama, judul bab |
+| **`busur-kompas`** | **`paper`** *(sobekan + selotip + 3D)* · `stickers` · `steps` | Hitungan berurutan, 3 langkah, perbandingan |
+| **`tanda-tunjuk`** | **`arrow`** *(teks bersih + panah lengkung)* · `paper` | Penanda tokoh, lokasi, detail penting |
+| **`strip-suara`** | **`editorial`** *(angka serif + stabilo aktif)* · `bar` · `paper` | Daftar angka, fakta singkat, penekanan suara |
+| **`susun-tipografi`** | **`brush`** *(lead italic + kuas stabilo)* · `minimal` · `paper` | Punchline, kontras, frasa kunci |
+| **`bilah-rana`** | **`wipe`** *(sapuan tinta tipis + label stabilo)* · `paper` | Transisi tegas tanpa memutus shot |
 
 *Alias mode lama (`behind-stack`, `halo-arc`, `callout-leader`, `hud-pill`, `type-cluster`, `wipe-bar`) tetap kompatibel.*
 
