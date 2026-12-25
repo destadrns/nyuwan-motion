@@ -193,8 +193,9 @@ def review(brief, report, scenes=(), mixed=False):
     beats = (brief or {}).get("beats", [])
     notes = []
     for s in scenes:
-        if s["effect"]=="video":
-            if not s.get("cues") and not mixed and not s.get("silenceReason"):
+        if s["effect"] in ("video", "plate"):
+            has_auto_sfx = s["effect"] == "plate" and s.get("sfx", True) is not False
+            if not s.get("cues") and not has_auto_sfx and not mixed and not s.get("silenceReason"):
                 notes.append(f'{s["start"]}: no sound design or intentional silence recorded')
             if not s.get("craft"):
                 notes.append(f'{s["start"]}: inspect material, depth, contact and secondary motion')

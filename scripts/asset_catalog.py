@@ -234,24 +234,34 @@ def shortlist(clip, rows, work, items=None, config=None):
             raise ValueError("assetQuery needs a short, public English object name")
     result = []
     tries = 0
+    seen = set()
     for q in dict.fromkeys(public + queries):
         matches = rank(items, q)[:8]
+        cached_hit = any(
+            m.get("origin") == "cache" and m.get("license") not in (None, "verify", "")
+            for m in matches
+        )
+        ready = cached_hit or any(m.get("license") not in (None, "verify", "") for m in matches)
         choice = dict(
             query=q,
             local=matches,
-            remote="offline" if not clip.get("online", True) else "local",
+            remote="cache" if cached_hit else ("offline" if not clip.get("online", True) else "local"),
         )
-        ready = any(m.get("license") not in (None, "verify", "") for m in matches)
-        if clip.get("online", True) and (not ready or q in public):
+        need_remote = (not ready) or (q in public and (not cached_hit or clip.get("refreshCache", False)))
+        if clip.get("online", True) and need_remote:
             choice["remote"] = "budget"
             if tries < 3:
                 tries += 1
-                asset = find_public(q, work, set())
+                asset = find_public(q, work, seen)
+                if asset:
+                    for key in ("sha256", "url"):
+                        if asset.get(key):
+                            seen.add(asset[key])
                 choice["remote"] = asset or "no verified match"
-                if asset and clip.get("cacheAssets", False):
+                if asset and clip.get("cacheAssets", True):
                     cache_asset(asset, q)
         choice["next"] = (
-            "Compare silhouette, action, material and license. Use plate_motion.py on verified photo/plate or Remotion; never primitive PIL shapes."
+            "Compare silhouette, action, material and license. Use inline effect='plate' in plan.json (or plate_motion.py) on verified photo/plate or Remotion; never primitive PIL shapes."
         )
         result.append(choice)
     payload = dict(generationPolicy=policy, cacheDir=str(assets_dir()), candidates=result)

@@ -466,6 +466,39 @@ def prepare_plates(table, work, profile=None, fallback_accent="#E85A34"):
     return out
 
 
+def build_audio_filter(mixes):
+    """Build FFmpeg audio filter graph with optional speech sidechain ducking (duck=true)."""
+    filters = []
+    ducked = [j for j, m in enumerate(mixes, 2) if m.get("duck")]
+    voice_label = "[1:a]"
+    if ducked:
+        splits = "".join(f"[sc{k}]" for k in range(len(ducked)))
+        filters.append(f"[1:a]asplit={len(ducked) + 1}[vmain]{splits}")
+        voice_label = "[vmain]"
+    sc_i = 0
+    labels = []
+    for j, mix in enumerate(mixes, 2):
+        start = float(mix.get("at", 0))
+        vol = float(mix.get("gain", 0.09))
+        if not 0 <= start < 86400 or not 0 <= vol <= 1:
+            raise ValueError("Audio mix out of range")
+        lbl = f"[m{j}]"
+        filters.append(f"[{j}:a]volume={vol},adelay={round(start * 1000)}:all=1{lbl}")
+        if mix.get("duck"):
+            dlbl = f"[md{j}]"
+            filters.append(
+                f"{lbl}[sc{sc_i}]sidechaincompress=threshold=0.04:ratio=6:attack=25:release=320{dlbl}"
+            )
+            lbl = dlbl
+            sc_i += 1
+        labels.append(lbl)
+    chain = voice_label + "".join(labels)
+    if labels:
+        chain += f"amix=inputs={len(labels) + 1}:duration=first:normalize=0,"
+    filters.append(chain + "loudnorm=I=-14:TP=-1.5:LRA=9[a]")
+    return ";".join(filters)
+
+
 def encoder(edit, path, clip, base, codec, preview):
     if codec == "auto":
         codec = detect_encoder()
@@ -487,22 +520,12 @@ def encoder(edit, path, clip, base, codec, preview):
         "-i",
         edit,
     ]
-    filters = []
-    for j, mix in enumerate(clip.get("mix", []), 2):
-        start = float(mix.get("at", 0))
-        vol = float(mix.get("gain", 0.09))
-        if not 0 <= start < 86400 or not 0 <= vol <= 1:
-            raise ValueError("Audio mix out of range")
+    mixes = clip.get("mix", [])
+    for mix in mixes:
         args += ["-i", str(base / mix["src"])]
-        filters.append(f"[{j}:a]volume={vol},adelay={round(start * 1000)}:all=1[m{j}]")
-    count = len(filters)
-    chain = "[1:a]" + "".join(f"[m{i + 2}]" for i in range(count))
-    if count:
-        chain += f"amix=inputs={count + 1}:duration=first:normalize=0,"
-    filters.append(chain + "loudnorm=I=-14:TP=-1.5:LRA=9[a]")
     args += [
         "-filter_complex",
-        ";".join(filters),
+        build_audio_filter(mixes),
         "-map",
         "0:v",
         "-map",

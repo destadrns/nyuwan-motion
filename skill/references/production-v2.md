@@ -105,7 +105,7 @@ Daripada menjalankan CLI `plate_motion.py` secara terpisah, cantumkan `"effect":
 {"effect":"plate","src":"assets/court.jpg","preset":"spotlight","start":12.0,"end":16.2,"caption":"SEWA 5 TAHUN","reason":"Memperlihatkan lapangan yang dibahas pembicara."}
 ```
 
-Opsional: `"after"` (pelat kondisi kedua untuk `beam-reveal`/`spotlight`), `"beats": [0.8, 1.9]`, `"surge": true`, `"seed": 42`, `"sfx": false`, `"join": "blur"`.
+Opsional: `"after"` (pelat kondisi kedua untuk `beam-reveal`/`spotlight`), `"beats": [0.8, 1.9]`, `"surge": true`, `"seed": 42`, `"sfx": false`, `"join": "blur"`. Untuk BGM opsional di `clip.mix`, tambahkan `"duck": true` (contoh `{"src":"music.mp3","gain":0.14,"duck":true}`) agar suara musik otomatis merunduk halus lewat FFmpeg `sidechaincompress` saat pembicara berbicara.
 
 ### Kombinasi dan revisi
 
