@@ -62,7 +62,7 @@ class KineticEngineTests(unittest.TestCase):
 
     def test_replace_caption_hook_wired_in_production_v2(self):
         src = (Path(__file__).resolve().parents[1] / "scripts/production_v2.py").read_text(encoding="utf-8")
-        self.assertIn('beat.get("replaceCaption")', src)
+        self.assertIn("kinetic_rig.replaces_subtitle(beat, active)", src)
 
 
 if __name__ == "__main__":

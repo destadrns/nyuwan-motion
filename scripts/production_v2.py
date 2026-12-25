@@ -751,6 +751,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         + creative_render.insert_cues(clip["scenes"])
         + kinetic.cues(beats, subs)
         + on_footage.cues(beats, enabled=bool(profile.get("autoSfx", True)))
+        + kinetic_rig.rig_cues(beats, subs, enabled=bool(profile.get("autoSfx", True)))
         + plate_cues(clip["scenes"], enabled=bool(profile.get("autoSfx", True))),
         work / "foley.wav",
     )
@@ -921,7 +922,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                     elif beat["kind"]=="onfootage":
                         rig_style = kinetic_rig.resolve_rig_style(beat, active)
                         if rig_style and rig_style != "kolase-tangan":
-                            kinetic_rig.paint_rig(frame, {**beat, "rigStyle": rig_style}, t, color, matte, clearance)
+                            kinetic_rig.paint_rig(frame, {**beat, "rigStyle": rig_style}, t, color, matte, clearance, subs=subs)
                         else:
                             on_footage.paint(
                                 frame, beat, t, color, matte,
@@ -964,7 +965,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                 proof.record(i,frame,baseline)
                 if i+1 in accents and i not in accents:
                     previous = frame.copy()
-                spelled = beat and ((beat["kind"]=="kinetic" and beat["stage"]!="behind") or (beat["kind"]=="onfootage" and bool(beat.get("replaceCaption"))))
+                spelled = beat and ((beat["kind"]=="kinetic" and beat["stage"]!="behind") or kinetic_rig.replaces_subtitle(beat, active))
                 if idx >= 0 and t < subs[idx]["end"] and not spelled and not (
                     beat and beat["kind"] in ("echo","headline","location")
                     and norm(subs[idx]["text"]) in (

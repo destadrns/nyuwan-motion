@@ -11,6 +11,7 @@ from functools import lru_cache
 from math import cos, exp, pi, radians, sin
 from pathlib import Path
 import re
+import unicodedata
 
 import cv2 as cv
 import numpy as np
@@ -507,30 +508,153 @@ def _beat_words(beat):
     return parts[:12] or ["MOMEN"]
 
 
-def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
+def _norm_tok(w):
+    raw = unicodedata.normalize("NFKD", str(w or "")).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "", raw.casefold())
+
+
+def align_word_times(words, subs, t0, t1, explicit=None):
+    """Map beat words to exact spoken onset seconds from captions/subs (monotonic, clamped)."""
+    n = len(words)
+    if n == 0:
+        return []
+    dur = max(0.35, float(t1) - float(t0))
+    if explicit and len(explicit) == n:
+        vals = [float(x) for x in explicit]
+        if max(vals) < float(t0) - 0.2:
+            vals = [float(t0) + v for v in vals]
+        return [min(float(t1) - 0.14, max(float(t0), v)) for v in vals]
+
+    spoken = []
+    if subs:
+        for row in subs:
+            toks = row.get("text", "").split()
+            tms = row.get("times", [])
+            for tok, tm in zip(toks, tms):
+                tm = float(tm)
+                if float(t0) - 0.25 <= tm <= float(t1) + 0.15:
+                    nt = _norm_tok(tok)
+                    if nt:
+                        spoken.append((nt, tm))
+
+    out = [None] * n
+    cur = 0
+    for i, w in enumerate(words):
+        nw = _norm_tok(w)
+        if not nw:
+            continue
+        hit = None
+        for k in range(cur, len(spoken)):
+            st, tm = spoken[k]
+            if st == nw or (len(nw) >= 4 and (nw in st or st in nw)):
+                hit = (k, tm)
+                break
+        if hit is not None:
+            cur = hit[0] + 1
+            out[i] = max(float(t0), min(float(t1) - 0.16, hit[1]))
+
+    # Interpolate any unmatched words smoothly between matched neighbors.
+    if all(v is None for v in out):
+        step = (dur * 0.62) / n
+        return [float(t0) + j * step for j in range(n)]
+    for i in range(n):
+        if out[i] is not None:
+            continue
+        prev_i = next((k for k in range(i - 1, -1, -1) if out[k] is not None), None)
+        next_i = next((k for k in range(i + 1, n) if out[k] is not None), None)
+        if prev_i is not None and next_i is not None:
+            frac = (i - prev_i) / (next_i - prev_i)
+            out[i] = out[prev_i] + (out[next_i] - out[prev_i]) * frac
+        elif prev_i is not None:
+            out[i] = min(float(t1) - 0.16, out[prev_i] + 0.24 * (i - prev_i))
+        else:
+            out[i] = max(float(t0), out[next_i] - 0.24 * (next_i - i))
+
+    for i in range(1, n):
+        if out[i] < out[i - 1] + 0.05:
+            out[i] = min(float(t1) - 0.12, out[i - 1] + 0.05)
+    return out
+
+
+def replaces_subtitle(beat, active_text):
+    """True when a kinetic beat should suppress the bottom subtitle to prevent duplicate reading."""
+    if not beat or beat.get("kind") != "onfootage":
+        return False
+    if "replaceCaption" in beat:
+        return bool(beat["replaceCaption"])
+    if beat.get("stage") == "world" and bool(beat.get("rigStyle")):
+        return True
+    if not beat.get("rigStyle") or not active_text:
+        return False
+    a_toks = [_norm_tok(w) for w in str(active_text).split() if _norm_tok(w)]
+    b_toks = {_norm_tok(w) for w in _beat_words(beat) if _norm_tok(w)}
+    if not a_toks or not b_toks:
+        return False
+    return (sum(1 for w in a_toks if w in b_toks) / len(a_toks)) >= 0.75
+
+
+def rig_cues(beats, subs=None, enabled=True):
+    """Generate exact hit-locked SFX cues reusing build_choreography() timestamps."""
+    if not enabled:
+        return []
+    out = []
+    for b in beats:
+        if b.get("kind") != "onfootage" or b.get("sfx") is False:
+            continue
+        style = resolve_rig_style(b)
+        if not style or style == "kolase-tangan":
+            continue
+        t0, t1 = float(b["start"]), float(b["end"])
+        words = _beat_words(b)
+        wt = align_word_times(words, subs, t0, t1, b.get("wordTimes"))
+        cam_keys, hits, specs, _ = build_choreography(style, words, t0, t1, word_times=wt)
+        if b.get("stage", "world" if style in ("terowong-kata", "lintas-sorot") else "overlay") == "world":
+            out.append(dict(start=t0, end=min(t1, t0 + 0.34), sound="whoosh"))
+        for k in cam_keys:
+            if k.get("ease") == "whip" and t0 < float(k["t"]) < t1 - 0.08:
+                kt = max(t0, float(k["t"]) - 0.14)
+                out.append(dict(start=kt, end=min(t1, kt + 0.24), sound="whoosh"))
+        for th, _ in hits:
+            if t0 <= th <= t1 - 0.06:
+                out.append(dict(start=float(th), end=min(t1, float(th) + 0.38), sound="sub"))
+        if style == "papan-balik":
+            for j in range(3):
+                tk = t0 + 0.06 + j * 0.12
+                if tk + 0.08 <= t1:
+                    out.append(dict(start=tk, end=tk + 0.08, sound="click"))
+        elif style in ("susun-arsip", "geser-rel"):
+            for at in wt:
+                if t0 <= at <= t1 - 0.08:
+                    out.append(dict(start=float(at), end=min(t1, float(at) + 0.09), sound="click"))
+    return out
+
+
+def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20, word_times=None):
     """Generate (cam_keys, hit_shakes, word_specs, decor_fn) for any of the 9 rig styles."""
     dur = max(0.8, t1 - t0)
     ac = accent
     n = max(1, len(words))
     step = (dur * 0.62) / n
+    wt = list(word_times) if (word_times and len(word_times) == n) else [t0 + j * step for j in range(n)]
     hits = []
     decor = None
     cam = [{"t": t0, "x": 0, "y": y_center, "zoom": 1.0, "rot": 0.0}]
     specs = []
 
     if style == "hentak-panggung":
-        # 2.5D whip-pan poster with extreme scale contrast & slam shake on final word.
-        cam = [
-            {"t": t0, "x": -40, "y": y_center - 120, "zoom": 1.38, "rot": -3.0},
-            {"t": t0 + min(0.45, dur * 0.34), "x": -90, "y": y_center + 20, "zoom": 1.44, "rot": 2.4, "ease": "whip"},
-            {"t": t0 + min(0.88, dur * 0.62), "x": 10, "y": y_center + 90, "zoom": 1.30, "rot": -1.5, "ease": "whip"},
-            {"t": t0 + min(1.22, dur * 0.78), "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
-        ]
+        # 2.5D whip-pan poster with exact spoken onset locking & slam shake on hero word.
         head_words = words[:-1]
         hero = words[-1].upper()
+        t_hero = wt[-1]
+        cam = [{"t": t0, "x": -40, "y": y_center - 120, "zoom": 1.38, "rot": -3.0}]
+        if len(head_words) >= 2:
+            cam.append({"t": wt[min(1, len(wt) - 1)], "x": -90, "y": y_center + 20, "zoom": 1.44, "rot": 2.4, "ease": "whip"})
+        cam.append({"t": t_hero, "x": 10, "y": y_center + 90, "zoom": 1.30, "rot": -1.5, "ease": "whip"})
+        cam.append({"t": min(t1 - 0.08, t_hero + 0.34), "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"})
         for j, w in enumerate(head_words[:3]):
-            at = t0 + j * step * 0.85
+            at = wt[j]
             is_mid = (j == len(head_words[:3]) - 1 and len(head_words) >= 2)
+            push_t = wt[min(j + 1, n - 1)]
             specs.append({
                 "text": w.lower() if is_mid else w.upper(),
                 "at": at, "end": t1, "act": "slide" if is_mid else "mask",
@@ -541,11 +665,10 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
                 "x": -180 if is_mid else -10,
                 "y": y_center - 150 + j * 118,
                 "rot": -4.0 if is_mid else -1.8,
-                "strikeAt": t0 + dur * 0.70 if (j == 0 and len(words) >= 3) else None,
+                "strikeAt": min(t1 - 0.15, t_hero + 0.32) if (j == 0 and len(words) >= 3) else None,
                 "strikeColor": ac,
-                "pushes": [{"at": at + step, "scale": 0.90, "alpha": 0.66, "dur": 0.25}],
+                "pushes": [{"at": push_t, "scale": 0.90, "alpha": 0.66, "dur": 0.25}],
             })
-        t_hero = t0 + min(0.82, max(0.20, len(head_words[:3]) * step * 0.85))
         hits.append((t_hero, 20.0))
         specs.append({
             "text": hero, "at": t_hero, "end": t1, "act": "slam", "fromScale": 2.35,
@@ -563,42 +686,43 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         cam = []
         for j, w in enumerate(words):
             wx = start_x + j * gap
-            at = t0 + j * step
+            at = wt[j]
+            next_at = wt[j + 1] if j + 1 < n else t1
             cam.append({"t": at, "x": wx, "y": y_center, "zoom": 1.18, "rot": 0.0, "ease": "smooth"})
             specs.append({
-                "text": w.upper(), "at": t0 + max(0.0, j * step * 0.5), "end": t1,
+                "text": w.upper(), "at": max(t0, at - 0.08), "end": t1,
                 "act": "slide", "dx": 90, "kind": "display" if j % 2 == 0 else "serif",
                 "size": 114 if j % 2 == 0 else 124,
                 "color": ac if j == n - 1 else IVORY,
                 "x": wx, "y": y_center - 40, "rot": 0.0, "drift": 0.5,
-                "pushes": [{"at": at + step, "scale": 0.82, "alpha": 0.45, "dur": 0.28}] if j < n - 1 else (),
+                "pushes": [{"at": next_at, "scale": 0.82, "alpha": 0.45, "dur": 0.28}] if j < n - 1 else (),
             })
-        cam.append({"t": min(t1 - 0.1, t0 + dur * 0.78), "x": 0, "y": y_center, "zoom": max(0.55, min(0.84, 820 / max(820, n * gap))), "rot": 0.0, "ease": "smooth"})
+        cam.append({"t": min(t1 - 0.1, max(wt[-1] + 0.35, t0 + dur * 0.78)), "x": 0, "y": y_center, "zoom": max(0.55, min(0.84, 820 / max(820, n * gap))), "rot": 0.0, "ease": "smooth"})
 
         def _datum(canvas, t, c):
             _, cy, cz, _ = c
             sy = int(np.clip(H * 0.5 + (y_center + 68 - cy) * cz, 60, H - 60))
             cv.line(canvas, (72, sy), (W - 72, sy), (236, 245, 251), 2, cv.LINE_AA)
             for j in range(n):
-                tx = int(H * 0 + W * 0.5 + (start_x + j * gap - c[0]) * cz)
+                tx = int(W * 0.5 + (start_x + j * gap - c[0]) * cz)
                 if 30 <= tx <= W - 30:
                     cv.circle(canvas, (tx, sy), 7, (_hex(ac)[2], _hex(ac)[1], _hex(ac)[0]), -1, cv.LINE_AA)
         decor = _datum
 
     elif style == "fokus-lensa":
-        # Quiet cinema slow-burn + tracking-out + zero shake/whip.
+        # Quiet cinema slow-burn + tracking-out locked to spoken onsets.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 0.98, "rot": 0.0},
             {"t": t1, "x": 0, "y": y_center - 14, "zoom": 1.05, "rot": 0.0, "ease": "linear"},
         ]
         line_h = 132
-        top_y = y_center - ((n - 1) * line_h) * 0.5
+        top_y = y_center - ((min(n, 4) - 1) * line_h) * 0.5
         for j, w in enumerate(words[:4]):
             is_last = j == min(n, 4) - 1
             specs.append({
                 "text": w if not is_last else w.upper(),
-                "at": t0 + j * 0.24, "end": t1, "act": "track",
-                "fromTrack": 28, "tracking": 8 if is_last else 2, "trackDur": 0.85,
+                "at": wt[j], "end": t1, "act": "track",
+                "fromTrack": 28, "tracking": 8 if is_last else 2, "trackDur": 0.72,
                 "kind": "display" if is_last else "serif",
                 "size": 92 if is_last else 108,
                 "color": ac if is_last else IVORY,
@@ -606,7 +730,7 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
             })
 
     elif style == "susun-arsip":
-        # Swiss orthogonal asymmetric grid + mono index 01/02/03 + crisp word-push.
+        # Swiss orthogonal asymmetric grid + mono index 01/02/03 synced to spoken words.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 1.06, "rot": 0.0},
             {"t": t0 + dur * 0.72, "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
@@ -615,7 +739,8 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         shown = words[:4]
         top_y = y_center - ((len(shown) - 1) * row_h) * 0.5
         for j, w in enumerate(shown):
-            at = t0 + j * step * 0.85
+            at = wt[j]
+            next_at = wt[j + 1] if j + 1 < len(shown) else t1
             ry = top_y + j * row_h
             is_last = j == len(shown) - 1
             specs.append({
@@ -624,10 +749,10 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
                 "x": -340, "y": ry, "rot": 0.0, "drift": 0.0,
             })
             specs.append({
-                "text": w.upper(), "at": at + 0.04, "end": t1, "act": "mask",
+                "text": w.upper(), "at": at + 0.03, "end": t1, "act": "mask",
                 "kind": "display", "size": 96 if is_last else 78, "width": 88,
                 "color": IVORY, "x": 20, "y": ry, "rot": 0.0, "drift": 0.0,
-                "pushes": [{"at": at + step * 0.85, "dy": -12, "alpha": 0.62, "dur": 0.18}] if not is_last else (),
+                "pushes": [{"at": next_at, "dy": -12, "alpha": 0.62, "dur": 0.18}] if not is_last else (),
             })
 
         def _grid(canvas, t, c):
@@ -638,14 +763,14 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         decor = _grid
 
     elif style == "sorot-pukul":
-        # Percussive hard-snap center word-pop (1 word at a time matching fast hook pace!).
+        # Percussive hard-snap center word-pop locked to exact spoken onset!
         cam = [{"t": t0, "x": 0, "y": y_center, "zoom": 1.0, "rot": 0.0}]
-        slot = dur / max(1, n)
         for j, w in enumerate(words):
-            at = t0 + j * slot
+            at = wt[j]
+            end_w = wt[j + 1] + 0.02 if j + 1 < n else t1
             hits.append((at, 8.0 if j % 2 == 0 else 13.0))
             specs.append({
-                "text": w.upper(), "at": at, "end": min(t1, at + slot + 0.02),
+                "text": w.upper(), "at": at, "end": min(t1, end_w),
                 "act": "pop", "exitDur": 0.04,
                 "kind": "display", "size": 182 if len(w) <= 6 else 138, "width": 94,
                 "color": ac if (j % 2 == 1 or j == n - 1) else IVORY,
@@ -653,23 +778,24 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
             })
 
     elif style == "belah-bidang":
-        # Split-mask slicing: upper & lower halves slide opposite horizontally then lock / crack!
+        # Split-mask slicing synced to spoken hero word.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 1.12, "rot": -1.2},
             {"t": t0 + dur * 0.45, "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
         ]
         top_txt = " ".join(words[:-1]).upper() if len(words) > 1 else ""
         hero = words[-1].upper()
+        t_hero = wt[-1]
         if top_txt:
             specs.append({
-                "text": top_txt, "at": t0, "end": t1, "act": "split", "splitGap": 68, "splitDur": 0.42,
+                "text": top_txt, "at": wt[0], "end": t1, "act": "split", "splitGap": 68, "splitDur": 0.42,
                 "kind": "mono", "size": 52, "tracking": 4, "color": IVORY,
                 "x": 0, "y": y_center - 135, "rot": 0.0, "drift": 0.4,
             })
-        hits.append((t0 + 0.28, 16.0))
+        hits.append((t_hero + 0.12, 16.0))
         specs.append({
-            "text": hero, "at": t0 + 0.14, "end": t1, "act": "split", "splitGap": 115, "splitDur": 0.46,
-            "crackAt": t0 + dur * 0.68, "crackGap": 26,
+            "text": hero, "at": t_hero, "end": t1, "act": "split", "splitGap": 115, "splitDur": 0.46,
+            "crackAt": min(t1 - 0.18, t_hero + 0.72), "crackGap": 26,
             "kind": "display", "size": 168 if len(hero) <= 9 else 124, "width": 96,
             "color": ac, "x": 0, "y": y_center + 20, "rot": 0.0, "drift": 0.5,
         })
@@ -682,14 +808,14 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         decor = _cutline
 
     elif style == "terowong-kata":
-        # Depth-zoom tunnel: consecutive words rush forward past camera!
+        # Depth-zoom tunnel launching words on exact spoken timestamps.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 0.96, "rot": -2.0},
             {"t": t1, "x": 0, "y": y_center, "zoom": 1.08, "rot": 2.0, "ease": "linear"},
         ]
-        slot = max(0.32, dur / max(1, n))
+        slot = max(0.38, dur / max(1, n))
         for j, w in enumerate(words):
-            at = t0 + j * slot * 0.72
+            at = wt[j]
             specs.append({
                 "text": w.upper(), "at": at, "end": min(t1, at + slot * 1.55),
                 "act": "tunnel", "kind": "display", "size": 176 if len(w) <= 8 else 130,
@@ -699,7 +825,7 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
             })
 
     elif style == "papan-balik":
-        # Split-flap mechanical glyph scramble locking crisp into exact values/numbers.
+        # Split-flap mechanical glyph scramble locking crisp right on spoken value.
         cam = [
             {"t": t0, "x": 0, "y": y_center, "zoom": 1.06, "rot": 0.0},
             {"t": t0 + dur * 0.55, "x": 0, "y": y_center, "zoom": 1.00, "rot": 0.0, "ease": "snap"},
@@ -708,12 +834,13 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         hero = words[-1].upper()
         if top_txt:
             specs.append({
-                "text": top_txt, "at": t0, "end": t1, "act": "flap", "flapDur": 0.45,
+                "text": top_txt, "at": wt[0], "end": t1, "act": "flap", "flapDur": 0.45,
                 "kind": "mono", "size": 52, "tracking": 5, "color": IVORY,
                 "x": 0, "y": y_center - 118, "rot": 0.0, "drift": 0.0,
             })
         specs.append({
-            "text": hero, "at": t0 + 0.08, "end": t1, "act": "flap", "flapDur": 0.62,
+            "text": hero, "at": wt[-1] - 0.12 if wt[-1] > t0 + 0.16 else t0 + 0.08, "end": t1,
+            "act": "flap", "flapDur": 0.52,
             "kind": "mono", "size": 134 if len(hero) <= 7 else 96, "tracking": 4,
             "color": ac, "x": 0, "y": y_center + 30, "rot": 0.0, "drift": 0.0,
         })
@@ -724,16 +851,15 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
         decor = _flap_rule
 
     else:  # "lintas-sorot"
-        # Editorial scroll highlight: full sentence visible while spoken word lights with accent bar.
+        # Editorial scroll highlight locked word-by-word to spoken audio!
         cam = [
             {"t": t0, "x": 0, "y": y_center - 20, "zoom": 1.0, "rot": 0.0},
             {"t": t1, "x": 0, "y": y_center + 28, "zoom": 1.02, "rot": 0.0, "ease": "linear"},
         ]
-        # Group into crisp 2-3 word rows
         rows = [words[i:i + 3] for i in range(0, min(len(words), 9), 3)]
         row_h = 116
         top_y = y_center - ((len(rows) - 1) * row_h) * 0.5
-        slot = dur / max(1, sum(len(r) for r in rows))
+        total_shown = sum(len(r) for r in rows)
         idx = 0
         for r_i, row in enumerate(rows):
             f_tmp = _font("display", 68, 800, 84)
@@ -742,8 +868,8 @@ def build_choreography(style, words, t0, t1, accent="#E85A34", y_center=-20):
             total_w = sum(widths) + gap * (len(row) - 1)
             cur_x = -total_w * 0.5
             for w, ww in zip(row, widths):
-                a_w = t0 + idx * slot
-                b_w = a_w + slot
+                a_w = wt[idx] if idx < len(wt) else t0
+                b_w = wt[idx + 1] if (idx + 1 < total_shown and idx + 1 < len(wt)) else t1
                 specs.append({
                     "text": w.upper(), "at": t0, "end": t1, "act": "highlight",
                     "activeAt": a_w, "activeEnd": b_w + 0.03,
@@ -765,7 +891,7 @@ def _world_glow():
     return glow * np.float32([10, 22, 40])
 
 
-def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None):
+def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None, subs=None):
     """Render any Nyuwanlex kinetic rig style live onto a 1080x1920 BGR frame."""
     t0, t1 = float(beat["start"]), float(beat["end"])
     style = resolve_rig_style(beat)
@@ -773,6 +899,7 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None):
         return False
     accent = beat.get("accent", color)
     wlist = words if words else _beat_words(beat)
+    wt = align_word_times(wlist, subs, t0, t1, beat.get("wordTimes"))
     stage = beat.get("stage", "world" if style in ("terowong-kata", "lintas-sorot") else "overlay")
     behind = bool(beat.get("behind")) and stage != "world"
     y_center = int(beat["y"]) - H // 2 if "y" in beat else (-40 if stage == "world" else 0)
@@ -803,7 +930,7 @@ def paint_rig(frame, beat, t, color, matte=None, clearance=0, words=None):
             m = pad
         dim_mask = 1.0 - m
 
-    cam_keys, hits, specs, decor = build_choreography(style, wlist, t0, t1, accent=accent, y_center=y_center)
+    cam_keys, hits, specs, decor = build_choreography(style, wlist, t0, t1, accent=accent, y_center=y_center, word_times=wt)
     if stage != "world":
         # Lock overlay lockups strictly inside visible speaker headroom above the crown at ANY zoom.
         # Formula: screen_y = H/2 + (word_y - cam_y) * cz  =>  cam_y = (H/2 - target_y) / cz

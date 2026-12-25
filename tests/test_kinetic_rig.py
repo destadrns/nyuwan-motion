@@ -58,6 +58,40 @@ class KineticRigTests(unittest.TestCase):
         src = Path(kr.__file__).read_text(encoding="utf-8")
         self.assertNotIn("rounded_" + "rectangle", src)
 
+    def test_word_timing_sync_hit_locked_sfx_and_no_duplicate_subtitle(self):
+        subs = [
+            {"text": "di-repost Rosé, udah?", "times": [2.62, 4.70, 5.14], "end": 5.50},
+            {"text": "foto hitam putih", "times": [84.0, 84.8, 85.1], "end": 85.6},
+        ]
+        wt = kr.align_word_times(["DI-REPOST", "ROSÉ!"], subs, 1.60, 5.50)
+        self.assertAlmostEqual(wt[0], 2.62, places=2)
+        self.assertAlmostEqual(wt[1], 4.70, places=2)
+
+        beat_rig = {
+            "kind": "onfootage", "mode": "lapis-judul", "rigStyle": "hentak-panggung",
+            "stage": "overlay", "behind": True, "start": 1.60, "end": 5.50, "text": "DI-REPOST ROSÉ!",
+        }
+        # on_footage.cues must skip rig beats so SFX never double-fire
+        self.assertEqual(on_footage.cues([beat_rig], enabled=True), [])
+        # rig_cues fires 'sub' on exact spoken hero onset (4.70s), not generic beat start (1.60s)
+        cues = kr.rig_cues([beat_rig], subs=subs, enabled=True)
+        subs_hits = [c for c in cues if c["sound"] == "sub"]
+        self.assertTrue(subs_hits)
+        self.assertAlmostEqual(subs_hits[0]["start"], 4.70, places=2)
+
+        # World stage suppresses duplicate subtitle
+        self.assertTrue(kr.replaces_subtitle({**beat_rig, "stage": "world"}, "apa saja"))
+        # High token overlap suppresses duplicate subtitle
+        beat_ov = {
+            "kind": "onfootage", "mode": "lapis-judul", "rigStyle": "fokus-lensa",
+            "stage": "overlay", "start": 83.8, "end": 86.0, "text": "foto hitam putih",
+        }
+        self.assertTrue(kr.replaces_subtitle(beat_ov, "foto hitam putih"))
+        # Extra sentence context stays visible
+        self.assertFalse(kr.replaces_subtitle(beat_ov, "soalnya kemarin dia sempat kirim foto hitam putih panjang banget"))
+        # Explicit replaceCaption: false always wins
+        self.assertFalse(kr.replaces_subtitle({**beat_ov, "replaceCaption": False}, "foto hitam putih"))
+
 
 if __name__ == "__main__":
     unittest.main()

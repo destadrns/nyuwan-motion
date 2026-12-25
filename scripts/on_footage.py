@@ -85,6 +85,8 @@ def cues(beats, enabled=True):
     for b in beats:
         if b.get("kind") != "onfootage" or b.get("sfx") is False:
             continue
+        if b.get("rigStyle") and str(b.get("rigStyle")).strip().lower() != "kolase-tangan":
+            continue  # kinetic_rig.rig_cues owns hit-locked SFX for rig beats
         a, end = float(b["start"]), float(b["end"])
         mode = canonical_mode(b["mode"])
         if mode == "bilah-rana":
