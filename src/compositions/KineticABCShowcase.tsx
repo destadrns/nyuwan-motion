@@ -157,22 +157,25 @@ const CalmSubtitles: React.FC<{ sec: number; y?: number }> = ({ sec, y = 1320 })
   );
 };
 
-/** Persistent watermark BD adapting cleanly on light vs dark scenes and clearing Neo-Brutal ticker bar */
-const BrandMark: React.FC<{ onLight: boolean; brutal?: boolean }> = ({ onLight, brutal = false }) => (
-  <div
-    style={{
-      position: 'absolute',
-      right: brutal ? 74 : 58,
-      top: brutal ? 164 : 96,
-      width: 96,
-      opacity: onLight ? 0.34 : 0.34,
-      filter: onLight ? 'grayscale(1) brightness(0.15)' : 'drop-shadow(0 2px 10px rgba(0,0,0,0.45))',
-      pointerEvents: 'none',
-    }}
-  >
-    <Img src={staticFile('media/bd-watermark.png')} style={{ width: '100%' }} />
-  </div>
-);
+/** Optional watermark overlay adapting cleanly on light vs dark scenes and clearing Neo-Brutal ticker bar */
+const BrandMark: React.FC<{ onLight: boolean; brutal?: boolean; src?: string }> = ({ onLight, brutal = false, src }) => {
+  if (!src) return null;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        right: brutal ? 74 : 58,
+        top: brutal ? 164 : 96,
+        width: 96,
+        opacity: 0.34,
+        filter: onLight ? 'grayscale(1) brightness(0.15)' : 'drop-shadow(0 2px 10px rgba(0,0,0,0.45))',
+        pointerEvents: 'none',
+      }}
+    >
+      <Img src={staticFile(src)} style={{ width: '100%' }} />
+    </div>
+  );
+};
 
 /** Reusable Liquid Glass pill/panel wrapper (Style A) */
 const GlassPanel: React.FC<{
@@ -384,7 +387,7 @@ const SceneBrutalClock: React.FC<{ duration: number }> = ({ duration }) => {
 };
 
 /** SCENE 5 — STYLE C: NEO-BRUTAL ZINE Rp27.000 SLAM (14.50–16.78s) */
-const SceneBrutalSlam: React.FC<{ duration: number }> = ({ duration }) => {
+const SceneBrutalSlam: React.FC<{ duration: number; videoSrc?: string }> = ({ duration, videoSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const stickerIn = spring({ frame: Math.max(0, frame - 12), fps, config: SPRING_PRESETS.heavy });
@@ -414,12 +417,16 @@ const SceneBrutalSlam: React.FC<{ duration: number }> = ({ duration }) => {
 
           {/* Crisp B&W live speaker portrait */}
           <div style={{ flex: 1, position: 'relative', overflow: 'hidden', borderBottom: `7px solid ${INK}` }}>
-            <OffthreadVideo
-              src={staticFile('media/timothy-c02-test.mp4')}
-              startFrom={435}
-              muted
-              style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) contrast(1.26)' }}
-            />
+            {videoSrc ? (
+              <OffthreadVideo
+                src={staticFile(videoSrc)}
+                startFrom={435}
+                muted
+                style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) contrast(1.26)' }}
+              />
+            ) : (
+              <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 42%, ${PAL.surface} 0%, ${INK} 78%)` }} />
+            )}
             <div
               style={{
                 position: 'absolute',
@@ -458,7 +465,7 @@ const SceneBrutalSlam: React.FC<{ duration: number }> = ({ duration }) => {
 };
 
 /** SCENE 6 — STYLE B: HALFTONE RISOGRAPH SPY DOSSIER (16.58–21.22s) */
-const SceneRisoSpy: React.FC<{ duration: number }> = ({ duration }) => {
+const SceneRisoSpy: React.FC<{ duration: number; videoSrc?: string }> = ({ duration, videoSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps;
@@ -498,12 +505,16 @@ const SceneRisoSpy: React.FC<{ duration: number }> = ({ duration }) => {
 
         {/* Duotone red/black Xerox portrait frame safely BELOW headline */}
         <div style={{ position: 'absolute', right: 54, top: 470, width: 470, height: 555, border: `6px solid ${INK}`, transform: 'rotate(2.4deg)', background: ALERT, overflow: 'hidden' }}>
-          <OffthreadVideo
-            src={staticFile('media/timothy-c02-test.mp4')}
-            startFrom={500}
-            muted
-            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) contrast(1.62) brightness(1.04)', mixBlendMode: 'multiply' }}
-          />
+          {videoSrc ? (
+            <OffthreadVideo
+              src={staticFile(videoSrc)}
+              startFrom={500}
+              muted
+              style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) contrast(1.62) brightness(1.04)', mixBlendMode: 'multiply' }}
+            />
+          ) : (
+            <AbsoluteFill style={{ background: `linear-gradient(155deg, ${INK} 0%, ${ALERT} 100%)` }} />
+          )}
         </div>
 
         {/* Radar timer ring floating cleanly on the cobalt ink circle */}
@@ -557,7 +568,7 @@ const SceneRisoSpy: React.FC<{ duration: number }> = ({ duration }) => {
 };
 
 /** SCENE 7 — STYLE A: LIQUID GLASS DATA DASHBOARD (21.02–24.92s) */
-const SceneGlassMath: React.FC<{ duration: number }> = ({ duration }) => {
+const SceneGlassMath: React.FC<{ duration: number; videoSrc?: string }> = ({ duration, videoSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const b1 = spring({ frame: Math.max(0, frame - 6), fps, config: SPRING_PRESETS.snappy });
@@ -567,12 +578,16 @@ const SceneGlassMath: React.FC<{ duration: number }> = ({ duration }) => {
   return (
     <KineticSceneStage kind="iris" exitKind="whip-up" frame={frame} duration={duration} id="glass-math" accent={ACCENT}>
       <AbsoluteFill style={{ background: '#070B09', overflow: 'hidden' }}>
-        <OffthreadVideo
-          src={staticFile('media/timothy-c02-test.mp4')}
-          startFrom={630}
-          muted
-          style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.08)', filter: 'brightness(0.45) blur(14px)' }}
-        />
+        {videoSrc ? (
+          <OffthreadVideo
+            src={staticFile(videoSrc)}
+            startFrom={630}
+            muted
+            style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.08)', filter: 'brightness(0.45) blur(14px)' }}
+          />
+        ) : (
+          <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 35%, ${PAL.surface} 0%, #070B09 74%)` }} />
+        )}
         <div style={{ position: 'absolute', left: '50%', top: '48%', width: 760, height: 520, transform: 'translate(-50%,-50%)', borderRadius: '50%', background: 'radial-gradient(circle, rgba(39,196,146,0.34) 0%, transparent 68%)', filter: 'blur(34px)' }} />
 
         <GlassPanel style={{ position: 'absolute', left: 68, right: 68, top: 280, borderRadius: 42, padding: '44px 44px 50px', transform: `translateY(${((1 - cardIn) * 80).toFixed(1)}px)`, opacity: cardIn }}>
@@ -625,7 +640,7 @@ const SceneGlassMath: React.FC<{ duration: number }> = ({ duration }) => {
 };
 
 /** SCENE 3 — STYLE D: CINEMA MONO MIDNIGHT COUNTDOWN (6.50–9.62s) */
-const SceneCinemaClock: React.FC<{ duration: number }> = ({ duration }) => {
+const SceneCinemaClock: React.FC<{ duration: number; videoSrc?: string }> = ({ duration, videoSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps; // "12 malam" at local 1.12s (f34)
@@ -638,12 +653,14 @@ const SceneCinemaClock: React.FC<{ duration: number }> = ({ duration }) => {
   return (
     <KineticSceneStage kind="shutter" exitKind="iris" frame={frame} duration={duration} id="cinema-clock" accent={GOLD}>
       <AbsoluteFill style={{ background: '#060607', overflow: 'hidden' }}>
-        <OffthreadVideo
-          src={staticFile('media/timothy-c02-test.mp4')}
-          startFrom={195}
-          muted
-          style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) brightness(0.30) contrast(1.24)', transform: `scale(${zoom.toFixed(4)})` }}
-        />
+        {videoSrc && (
+          <OffthreadVideo
+            src={staticFile(videoSrc)}
+            startFrom={195}
+            muted
+            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) brightness(0.30) contrast(1.24)', transform: `scale(${zoom.toFixed(4)})` }}
+          />
+        )}
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 44%, rgba(6,6,7,0.18) 0%, rgba(6,6,7,0.92) 76%)' }} />
         {hit && (
           <div
@@ -700,7 +717,7 @@ const SceneCinemaClock: React.FC<{ duration: number }> = ({ duration }) => {
 };
 
 /** SCENE 5 — STYLE D: CINEMA MONO Rp27.000 REVEAL (14.50–16.78s) */
-const SceneCinemaSlam: React.FC<{ duration: number }> = ({ duration }) => {
+const SceneCinemaSlam: React.FC<{ duration: number; videoSrc?: string }> = ({ duration, videoSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps;
@@ -712,12 +729,14 @@ const SceneCinemaSlam: React.FC<{ duration: number }> = ({ duration }) => {
   return (
     <KineticSceneStage kind="whip-up" exitKind="whip-left" frame={frame} duration={duration} id="cinema-slam" accent={GOLD}>
       <AbsoluteFill style={{ background: '#060607', overflow: 'hidden' }}>
-        <OffthreadVideo
-          src={staticFile('media/timothy-c02-test.mp4')}
-          startFrom={435}
-          muted
-          style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) brightness(0.46) contrast(1.22)', transform: `scale(${zoom.toFixed(4)})` }}
-        />
+        {videoSrc && (
+          <OffthreadVideo
+            src={staticFile(videoSrc)}
+            startFrom={435}
+            muted
+            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) brightness(0.46) contrast(1.22)', transform: `scale(${zoom.toFixed(4)})` }}
+          />
+        )}
         <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 42%, rgba(6,6,7,0.12) 0%, rgba(6,6,7,0.92) 78%)' }} />
         <div style={{ position: 'absolute', left: 88, top: 150, bottom: 340, width: 1.5, background: 'rgba(245,240,232,0.18)', transformOrigin: 'top', transform: `scaleY(${lineIn.toFixed(3)})` }} />
         <div style={{ position: 'absolute', left: 118, top: 146, fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 5, color: 'rgba(245,240,232,0.58)' }}>
@@ -767,7 +786,11 @@ const SceneCinemaSlam: React.FC<{ duration: number }> = ({ duration }) => {
   );
 };
 
-export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD' }> = ({ variant = 'ABC' }) => {
+export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD'; videoSrc?: string; watermarkSrc?: string }> = ({
+  variant = 'ABC',
+  videoSrc,
+  watermarkSrc,
+}) => {
   useBundledFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -795,7 +818,11 @@ export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD' }> = ({ vari
   return (
     <AbsoluteFill style={{ background: '#070A0D', overflow: 'hidden' }}>
       <AbsoluteFill style={{ transform: `scale(${liveZoom.toFixed(4)})` }}>
-        <OffthreadVideo src={staticFile('media/timothy-c02-test.mp4')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        {videoSrc ? (
+          <OffthreadVideo src={staticFile(videoSrc)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 38%, ${PAL.surface} 0%, ${PAL.darkBg} 52%, #050706 100%)` }} />
+        )}
       </AbsoluteFill>
 
       {/* SCENE 1 — STYLE A: Liquid Glass Notification Hook (0.00–2.72s) */}
@@ -840,7 +867,7 @@ export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD' }> = ({ vari
 
       {/* SCENE 3 — STYLE C (Neo-Brutal) or D (Cinema Mono) */}
       <Sequence from={f(6.50)} durationInFrames={f(9.62) - f(6.50)}>
-        {useCinemaD ? <SceneCinemaClock duration={f(9.62) - f(6.50)} /> : <SceneBrutalClock duration={f(9.62) - f(6.50)} />}
+        {useCinemaD ? <SceneCinemaClock duration={f(9.62) - f(6.50)} videoSrc={videoSrc} /> : <SceneBrutalClock duration={f(9.62) - f(6.50)} />}
       </Sequence>
 
       {/* SCENE 4A — STYLE A: Liquid Glass Live Handoff Banner */}
@@ -880,17 +907,17 @@ export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD' }> = ({ vari
 
       {/* SCENE 5 — STYLE C (Neo-Brutal) or D (Cinema Mono) */}
       <Sequence from={f(14.50)} durationInFrames={f(16.78) - f(14.50)}>
-        {useCinemaD ? <SceneCinemaSlam duration={f(16.78) - f(14.50)} /> : <SceneBrutalSlam duration={f(16.78) - f(14.50)} />}
+        {useCinemaD ? <SceneCinemaSlam duration={f(16.78) - f(14.50)} videoSrc={videoSrc} /> : <SceneBrutalSlam duration={f(16.78) - f(14.50)} videoSrc={videoSrc} />}
       </Sequence>
 
       {/* SCENE 6 — STYLE B: Halftone Risograph Spy Dossier */}
       <Sequence from={f(16.58)} durationInFrames={f(21.22) - f(16.58)}>
-        <SceneRisoSpy duration={f(21.22) - f(16.58)} />
+        <SceneRisoSpy duration={f(21.22) - f(16.58)} videoSrc={videoSrc} />
       </Sequence>
 
       {/* SCENE 7 — STYLE A: Liquid Glass Math Dashboard */}
       <Sequence from={f(21.02)} durationInFrames={f(24.92) - f(21.02)}>
-        <SceneGlassMath duration={f(24.92) - f(21.02)} />
+        <SceneGlassMath duration={f(24.92) - f(21.02)} videoSrc={videoSrc} />
       </Sequence>
 
       {/* SCENE 8 — STYLE C (Brutal Sticker) or D (Cinema Mono Verdict) */}
@@ -948,7 +975,7 @@ export const KineticABCShowcase: React.FC<{ variant?: 'ABC' | 'ABD' }> = ({ vari
         </AbsoluteFill>
       )}
 
-      <BrandMark onLight={onLight} brutal={!useCinemaD && ((sec >= 6.50 && sec < 9.62) || (sec >= 14.50 && sec < 16.78))} />
+      <BrandMark onLight={onLight} brutal={!useCinemaD && ((sec >= 6.50 && sec < 9.62) || (sec >= 14.50 && sec < 16.78))} src={watermarkSrc} />
 
       {[
         resolveRealSfx('liquid-glass', 'notif-pop', 1.90, 0.14),

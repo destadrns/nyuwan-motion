@@ -148,7 +148,7 @@ python -m unittest tests/test_audio_guard.py
 python scripts/adaptive_palette.py --self-check
 python scripts/sfx_director.py --self-check
 
-# Preview demo A+B+D
+# Preview demo A+B+D (berjalan langsung tanpa butuh file media lokal; opsional kirim videoSrc/watermarkSrc lewat --props)
 npx remotion studio src/index.ts
 
 # Bundle tunggal + render cepat
