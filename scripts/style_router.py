@@ -28,7 +28,7 @@ STYLES: list[tuple[int, str, str, str, str]] = [
     (14, "mood-waveform", "any", "dark", r"\b(diam|diem|sedih|emosi|takut|hening|pengakuan|curhat|capek)\b"),
     (15, "polaroid-memory", "any", "light", r"\b(kenangan|nostalgia|foto|masa kecil|waktu itu|ingat)\b"),
     (16, "market-wave", "any", "dark", r"\b(grafik|naik|turun|persen|%|saham|crypto|tumbuh|rug[i]|untung)\b"),
-    (17, "breaking-chyron", "multi", "live", r"\b(berita|kabar|isu|heboh|nasional|resmi|terkini)\b"),
+    (17, "breaking-chyron", "multi", "live", r"\b(intro|hook|topik|pembuka|klarifikasi|berita|kabar|isu|heboh|nasional|resmi|terkini|trending)\b"),
     (18, "social-thread", "any", "dark", r"\b(komentar|netizen|komen|thread|orang-orang|reaksi)\b"),
     (19, "match-stat", "any", "dark", r"\b(bola|sepak|gol|menang|kalah|babak|statistik|xg|tembakan)\b"),
     (20, "thermal-receipt", "any", "light", r"\b(harga|biaya|kopi|ongkir|jajan|struk|bayar|pengeluaran|total|ribu|rb)\b"),
@@ -74,6 +74,7 @@ def _self_check() -> None:
     assert recommend("terbang dari jakarta ke tokyo jarak jauh")[0]["key"] == "atlas-route-map"
     assert recommend("kopi susu 28 ribu ongkir total pengeluaran")[0]["key"] == "thermal-receipt"
     assert recommend("arsip kasus lama dokumen koran")[0]["key"] == "archival-press"
+    assert recommend("topik pembuka klarifikasi isu viral", speakers=2)[0]["key"] == "breaking-chyron"
     assert any(r["key"] == "talk-show-hud" for r in recommend("obrolan lucu podcast", speakers=2))
     print("OK style_router self-check (30 styles)")
 

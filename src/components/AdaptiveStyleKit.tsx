@@ -30,7 +30,7 @@ export const ADAPTIVE_STYLES_30: readonly AdaptiveStyleMeta[] = [
   { id: 14, key: 'mood-waveform', label: 'Mood Waveform', group: 'cinematic', surface: 'dark', speakerMode: 'any', triggers: ['hening', 'curhat', 'emosi', 'pengakuan'] },
   { id: 15, key: 'polaroid-memory', label: 'Polaroid Memory', group: 'editorial', surface: 'light', speakerMode: 'any', triggers: ['kenangan', 'dulu', 'foto', 'nostalgia'] },
   { id: 16, key: 'market-wave', label: 'Market Wave', group: 'data-story', surface: 'dark', speakerMode: 'any', triggers: ['grafik', 'naik', 'turun', 'persen', 'pertumbuhan'] },
-  { id: 17, key: 'breaking-chyron', label: 'Breaking Chyron', group: 'multi-speaker', surface: 'live', speakerMode: 'multi', triggers: ['berita', 'kabar', 'isu', 'trending'] },
+  { id: 17, key: 'breaking-chyron', label: 'Breaking Chyron', group: 'multi-speaker', surface: 'live', speakerMode: 'multi', triggers: ['intro', 'hook', 'topik', 'berita', 'kabar', 'isu', 'trending', 'klarifikasi'] },
   { id: 18, key: 'social-thread', label: 'Social Thread', group: 'editorial', surface: 'dark', speakerMode: 'any', triggers: ['komentar', 'netizen', 'thread', 'reaksi'] },
   { id: 19, key: 'match-stat', label: 'Match Stat', group: 'data-story', surface: 'dark', speakerMode: 'any', triggers: ['bola', 'statistik', 'pertandingan', 'performa'] },
   { id: 20, key: 'thermal-receipt', label: 'Thermal Receipt', group: 'data-story', surface: 'light', speakerMode: 'any', triggers: ['harga', 'biaya', 'pengeluaran', 'total', 'struk'] },
@@ -284,20 +284,30 @@ export const ArchivalPressFrame: React.FC<{
   </div>
 );
 
-export const BreakingChyron: React.FC<{ kicker: string; headline: string; accent?: string }> = ({
-  kicker,
-  headline,
-  accent = '#E63B2E',
-}) => {
+export const BreakingChyron: React.FC<{
+  kicker: string;
+  headline: string;
+  accent?: string;
+  durationInFrames?: number;
+  dot?: boolean;
+}> = ({ kicker, headline, accent = '#E63B2E', durationInFrames = 90, dot = false }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const p = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
+  if (f < 0 || f >= durationInFrames) return null;
+  const enter = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
+  const exit = interpolate(f, [Math.max(0, durationInFrames - 10), durationInFrames], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.in(Easing.cubic),
+  });
+  const x = (1 - enter) * -120 + exit * -140;
   return (
-    <div style={{ position: 'absolute', left: 56, right: 56, bottom: 400, transform: `translateX(${((1 - p) * -120).toFixed(1)}px)` }}>
-      <div style={{ display: 'inline-block', background: accent, color: '#FFF', padding: '10px 22px', fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 2, borderRadius: '14px 14px 0 0' }}>
+    <div style={{ position: 'absolute', left: 56, right: 56, bottom: 365, opacity: 1 - exit, transform: `translateX(${x.toFixed(1)}px)` }}>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: accent, color: '#FFF', padding: '8px 18px', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2, borderRadius: '12px 12px 0 0' }}>
+        {dot ? <span style={{ width: 9, height: 9, borderRadius: 99, background: '#FFF' }} /> : null}
         {kicker.toUpperCase()}
       </div>
-      <div style={{ background: '#F8F7F4', color: '#111214', padding: '24px 30px', borderRadius: '0 22px 22px 22px', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 42, lineHeight: 1.12, boxShadow: '0 24px 50px rgba(0,0,0,0.45)' }}>
+      <div style={{ background: '#F8F7F4', color: '#111214', padding: '16px 26px', borderRadius: '0 18px 18px 18px', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 36, lineHeight: 1.15, boxShadow: '0 18px 42px rgba(0,0,0,0.42)' }}>
         {headline}
       </div>
     </div>
