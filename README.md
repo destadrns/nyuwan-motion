@@ -46,19 +46,27 @@ Mesin utama Nyuwanlex sekarang berbasis **Remotion 4** (`src/components/KineticM
 
 ---
 
-## 30 Bahasa Visual Adaptif (Solo & Multi-Speaker)
+## 30 Bahasa Visual Adaptif + Sub-Mograph (Solo & Multi-Speaker)
 
-Selain A+B+D, **`src/components/AdaptiveStyleKit.tsx`** dan **`scripts/style_router.py`** menyediakan katalog 30 bahasa visual untuk podcast 1 orang hingga multi-speaker, lengkap dengan `src/data/asiaMapData.ts` (GeoJSON Mercator asli) dan **`faceCropStyle(boxW, boxH, cx, cy)`** agar crop wajah lebar/persegi/PiP (`Archival Press`, `Polaroid`, `Kinetic Index`, `PiP`) terkunci ke titik wajah YuNet tanpa memotong kepala:
+Selain A+B+D, seluruh 30 bahasa visual kini tersedia sebagai komponen reusable di **`src/components/AdaptiveStyleKit.tsx`** (+ **`AdaptiveStyleKitMore.tsx`**), lengkap dengan `src/data/asiaMapData.ts` (GeoJSON Mercator asli), 8 tekstur latar berbeda (`SceneTexture` di `KineticMotionKit.tsx`: `photocopy-boil`, `film-sprocket`, `blueprint`, `pitch-turf`, `desk-mat`, `scanlines`, `runway`, `crumpled-grid`), dan **`faceCropStyle(boxW, boxH, cx, cy)`** agar crop wajah selalu pas tanpa memotong kepala:
 
 - **Kinetic Utama (01–03):** `liquid-glass`, `halftone-riso`, `cinema-mono`
-- **Multi-Speaker (04–08, 17):** `talk-show-hud`, `chat-banter`, `evidence-pip`, `versus-scoreboard`, `micro-accent`, `breaking-chyron`
-- **Data & Cerita (10–13, 16, 19–20, 25):** `atlas-route-map`, `timeline-reel`, `studio-spec-sheet`, `terminal-stream`, `market-wave`, `match-stat`, `thermal-receipt`, `habit-heatmap`
-- **Editorial & Sinematik (09, 14–15, 18, 21–24, 26–30):** `story-insert`, `mood-waveform`, `polaroid-memory`, `social-thread`, `magazine-cover`, `quiz-poll`, `chapter-card`, `phone-call-ui`, `kinetic-index`, `archival-press`, `ticket-pass`, `kinetic-fork`, `depth-wash-quote`
+- **Multi-Speaker (04–08, 17):** `talk-show-hud` (open), `chat-banter`, `evidence-pip`, `versus-scoreboard` (open), `micro-accent`, `breaking-chyron`
+- **Data & Cerita (10–13, 16, 19–20, 25):** `atlas-route-map`, `timeline-reel` (edge-faded), `studio-spec-sheet` (`blueprint`), `terminal-stream`, `market-wave`, `match-stat` (`pitch-turf` + momentum), `thermal-receipt` (`desk-mat`), `habit-heatmap` (`scanlines`)
+- **Editorial & Sinematik (09, 14–15, 18, 21–24, 26–30):** `story-insert` (`crumpled-grid`), `mood-waveform`, `polaroid-memory` (`film-sprocket`), `social-thread`, `magazine-cover`, `quiz-poll` (open), `chapter-card`, `phone-call-ui` (open), `kinetic-index` (3 varian: `editorial`, `stacked-cards`, `offset-poster`), `archival-press` (`photocopy-boil`), `ticket-pass` (`runway` + stub), `kinetic-fork`, `depth-wash-quote`
+- **4 Metafora Non-Verbal (`src/components/VisualMetaphors.tsx`):** `BalanceScaleMetaphor`, `LeakyPipeMetaphor`, `DominoChainMetaphor`, `FillGaugeMetaphor`
+- **7 Sub-Mograph di Luar Kinetic (`src/components/SubMographKit.tsx`, mulus 30 fps):** `PaperCollageScene`, `ShapeMorphScene` (morph warna + crossfade ikon kontinu), `DoodleBoilOverlay`, `ParallaxDioramaScene` (4 lapis kedalaman), `ZoomOutChartScene` (FT/NYT `clipPath` kontinu), `AnalogFilmOverlay` (Super-8), dan `MinimalBreathScene`
 
 ```bash
-python scripts/style_router.py projects/<slug>/c01-captions.json --speakers 2
+python scripts/style_router.py projects/<slug>/c01.json projects/<slug>/c02.json --batch --speakers 2
 python scripts/style_router.py --self-check
 ```
+
+Router otomatis membatasi **`card` ≤ 2 berurutan** (`cards=7` dari 30 style), memisahkan `overlay-transparent` (18 style langsung di atas pembicara hidup) dari `full-scene` (12 style), mengunci rail aman `left/right: 64px` (`±0.6–2.0°` tilt, `textWrap: balance`), dan menjalankan gerak penuh **30 fps mulus** tanpa glitch frame-stepping.
+
+### Target Ekspor YT Shorts & TikTok
+
+- **Resolusi & FPS optimal:** **`1080×1920` · `30 fps` · H.264 · `yuv420p` · `bt709` · `faststart` · ~8–10 Mbps · AAC 48 kHz (`-14 LUFS`)**. Kedua platform melakukan downscale playback ke 1080p meski upload 4K diterima; pakai `60 fps` hanya bila footage sumber asli memang 60 fps. Khusus **thumbnail kustom YouTube Shorts**, gunakan **`2160×3840`**.
 
 ---
 

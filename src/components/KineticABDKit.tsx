@@ -244,8 +244,8 @@ export const GlassLowerPill: React.FC<{
     <GlassSurface
       style={{
         position: 'absolute',
-        left: 68,
-        right: 68,
+        left: 64,
+        right: 64,
         top: 1095,
         borderRadius: 28,
         padding: '20px 28px',
@@ -415,15 +415,15 @@ export const RisoCardsScene: React.FC<{
         <AbsoluteFill style={{ backgroundImage: `radial-gradient(${inkCircleColor} 1.8px, transparent 2px)`, backgroundSize: '18px 18px', opacity: 0.14 }} />
         <div style={{ position: 'absolute', left: -170, top: 580, width: 780, height: 780, borderRadius: '50%', background: inkCircleColor, opacity: 0.90, transform: `scale(${interpolate(c1In, [0, 1], [0.65, 1])})` }} />
 
-        <div style={{ position: 'absolute', left: 56, right: 56, top: 196 }}>
+        <div style={{ position: 'absolute', left: 64, right: 64, top: 196 }}>
           <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, color: ABD_INK, letterSpacing: 4, marginBottom: 12 }}>{eyebrow}</div>
           <div style={{ position: 'relative' }}>
-            <div style={{ position: 'absolute', left: mis, top: mis * 0.8, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 108, lineHeight: 0.88, letterSpacing: -5, color: inkCircleColor, opacity: 0.50 }}>
+            <div style={{ position: 'absolute', left: mis, top: mis * 0.8, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 96, lineHeight: 0.9, letterSpacing: -4, color: inkCircleColor, opacity: 0.50 }}>
               {titleLine1}
               <br />
               {titleLine2}
             </div>
-            <div style={{ position: 'relative', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 108, lineHeight: 0.88, letterSpacing: -5, color: accentColor }}>
+            <div style={{ position: 'relative', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 96, lineHeight: 0.9, letterSpacing: -4, color: accentColor }}>
               {titleLine1}
               <br />
               {titleLine2}
@@ -431,32 +431,32 @@ export const RisoCardsScene: React.FC<{
           </div>
         </div>
 
-        <div style={{ position: 'absolute', left: 64, top: 565 }}>
-          <Card3D id={`${id}-c1`} frame={frame} fps={fps} delay={card1.delayFrames ?? 6} fromY={250} fromX={-90} restRotateY={14} restRotateZ={-3.6} scale={rightActive ? 0.93 : 1.02}>
-            <div style={{ width: 420, background: '#FFFDF7', border: `6px solid ${ABD_INK}`, boxShadow: `12px 12px 0 ${ABD_INK}`, padding: '30px 28px' }}>
+        <div style={{ position: 'absolute', left: 68, top: 555 }}>
+          <Card3D id={`${id}-c1`} frame={frame} fps={fps} delay={card1.delayFrames ?? 6} fromY={250} fromX={-90} restRotateY={10} restRotateZ={-2.0} scale={rightActive ? 0.94 : 1.0}>
+            <div style={{ width: 412, background: '#FFFDF7', border: `6px solid ${ABD_INK}`, boxShadow: `10px 10px 0 ${ABD_INK}`, padding: '28px 26px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `4px solid ${ABD_INK}`, paddingBottom: 12, fontFamily: 'NyuwanMono', fontSize: 21, color: ABD_INK }}>
                 <span>{card1.head}</span>
                 <span style={{ color: accentColor }}>{card1.tag}</span>
               </div>
-              {card1.strike && <div style={{ marginTop: 24, fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(17,18,20,0.52)', textDecoration: 'line-through' }}>{card1.strike}</div>}
-              <div style={{ marginTop: card1.strike ? 6 : 28, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: card1.value.length > 8 ? 50 : 62, color: ABD_INK, letterSpacing: -2 }}>{card1.value}</div>
-              <div style={{ marginTop: 24, background: !rightActive ? accentColor : ABD_INK, color: '#FFFDF7', padding: '14px', textAlign: 'center', fontFamily: 'NyuwanMono', fontSize: 20 }}>
+              {card1.strike && <div style={{ marginTop: 22, fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(17,18,20,0.52)', textDecoration: 'line-through' }}>{card1.strike}</div>}
+              <div style={{ marginTop: card1.strike ? 6 : 26, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: card1.value.length > 8 ? 48 : 58, color: ABD_INK, letterSpacing: -2 }}>{card1.value}</div>
+              <div style={{ marginTop: 22, background: !rightActive ? accentColor : ABD_INK, color: '#FFFDF7', padding: '14px', textAlign: 'center', fontFamily: 'NyuwanMono', fontSize: 20 }}>
                 {card1.cta}
               </div>
             </div>
           </Card3D>
         </div>
 
-        <div style={{ position: 'absolute', right: 62, top: 910 }}>
-          <Card3D id={`${id}-c2`} frame={frame} fps={fps} delay={card2.delayFrames ?? Math.round(switchAtSec * fps)} fromY={250} fromX={110} restRotateY={-14} restRotateZ={3.2} scale={rightActive ? 1.03 : 0.92}>
-            <div style={{ width: 430, background: ABD_INK, border: `6px solid ${ABD_INK}`, boxShadow: `12px 12px 0 ${accentColor}`, padding: '30px 28px', color: pal.lightBg }}>
+        <div style={{ position: 'absolute', right: 74, top: 900 }}>
+          <Card3D id={`${id}-c2`} frame={frame} fps={fps} delay={card2.delayFrames ?? Math.round(switchAtSec * fps)} fromY={250} fromX={110} restRotateY={-10} restRotateZ={1.8} scale={rightActive ? 1.01 : 0.93}>
+            <div style={{ width: 416, background: ABD_INK, border: `6px solid ${ABD_INK}`, boxShadow: `10px 10px 0 ${accentColor}`, padding: '28px 26px', color: pal.lightBg }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `4px solid ${pal.lightBg}`, paddingBottom: 12, fontFamily: 'NyuwanMono', fontSize: 21 }}>
                 <span>{card2.head}</span>
                 <span style={{ color: '#FFD84D' }}>{card2.tag}</span>
               </div>
-              {card2.strike && <div style={{ marginTop: 24, fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(244,241,234,0.56)', textDecoration: 'line-through' }}>{card2.strike}</div>}
-              <div style={{ marginTop: card2.strike ? 6 : 28, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: card2.value.length > 8 ? 50 : 62, color: '#FFD84D', letterSpacing: -2 }}>{card2.value}</div>
-              <div style={{ marginTop: 24, background: '#FFD84D', color: ABD_INK, padding: '14px', textAlign: 'center', fontFamily: 'NyuwanMono', fontSize: 20 }}>
+              {card2.strike && <div style={{ marginTop: 22, fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(244,241,234,0.56)', textDecoration: 'line-through' }}>{card2.strike}</div>}
+              <div style={{ marginTop: card2.strike ? 6 : 26, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: card2.value.length > 8 ? 48 : 58, color: '#FFD84D', letterSpacing: -2 }}>{card2.value}</div>
+              <div style={{ marginTop: 22, background: '#FFD84D', color: ABD_INK, padding: '14px', textAlign: 'center', fontFamily: 'NyuwanMono', fontSize: 20 }}>
                 {card2.cta}
               </div>
             </div>
@@ -468,7 +468,7 @@ export const RisoCardsScene: React.FC<{
           {arrowDraw > 0.8 && <path d="M 185 130 L 222 160 L 185 186" fill="none" stroke={accentColor} strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />}
         </svg>
 
-        <div style={{ position: 'absolute', left: 52, right: 52, bottom: 365, background: ABD_INK, color: pal.lightBg, padding: '22px 32px', transform: 'rotate(-1.5deg)', fontFamily: 'NyuwanMono', fontSize: 22, display: 'flex', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ position: 'absolute', left: 68, right: 68, bottom: 375, background: ABD_INK, color: pal.lightBg, padding: '22px 30px', transform: 'rotate(-0.9deg)', fontFamily: 'NyuwanMono', fontSize: 22, display: 'flex', justifyContent: 'space-between', gap: 16 }}>
           <span>{tapeLeft}</span>
           <span style={{ color: '#FFD84D', whiteSpace: 'nowrap' }}>{tapeRight}</span>
         </div>

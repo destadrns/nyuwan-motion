@@ -483,3 +483,160 @@ export function resolveRealSfx(
     vol: volOverride ?? spec.vol,
   };
 }
+
+/** Step a 30fps frame counter down to tactile stop-motion cadence (e.g. 10-12 fps "on twos"). */
+export function posterizeFrame(frame: number, targetFps = 12, srcFps = 30): number {
+  const step = Math.max(1, srcFps / Math.max(1, targetFps));
+  return Math.floor(frame / step) * step;
+}
+
+/** Discrete integer seed changing at `targetFps` for authentic hand-drawn line boil. */
+export function boilSeed(frame: number, targetFps = 10, srcFps = 30): number {
+  const step = Math.max(1, srcFps / Math.max(1, targetFps));
+  return (Math.floor(frame / step) % 7) + 1;
+}
+
+/** SVG filter applying subtle static organic edge texture (zero frame-to-frame glitch jitter). */
+export const BoilFilter: React.FC<{
+  id: string;
+  frame: number;
+  targetFps?: number;
+  scale?: number;
+  freq?: number;
+}> = ({ id, scale = 1.4, freq = 0.032 }) => (
+  <svg width={0} height={0} style={{ position: 'absolute', pointerEvents: 'none' }}>
+    <defs>
+      <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency={freq} numOctaves={2} seed={3} result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale={scale} xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+);
+
+export type SceneTextureKind =
+  | 'photocopy-boil'
+  | 'film-sprocket'
+  | 'blueprint'
+  | 'pitch-turf'
+  | 'desk-mat'
+  | 'scanlines'
+  | 'runway'
+  | 'crumpled-grid';
+
+/** Distinct analog/editorial full-scene backgrounds replacing repetitive halftone/dot-grid defaults. */
+export const SceneTexture: React.FC<{
+  kind: SceneTextureKind;
+  frame: number;
+  accent?: string;
+}> = ({ kind, frame, accent = '#27C492' }) => {
+  const seed = boilSeed(frame, 10);
+  if (kind === 'photocopy-boil') {
+    const jx = Math.sin(frame * 0.025) * 3;
+    const jy = Math.cos(frame * 0.02) * 2.5;
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: -24,
+            background: '#EAE3D3',
+            backgroundImage: 'repeating-linear-gradient(178deg, rgba(24,20,16,0.032) 0 2px, transparent 2px 9px), radial-gradient(rgba(20,18,14,0.12) 1.1px, transparent 1.1px)',
+            backgroundSize: '100% 100%, 19px 19px',
+            transform: `translate(${jx}px, ${jy}px)`,
+          }}
+        />
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 44%, transparent 48%, rgba(28,22,16,0.22) 100%)' }} />
+      </div>
+    );
+  }
+  if (kind === 'film-sprocket') {
+    const shift = (frame * 1.1) % 120;
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', background: '#1B1612' }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 82% 18%, rgba(232,120,62,0.26) 0%, transparent 44%), radial-gradient(circle at 12% 84%, rgba(212,164,89,0.22) 0%, transparent 46%)' }} />
+        <div style={{ position: 'absolute', left: 16, top: -120 + shift, bottom: -120, width: 32, display: 'flex', flexDirection: 'column', gap: 58 }}>
+          {Array.from({ length: 22 }).map((_, i) => (
+            <div key={i} style={{ width: 28, height: 44, borderRadius: 7, background: '#EAE2D0', opacity: 0.78 }} />
+          ))}
+        </div>
+        <div style={{ position: 'absolute', right: 16, top: -120 + shift, bottom: -120, width: 32, display: 'flex', flexDirection: 'column', gap: 58 }}>
+          {Array.from({ length: 22 }).map((_, i) => (
+            <div key={i} style={{ width: 28, height: 44, borderRadius: 7, background: '#EAE2D0', opacity: 0.78 }} />
+          ))}
+        </div>
+        <div style={{ position: 'absolute', left: 62, right: 62, top: 0, bottom: 0, background: '#EDE4D4', boxShadow: 'inset 0 0 60px rgba(42,26,14,0.28)' }} />
+        <div style={{ position: 'absolute', left: 62, right: 62, top: 0, bottom: 0, background: `linear-gradient(125deg, ${accent}22 0%, transparent 32%, transparent 72%, rgba(232,102,42,0.18) 100%)` }} />
+      </div>
+    );
+  }
+  if (kind === 'blueprint') {
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#09151B' }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: 'linear-gradient(rgba(96,214,190,0.085) 1px, transparent 1px), linear-gradient(90deg, rgba(96,214,190,0.085) 1px, transparent 1px), linear-gradient(rgba(96,214,190,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(96,214,190,0.18) 1px, transparent 1px)',
+            backgroundSize: '28px 28px, 28px 28px, 140px 140px, 140px 140px',
+          }}
+        />
+        <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.28 }}>
+          <line x1="56" y1="150" x2="1024" y2="150" stroke={accent} strokeWidth="2" />
+          <circle cx="968" cy="1480" r="140" fill="none" stroke={accent} strokeWidth="2" strokeDasharray="10 10" />
+          <path d="M56,1440 L1024,1440 M56,1425 L56,1455 M1024,1425 L1024,1455" stroke={accent} strokeWidth="2" />
+        </svg>
+      </div>
+    );
+  }
+  if (kind === 'pitch-turf') {
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#08130B', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(180deg, rgba(163,230,53,0.05) 0 120px, transparent 120px 240px)' }} />
+        <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.16 }}>
+          <rect x="64" y="140" width="952" height="1640" fill="none" stroke="#E5F9B8" strokeWidth="5" />
+          <line x1="64" y1="960" x2="1016" y2="960" stroke="#E5F9B8" strokeWidth="4" />
+          <circle cx="540" cy="960" r="170" fill="none" stroke="#E5F9B8" strokeWidth="4" />
+          <rect x="270" y="140" width="540" height="230" fill="none" stroke="#E5F9B8" strokeWidth="4" />
+          <rect x="270" y="1550" width="540" height="230" fill="none" stroke="#E5F9B8" strokeWidth="4" />
+        </svg>
+      </div>
+    );
+  }
+  if (kind === 'desk-mat') {
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#DFD4C1', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(90deg, rgba(84,62,42,0.045) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(84,62,42,0.03) 0 1px, transparent 1px 16px)' }} />
+        <div style={{ position: 'absolute', right: -70, bottom: 260, width: 380, height: 380, borderRadius: '50%', border: '16px solid rgba(114,72,38,0.12)', boxShadow: 'inset 0 0 28px rgba(114,72,38,0.09)' }} />
+        <div style={{ position: 'absolute', left: -90, top: 880, width: 280, height: 280, borderRadius: '50%', border: '10px solid rgba(114,72,38,0.08)' }} />
+      </div>
+    );
+  }
+  if (kind === 'scanlines') {
+    const roll = (frame * 2.5) % 1920;
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#07110F', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(180deg, rgba(39,196,146,0.055) 0 2px, transparent 2px 6px)' }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, top: roll, height: 140, background: 'linear-gradient(180deg, transparent, rgba(39,196,146,0.08), transparent)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,0.58) 100%)' }} />
+      </div>
+    );
+  }
+  if (kind === 'runway') {
+    const drift = (frame * 1.4) % 96;
+    return (
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#171110', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: -96, backgroundImage: `repeating-linear-gradient(-45deg, ${accent}12 0 24px, transparent 24px 68px)`, transform: `translateY(${drift.toFixed(1)}px)` }} />
+        <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 38%, ${accent}22 0%, rgba(16,12,10,0.86) 76%)` }} />
+      </div>
+    );
+  }
+  // crumpled-grid
+  return (
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: '#F2EDE2', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(17,18,20,0.065) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(17,18,20,0.065) 1.5px, transparent 1.5px)', backgroundSize: '42px 42px' }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: '34%', height: 6, background: 'linear-gradient(180deg, rgba(17,18,20,0.09), transparent)', transform: 'rotate(-1.2deg)' }} />
+      <div style={{ position: 'absolute', left: '52%', top: 0, bottom: 0, width: 6, background: 'linear-gradient(90deg, rgba(17,18,20,0.08), transparent)', transform: 'rotate(0.7deg)' }} />
+    </div>
+  );
+};
