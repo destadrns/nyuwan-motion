@@ -69,7 +69,8 @@ if (-not $SkipBins) {
     Write-Host "[4/6] Verifying / downloading YuNet, DeepFilterNet3, Real-ESRGAN & RIFE binaries..." -ForegroundColor Yellow
     python (Join-Path $RepoRoot "scripts\setup_bins.py")
 }
-Write-Host "[5/6] Generating 13 studio SFX WAV cues..." -ForegroundColor Yellow
+Write-Host "[5/6] Verifying real CC0 studio SFX pack (public/sfx/real/) & fallback beds..." -ForegroundColor Yellow
+python (Join-Path $RepoRoot "scripts\sfx_director.py") --sync-missing
 python (Join-Path $RepoRoot "scripts\generate_sfx.py")
 
 if (-not $SkipAnimations -and (Test-Path (Join-Path $RepoRoot "animations\kit\setup.ps1"))) {

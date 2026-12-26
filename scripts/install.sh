@@ -58,7 +58,8 @@ if [[ "$SKIP_BINS" -eq 0 ]]; then
   python3 "$REPO_ROOT/scripts/setup_bins.py"
 fi
 
-echo "[5/6] Generating 13 studio SFX WAV cues..."
+echo "[5/6] Verifying real CC0 studio SFX pack (public/sfx/real/) & fallback beds..."
+python3 "$REPO_ROOT/scripts/sfx_director.py" --sync-missing
 python3 "$REPO_ROOT/scripts/generate_sfx.py"
 
 if [[ "$SKIP_ANIMATIONS" -eq 0 && -f "$REPO_ROOT/animations/kit/setup.sh" ]]; then

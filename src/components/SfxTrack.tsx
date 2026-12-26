@@ -2,12 +2,38 @@ import React from 'react';
 import { Audio, Sequence, interpolate, staticFile, useVideoConfig } from 'remotion';
 import type { AmbientBedConfig, SfxCue } from '../types';
 
+const REAL_SFX_BY_KIND: Record<string, string> = {
+  whoosh: 'sfx/real/air_whoosh.wav',
+  deep_whoosh: 'sfx/real/glass_sweep.wav',
+  whip_crack: 'sfx/real/brutal_punch.wav',
+  pop: 'sfx/real/glass_tap.wav',
+  bubble_pop: 'sfx/real/glass_tap.wav',
+  click: 'sfx/real/switch_click.wav',
+  tick: 'sfx/real/key_clack.wav',
+  clock_tick: 'sfx/real/switch_click.wav',
+  keystroke: 'sfx/real/key_clack.wav',
+  typewriter_clack: 'sfx/real/key_clack.wav',
+  glass_tap: 'sfx/real/glass_tap.wav',
+  chime: 'sfx/real/glass_chime.wav',
+  crystal_chime: 'sfx/real/glass_chime.wav',
+  comedy_ding: 'sfx/real/glass_notif.wav',
+  notif_double: 'sfx/real/glass_notif.wav',
+  paper_flip: 'sfx/real/paper_flip.wav',
+  paper_tear: 'sfx/real/paper_tear.wav',
+  shutter_snap: 'sfx/real/camera_shutter.wav',
+  slam: 'sfx/real/brutal_hit.wav',
+  thud: 'sfx/real/bass_thump.wav',
+  sub_boom: 'sfx/real/deep_sub_drop.wav',
+  coin_clink: 'sfx/real/money_jingle.wav',
+  cash_register: 'sfx/real/register_shut.wav',
+};
+
 const resolveAudioSrc = (src?: string, kind?: string) => {
   if (src) {
     if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) return src;
     return staticFile(src.replace(/^\/+/, ''));
   }
-  if (kind) return staticFile(`sfx/${kind}.wav`);
+  if (kind) return staticFile(REAL_SFX_BY_KIND[kind] ?? `sfx/${kind}.wav`);
   return undefined;
 };
 

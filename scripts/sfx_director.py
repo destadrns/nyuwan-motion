@@ -149,15 +149,38 @@ def _self_check() -> None:
     print(f"OK sfx_director self-check ({len(cat)} real CC0 SFX, {len(STYLE_ACTION_MAP)} style/action routes)")
 
 
+def sync_missing() -> None:
+    """Download any missing WAVs listed in public/sfx/real/manifest.json via fetch_assets.py soundza."""
+    import subprocess
+    cat = load_manifest()
+    missing = [entry for entry in cat.values() if not (ROOT / "public" / entry["src"]).is_file()]
+    if not missing:
+        print(f"OK all {len(cat)} real CC0 SFX already present in public/sfx/real/")
+        return
+    for entry in missing:
+        slug = str(entry["source"]).split("soundza:", 1)[-1]
+        out = ROOT / "public" / entry["src"]
+        print(f"Fetching missing real SFX: {entry['id']} ({slug}) -> {out.name}")
+        subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "fetch_assets.py"), "soundza", "--exact", slug, "--max-sec", "2.6", "--out", str(out)],
+            check=True,
+        )
+    print(f"OK restored {len(missing)} real CC0 SFX")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Resolve context-matched real CC0 SFX cues aligned via syncMs.")
-    ap.add_argument("--style", help="liquid-glass | halftone-riso | neo-brutal | prop | shared")
+    ap.add_argument("--style", help="liquid-glass | halftone-riso | neo-brutal | cinema-mono | prop | shared")
     ap.add_argument("--action", help="transition | card-enter | ui-tap | notif-pop | metric-lock | snapshot | tab-tick | clock-tick | stamp-slam | money | checkout | verdict")
     ap.add_argument("--at", type=float, default=0.0, help="Target visual hit timestamp in seconds")
     ap.add_argument("--list", action="store_true", help="List available style/action routes")
+    ap.add_argument("--sync-missing", action="store_true", help="Download any missing real CC0 WAVs from manifest.json")
     ap.add_argument("--self-check", action="store_true", help="Validate manifest, WAV files, syncMs math, and TS map")
     args = ap.parse_args()
 
+    if args.sync_missing:
+        sync_missing()
+        return
     if args.self_check:
         _self_check()
         return
