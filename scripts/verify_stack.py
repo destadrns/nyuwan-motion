@@ -81,6 +81,8 @@ def main() -> None:
         ("sfx_manifest", ROOT / "public" / "sfx" / "real" / "manifest.json", True),
         ("sfx_director", ROOT / "scripts" / "sfx_director.py", True),
         ("palette_py", ROOT / "scripts" / "adaptive_palette.py", True),
+        ("style_router", ROOT / "scripts" / "style_router.py", True),
+        ("adaptive_kit", ROOT / "src" / "components" / "AdaptiveStyleKit.tsx", True),
         ("deep_filter", ROOT / "bin" / ("deep-filter.exe" if is_win else "deep-filter"), False),
         ("realesrgan", ROOT / "bin" / "realesrgan", False),
         ("rife", ROOT / "bin" / "rife", False),

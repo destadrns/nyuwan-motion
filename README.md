@@ -46,6 +46,22 @@ Mesin utama Nyuwanlex sekarang berbasis **Remotion 4** (`src/components/KineticM
 
 ---
 
+## 30 Bahasa Visual Adaptif (Solo & Multi-Speaker)
+
+Selain A+B+D, **`src/components/AdaptiveStyleKit.tsx`** dan **`scripts/style_router.py`** menyediakan katalog 30 bahasa visual untuk podcast 1 orang hingga multi-speaker, lengkap dengan `src/data/asiaMapData.ts` (GeoJSON Mercator asli) dan **`faceCropStyle(boxW, boxH, cx, cy)`** agar crop wajah lebar/persegi/PiP (`Archival Press`, `Polaroid`, `Kinetic Index`, `PiP`) terkunci ke titik wajah YuNet tanpa memotong kepala:
+
+- **Kinetic Utama (01–03):** `liquid-glass`, `halftone-riso`, `cinema-mono`
+- **Multi-Speaker (04–08, 17):** `talk-show-hud`, `chat-banter`, `evidence-pip`, `versus-scoreboard`, `micro-accent`, `breaking-chyron`
+- **Data & Cerita (10–13, 16, 19–20, 25):** `atlas-route-map`, `timeline-reel`, `studio-spec-sheet`, `terminal-stream`, `market-wave`, `match-stat`, `thermal-receipt`, `habit-heatmap`
+- **Editorial & Sinematik (09, 14–15, 18, 21–24, 26–30):** `story-insert`, `mood-waveform`, `polaroid-memory`, `social-thread`, `magazine-cover`, `quiz-poll`, `chapter-card`, `phone-call-ui`, `kinetic-index`, `archival-press`, `ticket-pass`, `kinetic-fork`, `depth-wash-quote`
+
+```bash
+python scripts/style_router.py projects/<slug>/c01-captions.json --speakers 2
+python scripts/style_router.py --self-check
+```
+
+---
+
 ## Palet Warna Adaptif per Topik
 
 Jangan mengunci satu palet untuk semua niche. **`scripts/adaptive_palette.py`** (dan `ADAPTIVE_PALETTES` di `KineticMotionKit.tsx`) memilih otomatis pasangan **latar terang + latar gelap** sesuai isi transkrip:
