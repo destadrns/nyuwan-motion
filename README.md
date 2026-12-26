@@ -4,19 +4,19 @@
 
 <br />
 
-[![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Remotion](https://img.shields.io/badge/Remotion_4-0B84F3?style=for-the-badge&logo=remotion&logoColor=white)](https://www.remotion.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/edge/mediapipe)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E2AF34?style=for-the-badge)](./LICENSE)
 
 <br />
 
-**AI Agent Skill & Studio Video Clipping / Motion Graphics Lokal (9:16 · 1080×1920 · 30 fps · bt709 · −14 LUFS)**  
+**AI Agent Skill & Studio Klip / Motion Graphics Lokal (9:16 · 1080×1920 · 30 fps · bt709 · −14 LUFS)**  
 untuk **YouTube Shorts**, **TikTok**, dan **Instagram / Facebook Reels**.
 
-[Identitas Visual](#identitas-visual-kinetic-typography-core) · [Fitur Utama](#fitur-utama) · [Pipeline Aset 4-Tier](#pipeline-aset-4-tier-provider-agnostic) · [Instalasi](#cara-pemasangan) · [Penggunaan](#cara-penggunaan)
+[3 Gaya Utama (A+B+D)](#3-gaya-kinetic-utama-abd) · [Palet Adaptif](#palet-warna-adaptif-per-topik) · [Audio CC0 Asli](#sound-design-cc0-asli--anti-double-audio) · [Pipeline Cepat](#pipeline-render-cepat) · [Instalasi](#cara-pemasangan)
 
 </div>
 
@@ -24,162 +24,147 @@ untuk **YouTube Shorts**, **TikTok**, dan **Instagram / Facebook Reels**.
 
 ## Tentang Nyuwanlex
 
-**Nyuwanlex** mengubah podcast panjang, video YouTube, voice-over, atau lirik lagu menjadi klip vertikal `1080×1920` tajam siap unggah secara lokal — tanpa API berbayar dan tanpa mengunci branding kanal siapa pun.
+**Nyuwanlex** mengubah podcast panjang, video YouTube, voice-over, atau lirik lagu menjadi klip vertikal `1080×1920` tajam siap unggah secara lokal — tanpa API berbayar, tanpa mengunci branding kanal siapa pun, dan tanpa bergantung pada kuota AI image generator.
 
-Saat intake, skill selalu menanyakan kebutuhan pengguna secara umum: sumber video/audio, jumlah klip (maks 5 per wave agar kualitas terjaga), preferensi durasi, serta **pilihan watermark** (pakai file PNG sendiri, teks handle, dibuatkan logo transparan, atau tanpa watermark).
-
----
-
-## Identitas Visual: Kinetic Typography Core
-
-Nyuwanlex adalah mesin **Kinetic Typography** asli (nol `rounded_rectangle` card, nol HUD neon/glow) dengan **mask-reveal per kata dari baseline tak terlihat**, **motion blur shutter 180° searah kecepatan** (0 px saat berhenti), **living hold drift** (nafas halus selama ditahan), **optical grain match**, dan opsi `"replaceCaption": true` saat beat kinetik menggantikan subtitle bawah. Elemen kolase (*sobekan kertas, selotip masking, stiker die-cut MIT Microsoft Fluent 3D*) tetap tersedia sebagai **aksen opsional** via `"variant"`.
-
-<p align="center">
-  <img src="./docs/modes-showcase.jpg" alt="6 mode on-footage Nyuwanlex: lapis-judul, busur-kompas, tanda-tunjuk, strip-suara, susun-tipografi, bilah-rana" width="100%" />
-</p>
-
-### 10 Koreografi Kinetic Camera Rig (`scripts/kinetic_rig.py`) — Adaptif Berbasis Konteks
-
-Aktifkan `"rigStyle": "auto"` pada beat `onfootage` untuk memilih koreografi 2.5D CPU cepat sesuai isi ucapan (*bukan gilir acak*; nol kartu, nol glow neon):
-
-<p align="center">
-  <img src="./docs/rig-styles-showcase.jpg" alt="10 style kinetic camera rig Nyuwanlex: hentak-panggung, geser-rel, fokus-lensa, susun-arsip, sorot-pukul, belah-bidang, terowong-kata, papan-balik, lintas-sorot, kolase-tangan" width="100%" />
-</p>
-
-`hentak-panggung` (whip-pan + slam + shake) · `geser-rel` (pan datum horizontal) · `fokus-lensa` (slow-burn tracking) · `susun-arsip` (Swiss grid `01/02/03`) · `sorot-pukul` (hard-snap hook cepat) · `belah-bidang` (split-mask slicing) · `terowong-kata` (depth-zoom tunnel) · `papan-balik` (split-flap angka/tahun) · `lintas-sorot` (scroll highlight kalimat) · `kolase-tangan` (aksen sobekan kertas + 3D opsional maks `1×/klip`).
-
-### 6 Mode On-Footage (`scripts/on_footage.py`) — Kinetic Default + Opsi Aksen
-
-| Mode | Default Kinetik & Opsi `variant` | Cocok Untuk |
-| :--- | :--- | :--- |
-| **`lapis-judul`** | **`bare`** *(kinetik bersih di belakang kepala)* · `stabilo` · `poster` · `paper` | Pembuka hook, angka utama, judul bab |
-| **`busur-kompas`** | **`steps`** *(angka serif `01/02/03` + garis progres)* · `stickers` · `paper` | Hitungan berurutan, 3 langkah, perbandingan |
-| **`tanda-tunjuk`** | **`arrow`** *(teks kinetik + panah lengkung)* · `paper` | Penanda tokoh, lokasi, detail penting |
-| **`strip-suara`** | **`editorial`** *(angka serif + stabilo aktif)* · `bar` · `paper` | Daftar angka, fakta singkat, penekanan suara |
-| **`susun-tipografi`** | **`brush`** *(lead italic + kuas stabilo)* · `minimal` · `paper` | Punchline, kontras, frasa kunci |
-| **`bilah-rana`** | **`wipe`** *(sapuan tinta blur horizontal + label)* · `paper` | Transisi tegas tanpa memutus shot |
-
-*Alias mode lama (`behind-stack`, `halo-arc`, `callout-leader`, `hud-pill`, `type-cluster`, `wipe-bar`) tetap kompatibel.*
-
-### 5 Profil Gaya Channel (`styleProfile`) & Tipografi Lokal
-
-- **Preset warna & kurva gerak asli:** `senja-bara` (`#E85A34`), `arsip-kertas` (`#C97A2B`), `bahari-malam` (`#48A9A6`), `kunyit-hangat` (`#E2AF34`), `pandan-tenang` (`#5FA882`).
-- **Font OFL lokal (`public/fonts/nyuwan/`):** **Bricolage Grotesque** (display), **Instrument Serif Italic** (catatan/nomor), **Space Mono** (indeks teknis). Subtitle dialog selalu kalem dan borderless memakai **DM Sans 550**.
-- **Anti-autopilot batch:** pembuka `lapis-judul` dibatasi **maks 40%** untuk batch `>= 3` klip, jangkar terkunci per beat (deadzone 60 px agar tidak bergetar saat mengangguk), dan advisory cutaway muncul bila dialog memuat angka/proses.
+Saat intake, skill selalu menanyakan kebutuhan pengguna secara umum: sumber video/audio, jumlah klip (maks 5 per wave agar kualitas terjaga), preferensi durasi (utuh topik sampai tuntas), serta **pilihan watermark** (PNG sendiri, teks handle, dibuatkan logo transparan, atau tanpa watermark).
 
 ---
 
-## Fitur Utama
+## 3 Gaya Kinetic Utama (A+B+D)
 
-- **Tracking Pembicara Aktif & Anti-Poster (`smart-crop`):** YuNet ONNX + lip-motion ASD + audio RMS + filter Norfair + deteksi objek/poster diam. Shot podcast 4 orang otomatis satu pembicara penuh (`"speakerCount": 4`).
-- **Ketuntasan Cerita Wajib (`discover_moments.py` + `rank_moments.py`):** mulai tepat di kalimat pembuka topik dan berakhir setelah jawaban, punchline, atau tawa tuntas. `scripts/publish.py` memeriksa `payoff.json` + sidik file + decode penuh sebelum menulis ke `output/<video-slug>/`.
-- **Cutaway 2.5D Inline (`effect: "plate"`):** cantumkan foto/stok/pelat langsung di `clip.scenes`; `production_v2.py` otomatis merender ke durasi frame presisi (`dolly`, `spotlight`, `impact-beats`, `beam-reveal`), mewarisi `styleProfile.accent`, tanpa fade-to-black (`join: "blur"`/`"mist"`/`"develop"`/`"cut"`).
-- **Audio Studio:** auto-SFX halus (`whoosh`, `sub`, `click`, `air`), normalisasi `-14 LUFS`, dan **sidechain BGM ducking** opsional (`"duck": true` di `clip.mix`) memakai FFmpeg `sidechaincompress`.
-- **Render Cepat & Anti-Pecah:** deteksi otomatis **`h264_nvenc` (`CQ 19`)** dengan fallback **`libx264` (`CRF 16`)**, cache `prep-{pkey}` untuk `edit.mp4` + `track.json`, cache gestur tangan, LRU sprite cache untuk 30 fps, pre-encode guard untuk shot-cut/split-screen, serta tag warna **`bt709` lengkap**.
-- **Sinkronisasi Ucapan Otomatis (`caption_check.py`):** mendengarkan ulang audio edit dan memverifikasi setiap baris subtitle (`--lang auto`; ucapan asing diterjemahkan ke Indonesia dengan teks asli di `spoken`).
-- **5 Mode Produksi:** `TalkingHead` (Python V2 atau Remotion), `Animation Styles Studio` (10 gaya 2D/3D), `FacelessExplainer`, `CodeLyric`, dan `Fast ASS Burn-In`.
-- **Paket Upload Netral 1× Copy:** judul (maks 60 karakter) + hashtag relevan tanpa mematenkan nama kanal tertentu.
+Mesin utama Nyuwanlex sekarang berbasis **Remotion 4** (`src/components/KineticMotionKit.tsx` + `src/components/KineticABDKit.tsx`) dengan transisi *whip-pan / iris / shutter* bertumpuk bermotion blur, `Card3D` berperspektif, `LightSweep`, *clip-mask reveal* per kata, *squash-and-stretch*, dan *living camera breath*:
 
----
+| Gaya | Bahasa Visual | Cocok Untuk | Komponen Siap Pakai (`KineticABDKit.tsx`) |
+| :--- | :--- | :--- | :--- |
+| **A · `liquid-glass`** | Kaca *frosted blur* (`backdropFilter: blur(30px)`) + notifikasi melayang + dashboard bar di atas wajah penuh berwarna | Hook pembuka, finansial, bisnis, teknologi, perbandingan angka | `GlassHookPill`, `GlassLowerPill`, `GlassDashboardScene` |
+| **B · `halftone-riso`** | Kertas krem bertekstur halftone cetak + teks geser 2 tinta + potret Xerox duotone + tab ticker interaktif | Opini tajam, studi kasus, esai budaya, investigasi, perbandingan 2 pilihan | `RisoCardsScene`, `RisoDossierScene` |
+| **D · `cinema-mono`** | Obsidian A24 monokrom + satu aksen emas/palet topik + garis tipis editorial + display & italic serif tanpa kotak stiker | Klimaks, refleksi, daftar bertahap (*word-by-word*), pertanyaan serius, verdict akhir | `CinemaBeatScene`, `CinemaClockScene`, `CinemaListScene`, `CinemaVerdictOverlay` |
 
-## Pipeline Aset 4-Tier (Provider-Agnostic)
-
-Berjalan konsisten lintas agen (**Claude Code, Codex, Cursor, Antigravity**) tanpa bergantung satu layanan berbayar:
-
-1. **Tier 1 — On-Footage Lokal (`0` kuota AI):** 6 mode Sobekan Kertas, Selotip & 3D + stiker **MIT Microsoft Fluent 3D** (1.500+ PNG, di-cache otomatis ke `~/.nyuwanlex-assets/fluent3d/` dengan fallback vektor offline aman).
-2. **Tier 2 — Stok Berlisensi Gratis + Cache-First:** `find_public()` mencari berurutan di **Openverse** (CC0/PDM), **Wikimedia Commons** (termasuk `thumb.wikimedia.org`, tanpa API key), lalu opsional **Pexels** (`PEXELS_API_KEY`) dan **Pixabay** (`PIXABAY_API_KEY`). Hasil terverifikasi otomatis tersimpan di `~/.nyuwanlex-assets/` (`NYUWANLEX_ASSETS_DIR`), dipakai ulang sebelum memanggil jaringan, dan didedup lintas query.
-3. **Tier 3 — AI Image Provider Opsional:** atur `"imageProvider": "auto" | "openai" | "fal" | "comfyui" | "none"` dan `"maxGeneratedPerBatch": 2` lewat `scripts/image_providers.py` (stdlib HTTP tanpa paket tambahan; env opsional `OPENAI_API_KEY`, `FAL_KEY`, `COMFYUI_URL`).
-4. **Tier 4 — Tipografi / Data / Remotion:** untuk perbandingan angka, alur, atau animasi khusus (`noto-*` / `ua-*` Lottie, Iconify 200k SVG, Mixkit/Coverr 1080p B-roll, SoundSafari 1.111+ BGM CC0).
-
-> Dilarang mengganti adegan atmosferik/bercerita dengan gambar primitif `PIL.ImageDraw` polos.
+- **Tidak dijadikan default:** gaya `neo-brutal` (`C`, grid kuning neon + stiker) dan ikon 3D kartun (`3dicons`) tetap tersimpan sebagai opsi opsional saja.
+- **Golden Safe Zone (`1080×1920`):** semua strip/tab/footer bawah dikunci di **`bottom >= 365px`** (`y <= 1555`) agar bebas dari caption & tombol TikTok/Shorts/Reels. Watermark otomatis menyesuaikan kontras (tinta gelap di kertas terang `halftone-riso`, putih ber-bayangan di shot gelap/A/D).
+- **Subtitle Default:** `calm-clean` memakai **DM Sans 550** lokal (`public/fonts/dm-sans/DM-Sans.ttf`), tanpa kotak, disinkronkan per kata dengan waktu transkrip asli.
 
 ---
 
-## Prasyarat Sistem
+## Palet Warna Adaptif per Topik
 
-- **Python 3.10 – 3.12** & **Node.js 20+**
-- **FFmpeg + ffprobe** di `PATH` (disarankan build lengkap dengan `libass`)
-- **Git**
-- *(Opsional)* **GPU NVIDIA** (CUDA / NVENC / Vulkan) untuk percepatan Whisper, encoding `h264_nvenc`, dan Real-ESRGAN/RIFE. Mode CPU tetap berjalan penuh.
+Jangan mengunci satu palet untuk semua niche. **`scripts/adaptive_palette.py`** (dan `ADAPTIVE_PALETTES` di `KineticMotionKit.tsx`) memilih otomatis pasangan **latar terang + latar gelap** sesuai isi transkrip:
+
+`finansial-editorial` · `kriminal-arsip` · `teknologi-sinyal` · `olahraga-arena` · `psikologi-tenang` · `hiburan-pop` · `politik-pers` · `senja-bara`
+
+```bash
+python scripts/adaptive_palette.py projects/<slug>/c01-captions.json
+python scripts/adaptive_palette.py --self-check
+```
 
 ---
 
-## Cara Pemasangan
+## Sound Design CC0 Asli & Anti-Double-Audio
 
-### Windows (PowerShell)
+Nyuwanlex memakai **foley rekaman asli CC0-1.0** (`soundza/soundkit`, `48kHz` stereo WAV) — bukan beep sintetis lama — yang dipetakan otomatis ke **gaya visual & aksi animasi** lewat **`scripts/sfx_director.py`** dan **`resolveRealSfx()`** (`KineticMotionKit.tsx`). Setiap suara memakai **`syncMs`** agar transien/puncak suara mendarat tepat di frame cut atau benturan.
+
+| Gaya / Konteks | Transisi | UI / Kartu | Aksi Spesifik | Impact / Payoff |
+| :--- | :--- | :--- | :--- | :--- |
+| **`liquid-glass` (A)** | `glass_sweep` (`sync 320ms`) | `glass_swipe`, `glass_tap`, `glass_notif` | `glass_chime` (`glass-ding` asli) | `deep_sub_drop` |
+| **`halftone-riso` (B)** | `cloth_swish` | `paper_flip` (`sync 499ms`) | `camera_shutter` (`sync 503ms`), `key_clack`, `paper_tear` | `bass_thump` |
+| **`cinema-mono` (D)** | `air_whoosh` (`sync 71ms`) | `key_clack` (pelan `0.14`) | `key_clack` (`clock-tick`) | `bass_thump`, `deep_sub_drop` |
+| **Prop Literal** *(saat objek tampil)* | — | — | `money_jingle`, `register_shut`, `finger_snap` | — |
+
+```bash
+# Unduh SFX CC0 asli on-demand (cache katalog 7 hari, otomatis normalisasi 48kHz stereo WAV)
+python scripts/fetch_assets.py soundza --exact book-page-flip --out public/sfx/real/paper_flip.wav
+
+# Validasi manifest SFX, WAV, syncMs, dan peta TypeScript
+python scripts/sfx_director.py --self-check
+
+# Guard anti-double-audio: wajib semua <OffthreadVideo> sekunder muted & TalkingHead guarded
+python -m unittest tests/test_audio_guard.py
+```
+
+*Generator sintetis `scripts/generate_sfx.py` (`npm run sfx`) kini hanya berfungsi sebagai cadangan offline.*
+
+---
+
+## Pipeline Render Cepat
+
+1. **Tracking & Crop Sekali (`h264_nvenc` / `libx264`):** potong sumber 4K ke `1080×1920 30fps bt709` sekali memakai hasil `smart-crop` (`track.json`, YuNet ONNX + lip-motion ASD + audio RMS + anti-poster).
+2. **Bundle Tunggal Ringan (`--public-dir`):** siapkan folder staging berisi junction `fonts/`, `sfx/real/`, watermark, dan MP4 klip aktif saja — mencegah Remotion menyalin ulang gigabytes arsip `public/media/` lama di setiap render.
+3. **Render Batch Cepat:** 5 klip penuh (~`7,5 menit` konten `1080×1920 30fps bt709`) selesai dalam **±18 menit** dari satu bundle (`--concurrency=4 --jpeg-quality=90 --color-space=bt709`).
+4. **QA Penuh & Publikasi Wajib:** periksa audio + video MP4 final (hook, tengah, penutup tuntas, zero double-audio), lalu terbitkan melalui `scripts/publish.py` (`payoff.json`, `sha256`, `ffmpeg -xerror` full decode) ke `output/<video-slug>/`.
+
+---
+
+## Aset Terbuka On-Demand (`scripts/fetch_assets.py`)
+
+Semua aset diambil tanpa API key berbayar (cache lokal `~/.nyuwanlex-assets/`):
+
+- **`soundza`** — 225 SFX CC0-1.0 rekaman asli + `syncMs` (`soundza/soundkit`).
+- **`bgm`** — 1.111+ track BGM CC0-1.0 (`SoundSafari/CC0-1.0-Music`).
+- **`iconify`** — 200.000+ ikon vektor SVG (`solar`, `tabler`, `ph`, `lucide`).
+- **`noto` / `useanim` / `lottiefiles`** — animasi Lottie JSON.
+- **`photo` / `video` / `mixkit`** — foto & B-roll berlisensi terbuka (opsional `PEXELS_API_KEY` / `PIXABAY_API_KEY`).
+- **`3dicons` / `fluent3d`** *(opsional)* — ikon 3D CC0/MIT bila diminta atau cocok dengan niche ceria.
+
+---
+
+## Mesin Pendukung & Cadangan (Legacy V2)
+
+- **Seleksi Momen & Validasi:** `discover_moments.py`, `rank_moments.py`, `caption_check.py`, `verify_sync.py`, `publish.py`.
+- **Mode Tambahan:** `FacelessExplainer`, `CodeLyric`, `Animation Styles Pack` (10 gaya 2D/3D di `animations/`).
+- **Renderer Python V2 (`production_v2.py`, `kinetic_rig.py`, `on_footage.py`):** tetap dipertahankan sebagai cadangan CPU/non-Remotion dan untuk audit `track.json` / `hands.jpg`, bukan lagi jalur utama klip kinetic modern.
+
+---
+
+## Prasyarat & Pemasangan
+
+- **Python 3.10–3.12**, **Node.js 20+**, **FFmpeg + ffprobe** di `PATH`, **Git**
+- *(Opsional)* GPU NVIDIA (CUDA / `h264_nvenc`)
 
 ```powershell
+# Windows (PowerShell)
 git clone https://github.com/destadrns/nyuwan-motion.git
 cd nyuwan-motion
 .\scripts\install.ps1
 ```
 
-Opsi: `-Target all` (pasang ke semua agent: Antigravity, Claude Code, Codex, Cursor), `-Target claude`, `-CpuOnly`.
-
-### macOS / Linux
-
 ```bash
+# macOS / Linux
 git clone https://github.com/destadrns/nyuwan-motion.git
 cd nyuwan-motion
 chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
 
-Opsi: `--target all`, `--cpu-only`, `--skip-bins`.
-
-### Cek Lingkungan & Update
-
-```bash
-# Cek dependensi renderer V2, mediapipe, font OFL lokal, hardware NVENC, dan flag env opsional
-python scripts/verify_stack.py --profile v2
-
-# Update repo + sinkronisasi skill (gunakan -Update / --update)
-.\scripts\install.ps1 -Update     # Windows
-./scripts/install.sh --update     # macOS / Linux
-```
+Update: `.\scripts\install.ps1 -Update` (Windows) atau `./scripts/install.sh --update` (macOS/Linux).
 
 ---
 
-## Cara Penggunaan
-
-### 1. Lewat AI Agent (Utama)
-
-Setelah dipasang, skill **`nyuwanlex`** aktif global di sesi chat baru:
-
-> *"Pakai skill nyuwanlex, buatkan 3 clip dari `https://youtu.be/VIDEO_ID` dengan subtitle Indonesia."*
-
-> *"Pakai nyuwanlex mode FacelessExplainer untuk `voiceover.wav` ini."*
-
-> *"Pakai nyuwanlex mode CodeLyric untuk `lagu.mp3` pakai sintaks TypeScript."*
-
-### 2. Lewat CLI
+## Perintah Cepat
 
 ```bash
-# Preflight rencana podcast & deteksi pengulangan/variasi pembuka
-python scripts/motion_review.py --check projects/<slug>/plan.json
-
-# Scout awal (tracking + analisis tangan hands.jpg + aset)
-python scripts/production_v2.py projects/<slug>/plan.json projects/<slug>/render-work/scout1 --scout
-
-# Render final V2 (otomatis pilih h264_nvenc CQ 19 atau libx264 CRF 16)
-python scripts/production_v2.py projects/<slug>/plan.json projects/<slug>/render-work/final-01
-
-# Publikasi ke output/<slug>/ setelah tinjauan MP4 bersuara & payoff.json
-python scripts/publish.py projects/<slug>/render-work/final-01
-
-# Uji otomatis seluruh pipeline & TypeScript
-python -m unittest discover -s tests -q
+# Cek TypeScript, audio guard, palet adaptif & SFX CC0
 npm run typecheck
+python -m unittest tests/test_audio_guard.py
+python scripts/adaptive_palette.py --self-check
+python scripts/sfx_director.py --self-check
+
+# Preview demo A+B+D
+npx remotion studio src/index.ts
+
+# Bundle tunggal + render cepat
+npx remotion bundle src/index.ts --out-dir=<bundle> --public-dir=<staging>
+npx remotion render <bundle> KineticABDShowcase out.mp4 --color-space=bt709 --concurrency=4 --jpeg-quality=90
+
+# Publikasi ke output/<slug>/ sesudah cek payoff.json
+python scripts/publish.py projects/<slug>/render-work/<run>
 ```
 
 ---
 
-## Kontribusi & Lisensi
+## Lisensi & Atribusi
 
-Pull Request terbuka untuk pengembangan gaya animasi baru, preset editorial, fetcher aset berlisensi gratis, dan peningkatan lintas OS.
-
-- Aset 3D ikon diambil on-demand dari [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) (MIT License) dan disimpan di cache lokal pengguna (di luar Git).
-- Paket gaya 2D/3D mengintegrasikan sebagian template dari [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) (MIT License).
-- Font lokal `Bricolage Grotesque`, `Instrument Serif`, `Space Mono`, dan `DM Sans` berlisensi **SIL Open Font License (OFL)**.
-
-Dirilis di bawah lisensi **MIT** — lihat [LICENSE](./LICENSE).
+- SFX rekaman asli dari [soundza/soundkit](https://github.com/soundza/soundkit) (CC0 1.0 Universal).
+- BGM dari [SoundSafari/CC0-1.0-Music](https://github.com/SoundSafari/CC0-1.0-Music) (CC0 1.0 Universal).
+- Ikon 3D opsional dari [3dicons](https://3dicons.co) (CC0 1.0) dan [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) (MIT).
+- Font lokal `Bricolage Grotesque`, `Instrument Serif`, `Space Mono`, dan `DM Sans` (SIL OFL).
+- Kode studio Nyuwanlex dirilis di bawah lisensi **MIT** — lihat [LICENSE](./LICENSE).
