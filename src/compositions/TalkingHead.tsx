@@ -762,7 +762,11 @@ export const TalkingHead: React.FC<TalkingHeadProps> = ({
       <DirectionalBlurLayer id="cam-motion-blur" blurX={cam.blurX} blurY={0}>
         <AbsoluteFill style={camStyle}>
           {resolvedVideo ? (
-            <OffthreadVideo src={resolvedVideo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <OffthreadVideo
+              src={resolvedVideo}
+              muted={Boolean(resolvedAudio)}
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
           ) : (
             <StudioBackdropFallback theme={theme} />
           )}

@@ -143,7 +143,18 @@ def join_shot(source, insert, mode, elapsed, left):
 def soundbed(beats, path):
     import soundfile
     from scipy.signal import butter, sosfilt
-    events = [b for b in beats if b.get("sound")]
+    events = []
+    seen = set()
+    for b in beats:
+        snd = b.get("sound")
+        if not snd:
+            continue
+        start = float(b.get("takeoff", b["start"]) if snd == "rotor" else b["start"])
+        key = (snd, round(start * 20))  # dedupe cues within 50ms window
+        if key in seen:
+            continue
+        seen.add(key)
+        events.append(b)
     if not events:
         return None
     rate = 48000

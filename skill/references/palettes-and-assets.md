@@ -19,7 +19,29 @@ Use [Creative Direction](creative-direction.md) for production. Legacy examples 
 
 ---
 
-## 2. 10 Broadcast Color Palettes (`TalkingHead`)
+## 2. Adaptive Topic Palettes (Dual-Surface Light + Dark, Mandatory Per Video!)
+
+Never hardcode `senja-bara` across every niche. Run **`python scripts/adaptive_palette.py <captions.json|text> [--frame frame.jpg]`** (mirrors `ADAPTIVE_PALETTES` + `resolveAdaptivePalette()` in `src/components/KineticMotionKit.tsx`) to pick one cohesive **Light + Dark** surface pair per video source, optionally tinting `darkBg` toward the speaker studio's ambient shadows:
+
+| Palette Key | Niche / Topic Signals | Light Surface | Dark Surface | Primary Accent | Secondary Accent |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `finansial-editorial` | Money, business, diskon, investasi, saham | `#F4F1EA` | `#0B1612` | `#0E8A63` / `#27C492` | `#D9A441` |
+| `kriminal-arsip` | Crime, misteri, horor, konspirasi, sejarah | `#EEEAE1` | `#0F0D10` | `#C8282B` / `#EC484B` | `#D4A359` |
+| `teknologi-sinyal` | AI, coding, startup, software, sains | `#EFF4FA` | `#0A101D` | `#2563EB` / `#5B93FF` | `#14B8A6` |
+| `olahraga-arena` | Bola, MMA, tinju, lari, gym, skor | `#F3F3EE` | `#0D0E12` | `#E12D39` / `#F4505C` | `#A3E635` |
+| `psikologi-tenang` | Mental health, refleksi, keluarga, doa, sehat | `#F5EFE6` | `#0E1815` | `#3E8B6E` / `#64B998` | `#D47A53` |
+| `hiburan-pop` | Gaming, komedi, film, musik, gosip, viral | `#FAF6F1` | `#16101D` | `#E03A5C` / `#FF5B7D` | `#F0C429` |
+| `politik-pers` | Politik, hukum, berita, debat, kebijakan | `#F2EEE5` | `#0D131F` | `#B91C1C` / `#E24646` | `#D9A426` |
+| `senja-bara` | Balanced default / mixed general podcast | `#F5EDE1` | `#0F1116` | `#E85A34` / `#F37855` | `#E6B33E` |
+
+### Open-Source Trending Visual Assets (`fetch_assets.py`)
+Prefer real open-source studio assets over hand-drawn primitive SVG boxes:
+- **`3dicons` (CC0-1.0, `realvjy/3dicons`)**: `python scripts/fetch_assets.py 3dicons "<query>" --style color|clay|gradient|premium --angle dynamic|front|iso --size 500 --download-first` (211 Blender-rendered 3D PNG/WebP, 7-day cached catalog).
+- **`fluent3d` (MIT, `microsoft/fluentui-emoji`)**: 1,500+ Pixar/clay 3D objects (`~/.nyuwanlex-assets/fluent3d/`).
+- **`iconify` (`solar`, `tabler`, `ph`, `lucide`)**: 200,000+ crisp vector SVGs via `@iconify/react`.
+- **`noto` / `useanim` / `lottiefiles`**: Animated Lottie JSON via `@remotion/lottie`.
+
+### Legacy 10 Broadcast Color Palettes (`TalkingHead`)
 
 Choose intentionally based on story & creator lighting (do NOT default to `senja-bara`):
 

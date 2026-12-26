@@ -1,14 +1,28 @@
-# Nyuwanlex: Adaptive Sound Design & CC0 BGM Pack (48 SFX + 12 Mood Beds + 1,111+ CC0 BGM + Foley)
+# Nyuwanlex: Adaptive Real CC0 Sound Design & BGM Pack (`soundza/soundkit` + 1,111+ CC0 BGM)
 
 Untuk podcast, ikuti [alur produksi dan pemeriksaan batch](podcast-workflow.md) sebelum menerapkan teknik di sini.
 
-Sound motion dan musik latar **WAJIB cocok dengan dunia visual & topik video** — jangan memakai `whoosh`/`pop`/`slam` atau BGM generik yang sama untuk semua video!
+Sound motion dan musik latar **WAJIB cocok dengan dunia visual & aksi animasi** — utamakan **foley rekaman asli CC0-1.0** di `public/sfx/real/` (`soundza/soundkit`) lewat `scripts/sfx_director.py` atau `resolveRealSfx()` di `src/components/KineticMotionKit.tsx`. **Jangan memakai beep sintetis lama (`public/sfx/*.wav`) sebagai default**; simpan `scripts/generate_sfx.py` hanya sebagai cadangan offline bila tidak ada internet.
 
-Jalankan sekali per mesin:
 ```bash
-python scripts/generate_sfx.py        # 60 file 48kHz Stereo WAV (48 SFX + 12 procedural mood beds)
-python scripts/sync_asset_packs.py    # 8 track real recorded CC0-1.0 BGM MP3 (-18 LUFS) + 36 Lottie
+python scripts/fetch_assets.py soundza --exact book-page-flip --out public/sfx/real/paper_flip.wav
+python scripts/sfx_director.py --self-check   # Verifikasi 20 WAV asli CC0, RMS, peak, dan syncMs
+python scripts/sync_asset_packs.py            # 8 track real recorded CC0-1.0 BGM MP3 (-18 LUFS) + Lottie
 ```
+
+## 0. Peta Suara Kontekstual Real CC0 (`public/sfx/real/manifest.json`)
+
+Setiap suara memiliki **`syncMs`** agar transien/puncak suara mendarat **tepat pada frame cut/benturan** (`startSec = max(0, hitSec - syncMs / 1000)`):
+
+| Gaya / Konteks | `transition` | `card-enter` / UI | Aksi Spesifik | Impact / Payoff |
+| :--- | :--- | :--- | :--- | :--- |
+| **`liquid-glass` (A)** | `glass_sweep` (`sync 320ms`) | `glass_swipe`, `glass_tap`, `glass_notif` | `glass_chime` (`metric-lock`, gelas asli) | `deep_sub_drop` |
+| **`halftone-riso` (B)** | `cloth_swish` | `paper_flip` (`sync 499ms`) | `camera_shutter` (`snapshot`, `sync 503ms`), `key_clack` (`tab-tick`), `paper_tear` | `bass_thump` |
+| **`cinema-mono` (D)** | `air_whoosh` (`sync 71ms`) | `key_clack` (pelan `0.14`) | `key_clack` (`clock-tick`) | `bass_thump` (`stamp-slam`), `deep_sub_drop` (`verdict`) |
+| **`neo-brutal` (C, opsional)** | `brutal_punch` | `switch_click` (saklar mekanis) | `switch_click` (`clock-tick`) | `brutal_hit` (`stamp-slam`) |
+| **Prop Literal** *(hanya saat objek tampil)* | — | — | `money_jingle` (koin asli), `register_shut` (laci kasir), `finger_snap` | — |
+
+Aturan hemat suara: satu suara bersih per aksi, jangan memutar `radar_scan` / `cash_register` / `clock_tick` sintetis jika objek atau gaya visual tidak membutuhkannya. Volume di bawah suara pembicara disetel berdasarkan RMS aktual (`0.14–0.34` untuk UI/transisi, `0.40–0.46` hanya untuk `brutal_hit` ber-RMS rendah).
 
 ---
 

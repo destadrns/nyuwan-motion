@@ -4,6 +4,9 @@ import { CodeLyric } from './compositions/CodeLyric';
 import { FacelessExplainer } from './compositions/FacelessExplainer';
 import { TalkingHead } from './compositions/TalkingHead';
 import { DemoOrganicMotion } from './compositions/DemoOrganicMotion';
+import { KineticDiscountDemo, DEMO_DURATION_SEC } from './compositions/KineticDiscountDemo';
+import { KineticStyleBoard } from './compositions/KineticStyleBoard';
+import { KineticABCShowcase, ABC_DURATION_SEC } from './compositions/KineticABCShowcase';
 import type {
   CodeLyricProps,
   FacelessExplainerProps,
@@ -113,6 +116,40 @@ export const RemotionRoot: React.FC = () => {
             durationInFrames: Math.max(1, Math.round(props.durationSec * fps)),
           };
         }}
+      />
+      <Composition
+        id="KineticABDShowcase"
+        component={KineticABCShowcase}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={Math.round(ABC_DURATION_SEC * 30)}
+        defaultProps={{ variant: 'ABD' as const }}
+      />
+      <Composition
+        id="KineticABCShowcase"
+        component={KineticABCShowcase}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={Math.round(ABC_DURATION_SEC * 30)}
+        defaultProps={{ variant: 'ABC' as const }}
+      />
+      <Composition
+        id="KineticStyleBoard"
+        component={KineticStyleBoard}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={4}
+      />
+      <Composition
+        id="KineticDiscountDemo"
+        component={KineticDiscountDemo}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={Math.round(DEMO_DURATION_SEC * 30)}
       />
       <Composition
         id="DemoOrganicMotion"

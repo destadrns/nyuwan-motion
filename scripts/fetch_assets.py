@@ -15,6 +15,8 @@ Abundant, zero-cost, up-to-date visual assets for ANY clip topic:
  11. fluent3d   : Search/download from 1,500+ MIT Pixar/Clay 3D sculpted objects (microsoft/fluentui-emoji, no API key)
  12. mixkit     : Search/download real 1080p slow-mo stock B-roll MP4s via Mixkit/Coverr (no API key)
  13. lottiefiles: Search/download pro multi-layer After Effects .lottie -> .json via LottieFiles (no API key)
+ 14. 3dicons    : Search/download 211 CC0-1.0 Blender-rendered 3D icons via 3dicons.co (no API key)
+ 15. soundza    : Search/download 225 CC0-1.0 real recorded SFX & syncMs via soundza/soundkit (no API key)
 """
 import argparse
 import io
@@ -531,6 +533,219 @@ def cmd_lottiefiles(args: argparse.Namespace) -> None:
         print(json.dumps(results, indent=2))
 
 
+def _strip_white_bg_rgba(src_bytes: bytes, out_path: pathlib.Path, threshold: int = 242) -> pathlib.Path:
+    """Convert an RGB image with solid white border background into a clean anti-aliased RGBA PNG."""
+    from collections import deque
+    import io
+    from PIL import Image, ImageFilter
+
+    im = Image.open(io.BytesIO(src_bytes)).convert("RGBA")
+    if im.getpixel((0, 0))[3] == 0:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        im.save(out_path, "PNG")
+        return out_path
+    w, h = im.size
+    px = im.load()
+    seen = bytearray(w * h)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            idx = y * w + x
+            if not seen[idx]:
+                seen[idx] = 1
+                q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            idx = y * w + x
+            if not seen[idx]:
+                seen[idx] = 1
+                q.append((x, y))
+    bg = bytearray(w * h)
+    while q:
+        x, y = q.popleft()
+        r, g, b, _ = px[x, y]
+        if r >= threshold and g >= threshold and b >= threshold and max(r, g, b) - min(r, g, b) <= 18:
+            bg[y * w + x] = 1
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < w and 0 <= ny < h:
+                    nidx = ny * w + nx
+                    if not seen[nidx]:
+                        seen[nidx] = 1
+                        q.append((nx, ny))
+    alpha = Image.new("L", (w, h), 255)
+    apx = alpha.load()
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            if bg[row + x]:
+                apx[x, y] = 0
+    # Slight smooth feathering removes white fringe halos cleanly on dark surfaces
+    alpha = alpha.filter(ImageFilter.GaussianBlur(0.8))
+    im.putalpha(alpha)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out_path, "PNG")
+    return out_path
+
+
+def cmd_3dicons(args: argparse.Namespace) -> None:
+    """Search and download free CC0-1.0 Blender-rendered 3D icons from 3dicons.co (7-day local cache)."""
+    import time
+    cache_path = pathlib.Path.home() / ".nyuwanlex-assets" / "3dicons-catalog.json"
+    if cache_path.is_file() and (time.time() - cache_path.stat().st_mtime) < 7 * 86400:
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
+    else:
+        data = _get_json("https://3dicons.co/api/icons")
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(data), encoding="utf-8")
+    base = data.get("previewBaseUrl", "https://bvconuycpdvgzbvbkijl.supabase.co/storage/v1/object/public/sizes")
+    icons = [x for x in (data.get("catalog") or {}).get("icons", []) if not x.get("pro")]
+    q = (args.query or "").strip().lower()
+    if q:
+        scored = []
+        for x in icons:
+            nm = x.get("name", "").lower()
+            sl = x.get("slug", "").lower()
+            tg = [str(t).lower() for t in x.get("tags", [])]
+            if nm == q:
+                rank = 0
+            elif q in nm:
+                rank = 1
+            elif q in sl:
+                rank = 2
+            elif any(q == t for t in tg):
+                rank = 3
+            elif any(q in t for t in tg):
+                rank = 4
+            else:
+                continue
+            scored.append((rank, len(nm), x))
+        matches = [x for _, _, x in sorted(scored, key=lambda item: (item[0], item[1]))]
+    else:
+        matches = icons
+    results = [
+        {
+            "name": x["name"],
+            "slug": x["slug"],
+            "tags": x.get("tags", []),
+            "url": f"{base}/{x['slug']}/{args.angle}/{args.size}/{args.style}.webp",
+            "license": "CC0-1.0",
+        }
+        for x in matches[: args.limit]
+    ]
+    if args.download_first and results:
+        pick = results[min(args.pick, len(results) - 1)]
+        safe_slug = re.sub(r"[^a-z0-9_-]+", "-", pick["slug"].lower()).strip("-")
+        out = pathlib.Path(args.out or f"public/assets/3dicons/{safe_slug}-{args.style}.png")
+        req = urllib.request.Request(pick["url"], headers=UA)
+        with urllib.request.urlopen(req, timeout=30, context=_ssl_context()) as resp:
+            raw = resp.read()
+        if out.suffix.lower() == ".png":
+            _strip_white_bg_rgba(raw, out)
+        else:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(raw)
+        print(f"OK {out} ({pick['name']}, CC0-1.0, transparent={out.suffix.lower() == '.png'})")
+    else:
+        print(json.dumps(results, indent=2))
+
+
+def cmd_soundza(args: argparse.Namespace) -> None:
+    """Search and download real recorded CC0-1.0 SFX with hit-frame syncMs from soundza/soundkit (7-day cache)."""
+    import base64
+    import time
+    cache_path = pathlib.Path.home() / ".nyuwanlex-assets" / "soundza-registry.json"
+    if cache_path.is_file() and (time.time() - cache_path.stat().st_mtime) < 7 * 86400:
+        reg = json.loads(cache_path.read_text(encoding="utf-8"))
+    else:
+        reg = _get_json("https://raw.githubusercontent.com/soundza/soundkit/main/registry.json")
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(reg), encoding="utf-8")
+    items = [
+        x for x in (reg.get("items", reg) if isinstance(reg, dict) else reg)
+        if isinstance(x, dict)
+        and any(str(f.get("path", "")).startswith("registry/soundza/sounds/") for f in (x.get("files") or []))
+    ]
+    q = (args.query or "").strip().lower()
+    if args.exact:
+        matches = [x for x in items if x.get("name", "").lower() == args.exact.strip().lower()]
+    elif q:
+        tokens = [t for t in q.replace("-", " ").split() if t]
+        scored = []
+        for x in items:
+            nm = x.get("name", "").lower()
+            desc = x.get("description", "").lower()
+            if nm == q:
+                rank = 0
+            elif all(t in nm for t in tokens):
+                rank = 1
+            elif all(t in f"{nm} {desc}" for t in tokens):
+                rank = 2
+            elif any(t in nm for t in tokens):
+                rank = 3
+            else:
+                continue
+            scored.append((rank, len(nm), x))
+        matches = [x for _, _, x in sorted(scored, key=lambda item: (item[0], item[1]))]
+    else:
+        matches = items
+
+    def _fetch_entry(name: str) -> dict:
+        ts_url = f"https://raw.githubusercontent.com/soundza/soundkit/main/registry/soundza/sounds/{name}.ts"
+        req = urllib.request.Request(ts_url, headers=UA)
+        with urllib.request.urlopen(req, timeout=25, context=_ssl_context()) as resp:
+            txt = resp.read().decode("utf-8", "ignore")
+        b64_m = re.search(r'src:\s*"data:audio/[^;]+;base64,([^"]+)"', txt)
+        dl_m = re.search(r'download:\s*"([^"]+)"', txt)
+        dur_m = re.search(r"durationMs:\s*(\d+)", txt)
+        sync_m = re.search(r"syncMs:\s*(\d+)", txt)
+        title_m = re.search(r'title:\s*"([^"]+)"', txt)
+        ai_m = re.search(r"ai:\s*(true|false)", txt)
+        return {
+            "name": name,
+            "title": title_m.group(1) if title_m else name,
+            "download": dl_m.group(1) if dl_m else "",
+            "b64": b64_m.group(1) if b64_m else "",
+            "durationMs": int(dur_m.group(1)) if dur_m else 0,
+            "syncMs": int(sync_m.group(1)) if sync_m else 0,
+            "ai": ai_m.group(1) == "true" if ai_m else False,
+            "license": "CC0-1.0",
+        }
+
+    if (args.download_first or args.exact) and matches:
+        pick = matches[min(args.pick, len(matches) - 1)]
+        meta = _fetch_entry(pick["name"])
+        safe = re.sub(r"[^a-z0-9_-]+", "_", meta["name"].lower()).strip("_")
+        out = pathlib.Path(args.out or f"public/sfx/real/{safe}.wav")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(suffix=".audio", delete=False) as tf:
+            tmp_raw = pathlib.Path(tf.name)
+        try:
+            got_raw = False
+            if meta["download"] and not args.prefer_embedded:
+                try:
+                    _download(meta["download"], tmp_raw)
+                    got_raw = tmp_raw.stat().st_size > 256
+                except Exception:
+                    got_raw = False
+            if not got_raw:
+                if not meta["b64"]:
+                    raise RuntimeError(f"No audio payload found for soundza/{meta['name']}")
+                tmp_raw.write_bytes(base64.b64decode(meta["b64"]))
+            ff = _find_ffmpeg()
+            cmd = [ff, "-y", "-v", "error", "-i", str(tmp_raw)]
+            if args.max_sec > 0:
+                cmd += ["-t", f"{args.max_sec:.3f}"]
+            cmd += ["-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out)]
+            subprocess.run(cmd, check=True)
+        finally:
+            tmp_raw.unlink(missing_ok=True)
+        info = {k: meta[k] for k in ("name", "title", "durationMs", "syncMs", "ai", "license")}
+        info["out"] = str(out).replace("\\", "/")
+        print(json.dumps(info, indent=2))
+    else:
+        print(json.dumps([{"name": x["name"], "title": x.get("title"), "description": x.get("description", "")} for x in matches[: args.limit]], indent=2))
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Fetch free modern visual assets for Nyuwanlex.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -626,6 +841,28 @@ def main() -> None:
     plf.add_argument("--download-first", action="store_true")
     plf.add_argument("--out")
     plf.set_defaults(func=cmd_lottiefiles)
+
+    p3d = sub.add_parser("3dicons", help="Search/download 211 CC0-1.0 Blender-rendered 3D icons via 3dicons.co (no API key)")
+    p3d.add_argument("query", nargs="?", default="")
+    p3d.add_argument("--angle", choices=["dynamic", "front", "iso"], default="dynamic")
+    p3d.add_argument("--style", choices=["color", "clay", "gradient", "premium"], default="color")
+    p3d.add_argument("--size", choices=["200", "400", "500", "2400"], default="500")
+    p3d.add_argument("--limit", type=int, default=10)
+    p3d.add_argument("--pick", type=int, default=0)
+    p3d.add_argument("--download-first", action="store_true")
+    p3d.add_argument("--out")
+    p3d.set_defaults(func=cmd_3dicons)
+
+    psz = sub.add_parser("soundza", help="Search/download 225 CC0-1.0 real SFX with hit-frame syncMs from soundza/soundkit")
+    psz.add_argument("query", nargs="?", default="", help="Keyword (e.g. paper flip, camera shutter, glass chime, punch)")
+    psz.add_argument("--exact", help="Exact soundza sound slug e.g. book-page-flip")
+    psz.add_argument("--limit", type=int, default=12)
+    psz.add_argument("--pick", type=int, default=0)
+    psz.add_argument("--max-sec", type=float, default=4.0)
+    psz.add_argument("--prefer-embedded", action="store_true", help="Skip soundza.com WAV download and decode embedded GitHub MP3")
+    psz.add_argument("--download-first", action="store_true")
+    psz.add_argument("--out")
+    psz.set_defaults(func=cmd_soundza)
 
     args = p.parse_args()
     args.func(args)
