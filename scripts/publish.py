@@ -6,7 +6,7 @@ import math
 import re
 import shutil
 import subprocess
-import tempfile
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,8 +101,9 @@ def publish(folder):
     target = ROOT / "output" / project.name
     if target.resolve() != target:
         raise ValueError("Refusing redirected output")
-    with tempfile.TemporaryDirectory(dir=folder) as temp:
-        staged = Path(temp)
+    staged = folder / (".stage-" + uuid.uuid4().hex)
+    staged.mkdir()
+    try:
         for name, cuts in clips.items():
             copy = staged / (name + ".mp4")
             shutil.copyfile(folder / copy.name, copy)
@@ -135,6 +136,8 @@ def publish(folder):
             raise
         finally:
             lock.rmdir()
+    finally:
+        shutil.rmtree(staged, ignore_errors=True)
     print(target)
 
 
