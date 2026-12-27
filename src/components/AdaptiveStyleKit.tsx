@@ -367,7 +367,8 @@ export const QuizPoll: React.FC<{
   options: Array<[string, string, boolean]>;
   accent?: string;
   durF?: number;
-}> = ({ kicker = 'TANPA SCRIPT', question, options, accent = '#F0C429', durF = 160 }) => {
+  bottom?: number;
+}> = ({ kicker = 'TANPA SCRIPT', question, options, accent = '#F0C429', durF = 160, bottom = 395 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const picked = f > Math.round(durF * 0.42);
@@ -375,7 +376,7 @@ export const QuizPoll: React.FC<{
   return (
     <OverlayFade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(12,14,18,0.14) 0%, rgba(12,14,18,0.44) 48%, rgba(12,14,18,0.92) 86%)' }} />
-      <div style={{ position: 'absolute', left: 64, right: 64, bottom: 395 }}>
+      <div style={{ position: 'absolute', left: 64, right: 64, bottom }}>
         <div style={{ display: 'inline-block', background: accent, color: '#111214', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, padding: '6px 16px', borderRadius: 99, marginBottom: 14, transform: 'rotate(-1.8deg)' }}>
           {kicker.toUpperCase()}
         </div>

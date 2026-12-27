@@ -112,17 +112,21 @@ export const BrandBadge: React.FC<{ src: string; onLight: boolean }> = ({ src, o
   </div>
 );
 
-export const CalmCaptions: React.FC<{ phrases: SubPhrase[]; sec: number; accent: string; y?: number }> = ({
+export const CalmCaptions: React.FC<{ phrases: SubPhrase[]; sec: number; accent: string; y?: number; onLight?: boolean }> = ({
   phrases,
   sec,
   accent,
   y = 1310,
+  onLight = false,
 }) => {
   const line = phrases.find((s) => sec >= s.start && sec < s.end);
   if (!line) return null;
   const age = sec - line.start;
   const op = line.end - line.start < 0.45 ? 1 : interpolate(age, [0, 0.14], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const tailFade = interpolate(line.end - sec, [0, 0.10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const baseInk = onLight ? '#141311' : '#FCFAF5';
+  const activeInk = onLight ? '#B91C1C' : accent;
+  const shadow = onLight ? '0 2px 12px rgba(255,255,255,0.65)' : '0 3px 18px rgba(0,0,0,0.86)';
   return (
     <div
       style={{
@@ -137,18 +141,18 @@ export const CalmCaptions: React.FC<{ phrases: SubPhrase[]; sec: number; accent:
         opacity: Math.min(op, tailFade),
         transform: `translateY(${((1 - op) * 8).toFixed(1)}px)`,
         fontFamily: 'NyuwanSans',
-        fontWeight: 550,
+        fontWeight: onLight ? 650 : 550,
         fontSize: 50,
         lineHeight: 1.2,
         textAlign: 'center',
-        textShadow: '0 3px 18px rgba(0,0,0,0.82)',
+        textShadow: shadow,
         pointerEvents: 'none',
       }}
     >
       {line.words.map((w, i) => {
         const active = sec >= w.at && (i === line.words.length - 1 || sec < line.words[i + 1].at);
         return (
-          <span key={i} style={{ color: active ? accent : '#FCFAF5' }}>
+          <span key={i} style={{ color: active ? activeInk : baseInk }}>
             {w.text}
           </span>
         );
@@ -909,15 +913,18 @@ export const CinemaVerdictOverlay: React.FC<{
 };
 
 /** Helper to mount real CC0 SFX cues cleanly inside any composition */
-export const RealSfxTrack: React.FC<{ cues: SfxCue[] }> = ({ cues }) => (
-  <>
-    {cues.map((c, idx) => (
-      <Sequence key={`${idx}-${c.src}`} from={Math.max(0, Math.round(c.at * 30))}>
-        <Audio src={staticFile(c.src)} volume={c.vol} />
-      </Sequence>
-    ))}
-  </>
-);
+export const RealSfxTrack: React.FC<{ cues: SfxCue[] }> = ({ cues }) => {
+  const { fps } = useVideoConfig();
+  return (
+    <>
+      {cues.map((c, idx) => (
+        <Sequence key={`${idx}-${c.src}`} from={Math.max(0, Math.round(c.at * fps))}>
+          <Audio src={staticFile(c.src)} volume={c.vol} />
+        </Sequence>
+      ))}
+    </>
+  );
+};
 
 /** Reusable live-video + optional calm subtitle base with gentle breathing zoom */
 export const LiveSpeakerBase: React.FC<{

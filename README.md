@@ -46,14 +46,15 @@ Mesin utama Nyuwanlex sekarang berbasis **Remotion 4** (`src/components/KineticM
 
 ---
 
-## 30 Bahasa Visual Adaptif + Sub-Mograph (Solo & Multi-Speaker)
+## 31 Bahasa Visual Adaptif + Mixed-Media Editorial Collage + Sub-Mograph
 
-Selain A+B+D, seluruh 30 bahasa visual kini tersedia sebagai komponen reusable di **`src/components/AdaptiveStyleKit.tsx`** (+ **`AdaptiveStyleKitMore.tsx`**), lengkap dengan `src/data/asiaMapData.ts` (GeoJSON Mercator asli), 8 tekstur latar berbeda (`SceneTexture` di `KineticMotionKit.tsx`: `photocopy-boil`, `film-sprocket`, `blueprint`, `pitch-turf`, `desk-mat`, `scanlines`, `runway`, `crumpled-grid`), dan **`faceCropStyle(boxW, boxH, cx, cy)`** agar crop wajah selalu pas tanpa memotong kepala:
+Selain A+B+D, seluruh **31 bahasa visual** kini tersedia sebagai komponen reusable di **`src/components/AdaptiveStyleKit.tsx`** (+ **`AdaptiveStyleKitMore.tsx`**) dan **`src/components/EditorialCollageKit.tsx`**, lengkap dengan `src/data/asiaMapData.ts` (GeoJSON Mercator asli), 8 tekstur latar berbeda (`SceneTexture` di `KineticMotionKit.tsx`: `photocopy-boil`, `film-sprocket`, `blueprint`, `pitch-turf`, `desk-mat`, `scanlines`, `runway`, `crumpled-grid`), dan **`faceCropStyle(boxW, boxH, cx, cy)`** agar crop wajah selalu pas tanpa memotong kepala:
 
 - **Kinetic Utama (01–03):** `liquid-glass`, `halftone-riso`, `cinema-mono`
 - **Multi-Speaker (04–08, 17):** `talk-show-hud` (open), `chat-banter`, `evidence-pip`, `versus-scoreboard` (open), `micro-accent`, `breaking-chyron`
 - **Data & Cerita (10–13, 16, 19–20, 25):** `atlas-route-map`, `timeline-reel` (edge-faded), `studio-spec-sheet` (`blueprint`), `terminal-stream`, `market-wave`, `match-stat` (`pitch-turf` + momentum), `thermal-receipt` (`desk-mat`), `habit-heatmap` (`scanlines`)
 - **Editorial & Sinematik (09, 14–15, 18, 21–24, 26–30):** `story-insert` (`crumpled-grid`), `mood-waveform`, `polaroid-memory` (`film-sprocket`), `social-thread`, `magazine-cover`, `quiz-poll` (open), `chapter-card`, `phone-call-ui` (open), `kinetic-index` (3 varian: `editorial`, `stacked-cards`, `offset-poster`), `archival-press` (`photocopy-boil`), `ticket-pass` (`runway` + stub), `kinetic-fork`, `depth-wash-quote`
+- **Editorial Collage (`31` — `EditorialCollageKit.tsx`, adaptif 8 palet + opsi `60 fps`):** `editorial-collage` (`resolveCollagePalette()`, `SpotlightBackdrop`, `PaperCollageBackdrop`, `CameraDrift`, `SkillMeterBar`, `ShockwaveRing`, `CollageWhipStage`, `CollageProp`, `FlyingPaperBurst`, `StampMark`, `HighlighterTape`, `HeavyPunchWord`). Dipadukan dengan **RVM-HR** (`1080×1920`, `ratio=0.5`, guided filter `(5,5)`, edge decontamination, rim-light glow) dan hybrid aset nyata (foto publik dulu, AI prop cutout saat lebih bersih).
 - **4 Metafora Non-Verbal (`src/components/VisualMetaphors.tsx`):** `BalanceScaleMetaphor`, `LeakyPipeMetaphor`, `DominoChainMetaphor`, `FillGaugeMetaphor`
 - **7 Sub-Mograph di Luar Kinetic (`src/components/SubMographKit.tsx`, mulus 30 fps):** `PaperCollageScene`, `ShapeMorphScene` (morph warna + crossfade ikon kontinu), `DoodleBoilOverlay`, `ParallaxDioramaScene` (4 lapis kedalaman), `ZoomOutChartScene` (FT/NYT `clipPath` kontinu), `AnalogFilmOverlay` (Super-8), dan `MinimalBreathScene`
 
@@ -62,7 +63,7 @@ python scripts/style_router.py projects/<slug>/c01.json projects/<slug>/c02.json
 python scripts/style_router.py --self-check
 ```
 
-Router otomatis membatasi **`card` ≤ 2 berurutan** (`cards=7` dari 30 style), memisahkan `overlay-transparent` (18 style langsung di atas pembicara hidup) dari `full-scene` (12 style), mengunci rail aman `left/right: 64px` (`±0.6–2.0°` tilt, `textWrap: balance`), dan menjalankan gerak penuh **30 fps mulus** tanpa glitch frame-stepping.
+Router otomatis membatasi **`card` ≤ 2 berurutan** (`cards=7` dari 31 style), memisahkan `overlay-transparent` dari `full-scene`, mengeluarkan **`productionProfile`** (palet topik, `60 fps` + RVM-HR untuk `editorial-collage`, aturan anti-freeze & anti-spam SFX), dan menjaga rail aman `left/right: 64px` (`±0.6–2.0°` tilt, `textWrap: balance`).
 
 ### Target Ekspor YT Shorts & TikTok
 
@@ -98,7 +99,7 @@ Nyuwanlex memakai **foley rekaman asli CC0-1.0** (`soundza/soundkit`, `48kHz` st
 # Unduh SFX CC0 asli on-demand (cache katalog 7 hari, otomatis normalisasi 48kHz stereo WAV)
 python scripts/fetch_assets.py soundza --exact book-page-flip --out public/sfx/real/paper_flip.wav
 
-# Validasi manifest SFX, WAV, syncMs, dan peta TypeScript
+# Validasi manifest SFX, WAV, syncMs, anti-spam guard_cues(), dan peta TypeScript
 python scripts/sfx_director.py --self-check
 
 # Guard anti-double-audio: wajib semua <OffthreadVideo> sekunder muted & TalkingHead guarded

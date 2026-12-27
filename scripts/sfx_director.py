@@ -18,12 +18,19 @@ MANIFEST_PATH = ROOT / "public" / "sfx" / "real" / "manifest.json"
 # Maps (style, action) -> (sound_id, speech_safe_volume)
 # Volumes are calibrated against measured RMS dB so dialogue stays dominant.
 STYLE_ACTION_MAP: dict[tuple[str, str], tuple[str, float]] = {
-    # Shared fallback / cross-style beats
-    ("shared", "transition"):  ("air_whoosh",     0.28),
-    ("shared", "whip"):        ("whip_zoom",      0.20),
-    ("shared", "verdict"):     ("deep_sub_drop",  0.28),
-    ("shared", "thump"):       ("bass_thump",     0.26),
-    ("shared", "accent-snap"): ("finger_snap",    0.34),
+    # Shared fallback / cross-style beats (short transients; whip_zoom 2.13s retired from default whip to stop spam!)
+    ("shared", "transition"):  ("air_whoosh",     0.20),
+    ("shared", "whip"):        ("cloth_swish",    0.20),
+    ("shared", "verdict"):     ("deep_sub_drop",  0.24),
+    ("shared", "thump"):       ("bass_thump",     0.24),
+    ("shared", "accent-snap"): ("finger_snap",    0.26),
+
+    # Style 31 — editorial-collage (tight foley, zero long sweeping tails overlapping speech)
+    ("editorial-collage", "transition"): ("cloth_swish", 0.20),
+    ("editorial-collage", "whip"):       ("air_whoosh",  0.18),
+    ("editorial-collage", "card-enter"): ("key_clack",   0.18),
+    ("editorial-collage", "stamp-slam"): ("brutal_hit",  0.32),
+    ("editorial-collage", "verdict"):    ("bass_thump",  0.26),
 
     # Style A — liquid-glass (airy, smooth, crystalline)
     ("liquid-glass", "transition"):  ("glass_sweep", 0.24),
@@ -70,6 +77,7 @@ STYLE_ALIASES: dict[str, str] = {
     "zine": "neo-brutal",
     "cinema": "cinema-mono",
     "mono": "cinema-mono",
+    "collage": "editorial-collage",
     "tech": "liquid-glass",
     "drama": "shared",
 }
@@ -116,6 +124,36 @@ def resolve_cue(
     }
 
 
+def guard_cues(
+    cues: list[dict],
+    min_gap_sec: float = 1.2,
+    max_per_15s: int = 6,
+    max_vol: float = 0.35,
+    max_dur_sec: float = 0.55,
+) -> list[dict]:
+    """Filter overlapping, spammy, loud, or overly long SFX cues so voice stays dominant."""
+    ordered = sorted(cues, key=lambda c: float(c.get("startSec", c.get("at", 0.0))))
+    kept: list[dict] = []
+    for c in ordered:
+        start = float(c.get("startSec", c.get("at", 0.0)))
+        dur = min(max_dur_sec, float(c.get("durationMs", 260)) / 1000.0)
+        vol = min(max_vol, float(c.get("volume", c.get("vol", 0.2))))
+        if kept and start - float(kept[-1]["_start"]) < min_gap_sec:
+            continue
+        window = [k for k in kept if start - float(k["_start"]) < 15.0]
+        if len(window) >= max_per_15s:
+            continue
+        row = dict(c)
+        row["volume" if "volume" in row else "vol"] = round(vol, 3)
+        row["_start"] = start
+        row["_end"] = start + dur
+        kept.append(row)
+    for row in kept:
+        row.pop("_start", None)
+        row.pop("_end", None)
+    return kept
+
+
 def _self_check() -> None:
     cat = load_manifest()
     assert len(cat) >= 18, f"expected >= 18 real SFX, got {len(cat)}"
@@ -146,7 +184,13 @@ def _self_check() -> None:
     for sid in ("glass_sweep", "paper_flip", "camera_shutter", "key_clack", "brutal_hit", "switch_click", "money_jingle", "deep_sub_drop"):
         assert sid in kit, f"KineticMotionKit.tsx missing real SFX id: {sid}"
 
-    print(f"OK sfx_director self-check ({len(cat)} real CC0 SFX, {len(STYLE_ACTION_MAP)} style/action routes)")
+    # Cross-check whip uses short cloth_swish (not 2.13s whip_zoom!) and guard_cues blocks spam
+    whip = resolve_cue("shared", "whip", 1.60, cat)
+    assert whip["id"] == "cloth_swish", whip
+    spam = [{"startSec": i * 0.4, "durationMs": 260, "volume": 0.5} for i in range(10)]
+    guarded = guard_cues(spam)
+    assert len(guarded) <= 4 and all(g["volume"] <= 0.35 for g in guarded), guarded
+    print(f"OK sfx_director self-check ({len(cat)} real CC0 SFX, {len(STYLE_ACTION_MAP)} style/action routes, anti-spam guard OK)")
 
 
 def sync_missing() -> None:

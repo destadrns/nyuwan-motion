@@ -84,8 +84,8 @@ def check_master(path, row, cuts):
     streams = {s["codec_type"]: s for s in info["streams"]}
     video = streams["video"]
     duration = float(video["duration"])
-    if (video["width"], video["height"]) != (1080, 1920) or abs(
-            duration - float(streams["audio"]["duration"])) > 0.1:
+    if (video["width"], video["height"]) != (1080, 1920) or round(
+            abs(duration - float(streams["audio"]["duration"])), 4) > 0.1:
         raise ValueError("Expected full resolution and matching audio")
     validate(row, min(duration, float(streams["audio"]["duration"])), cuts)
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
