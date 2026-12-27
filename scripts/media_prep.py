@@ -541,10 +541,8 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
                     cur_focus = side
                     break
 
-            bgr = frame.to_ndarray(format="bgr24")
-            if getattr(args, "clean_screen", False):
-                screen_samples.append(sample(bgr))
-            small = cv2.resize(bgr, (det_w, det_h))
+            use_clean_screen = bool(getattr(args, "clean_screen", False))
+            small = frame.reformat(width=det_w, height=det_h, format="bgr24").to_ndarray()
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
             hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
             hist = cv2.calcHist([hsv], [0, 1], None, [16, 16], [0, 180, 0, 256])
@@ -568,7 +566,11 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
             prev_hist = hist
             prev_gray = gray
 
-            if idx % stride == 0 or is_cut:
+            bgr = frame.to_ndarray(format="bgr24") if (use_clean_screen or idx % stride == 0 or is_cut) else None
+            if use_clean_screen and bgr is not None:
+                screen_samples.append(sample(bgr))
+
+            if (idx % stride == 0 or is_cut) and bgr is not None:
                 _, faces = detector.detect(small)
                 # Tier-2 fallback for side-profile speakers when primary threshold finds 0 faces
                 if faces is None or len(faces) == 0:
@@ -690,7 +692,7 @@ def cmd_smart_crop(args: argparse.Namespace) -> None:
     # Pass 2: PyAV crop + velocity-driven directional motion blur + Lanczos 1080x1920 + NVENC + lossless audio remux
     use_nvenc = not args.cpu and has_nvenc()
     codec = "h264_nvenc" if use_nvenc else "libx264"
-    enc_opts = {"preset": "p5", "cq": "18", "rc": "vbr"} if use_nvenc else {"preset": "fast", "crf": "18"}
+    enc_opts = {"preset": "p4", "cq": "18", "rc": "vbr"} if use_nvenc else {"preset": "faster", "crf": "18"}
     blur_shutter = 0.0 if args.no_motion_blur else args.motion_blur
 
     with av.open(src) as inp, av.open(dst, mode="w", container_options={"movflags": "faststart"}) as out:
@@ -999,7 +1001,7 @@ def main() -> None:
     p_sc = sub.add_parser("smart-crop")
     p_sc.add_argument("input")
     p_sc.add_argument("output")
-    p_sc.add_argument("--stride", type=int, default=2, help="Detect face every N frames (Norfair interpolates between)")
+    p_sc.add_argument("--stride", type=int, default=3, help="Detect face every N frames (matches V2; Norfair interpolates between)")
     p_sc.add_argument("--focus", choices=["auto", "left", "right", "center"], default="auto", help="Lock onto left/right/center face in 2-person shots")
     p_sc.add_argument("--focus-map", default=None, help="Timestamp speaker switch map, e.g. 0-10:right,10-13:left,13-53:right")
     p_sc.add_argument("--motion-blur", type=float, default=0.85, help="Directional pan motion blur shutter scale (default: 0.85)")
