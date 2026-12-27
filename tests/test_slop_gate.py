@@ -79,6 +79,16 @@ class SlopGate(unittest.TestCase):
         )
         self.assertEqual(flags([scene]), [])
 
+    def test_static_hold_and_asset_dup_flagged(self):
+        long_scene = dict(effect="stat", start=1, end=6.5, src="track.jpg")
+        seen_assets = set()
+        f1 = [f["flag"] for f in slop_flags([long_scene], WORDS, [], set(), seen_assets)]
+        self.assertIn("static-hold", f1)
+        self.assertNotIn("asset-dup", f1)
+        f2 = [f["flag"] for f in slop_flags([dict(long_scene, end=3.5, multiPhase=True)], WORDS, [], set(), seen_assets)]
+        self.assertNotIn("static-hold", f2)
+        self.assertIn("asset-dup", f2)
+
 
 if __name__ == "__main__":
     unittest.main()

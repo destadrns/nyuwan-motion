@@ -43,6 +43,9 @@ Catat per klip bagian dialog, sumber gambar, aksi yang terlihat, keadaan akhir d
 
 ## Pemeriksaan teknis
 
+- **Pre-render batch gate (Remotion):** jalankan `python scripts/style_router.py --audit-tsx <Batch.tsx>` dan pastikan **`ok: true` (`exit 0`)** sebelum bundle/render. Perbaiki semua `low-style-diversity`, `opener-monotony`, `single-style-dominance`, `asset-dup`, `onlight-whip-flash`, `raw-static-overlay`, `stagnant-collage-hold`, `hidesubs-abuse`, `chatbanter-hides-speech`, dan `sfx-spam`.
+- **Audit tepi transisi & scan `1 fps`:** contact sheet pra-audit dan final **wajib menyertakan semua `transitionCheckpoints`** (`in`, akhir `whip-in`, awal `whip-out`, `out - 0.03s`) — bukan hanya frame tengah — untuk menangkap flash teks gelap `onLight` di atas video gelap, banner hard-pop, dan kotak statis `>2.5s`. Lakukan scan **`1 fps`** untuk klip yang memiliki teks/sensor bawaan sumber dan catat di laporan QA bila sensor berasal dari video asli.
+- **Anti-daur ulang & `hideSubs`:** pastikan tidak ada foto/prop subjek identik muncul di `>=2` klip dalam batch yang sama, dan `ChatBanter` atau punchline dialog tidak menyembunyikan subtitle hidup `>4s`.
 - Untuk audit lintas tema, ambil daftar terbaru dari OverlayBeat.type di src/types.ts dan TALKING_HEAD_THEMES di src/themes.ts. Cocokkan dengan tipe unik di data uji. Isi parameter yang dibutuhkan setiap adegan, termasuk sumber media dan cueSec. Uji awal, aksi, dan akhir. Bandingkan kontras pada latar terang dan gelap. Gambar statis hanya membuktikan frame yang diambil. Katalog lama bisa melewatkan tipe baru.
 - Untuk kronologi nyata, timeline-journey memakai garis dan titik tanpa kotak. Periksa label serta detail pada pandan-tenang dan cartoon-pop. Jangan jadikan linimasa pola wajib tiap klip.
 

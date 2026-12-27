@@ -120,9 +120,9 @@ def blockers(brief, structure, comparisons):
 
 
 def review_batch(plans):
-    used, history, signatures = set(), [], set()
+    used, history, signatures, assets = set(), [], set(), set()
     from shot_type import treatment
-    batch = [row for path in plans for row in review(path, used, history, signatures=signatures)]
+    batch = [row for path in plans for row in review(path, used, history, signatures=signatures, assets=assets)]
     seen = {}
     for row in batch:
         row.setdefault("advisories", [])
@@ -268,10 +268,11 @@ def retained_motion(clip):
     return []
 
 
-def review(plan, used=None, history=None, *, signatures=None):
+def review(plan, used=None, history=None, *, signatures=None, assets=None):
     used = set() if used is None else used
     history = [] if history is None else history
     signatures = set() if signatures is None else signatures
+    assets = set() if assets is None else assets
     clips = []
     for raw in load(plan)["clips"]:
         clip = apply_art(raw)
@@ -289,7 +290,7 @@ def review(plan, used=None, history=None, *, signatures=None):
         info = opportunities(words, rows, scenes, used)
         from kinetic import opening
         info["opening"] = opening(rows, (clip.get("direction") or {}).get("beats", []))
-        slop = slop_flags(scenes, words, rows, signatures)
+        slop = slop_flags(scenes, words, rows, signatures, batch_assets=assets)
         brief = clip.get("direction") or {}
         beats = brief.get("beats", [])
         styles.extend(map(design, beats))

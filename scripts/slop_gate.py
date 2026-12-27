@@ -28,11 +28,13 @@ def _scene_text(scene):
     return " ".join(str(p) for p in parts if p)
 
 
-def slop_flags(scenes, words, rows, batch_signatures):
+def slop_flags(scenes, words, rows, batch_signatures, batch_assets=None):
     """Tandai pola slop per scene.
 
     batch_signatures: set komposisi clip-clip sebelumnya dalam batch yang
     sama; fungsi ini menambahkannya agar pengulangan antarclip tertangkap.
+    batch_assets: set path aset (src/image/asset) clip-clip sebelumnya agar
+    foto/B-roll identik tidak didaur ulang antar klip dalam satu batch.
     """
     flags = []
     timed = ([(w["startSec"], w["word"]) for w in words] if words else
@@ -87,6 +89,22 @@ def slop_flags(scenes, words, rows, batch_signatures):
                     detail=f"Komposisi {signature} sudah dipakai clip lain di batch; "
                            "ubah keluarga/komposisi/bahasa gerak."))
             batch_signatures.add(signature)
+
+        dur = float(end) - float(start)
+        if dur > 4.5 and not (scene.get("multiPhase") or scene.get("phases") or scene.get("motionReason")):
+            flags.append(dict(
+                scene=name, start=start, flag="static-hold",
+                detail=f"Adegan berlangsung {dur:.1f}s (>4.5s) tanpa multiPhase/phases/motionReason; "
+                       "pecah sub-beat atau catat alasan gerak kontinu."))
+
+        asset = str(scene.get("src") or scene.get("image") or scene.get("asset") or "").strip().casefold()
+        if batch_assets is not None and asset and not scene.get("allowAssetReuse"):
+            if asset in batch_assets:
+                flags.append(dict(
+                    scene=name, start=start, flag="asset-dup",
+                    detail=f"Aset '{asset}' dipakai ulang antar klip di batch yang sama; "
+                           "pakai aset unik atau catat allowAssetReuse dengan alasan dialog."))
+            batch_assets.add(asset)
 
         reason = scene.get("slopReason")
         if isinstance(reason, str) and reason.strip():
