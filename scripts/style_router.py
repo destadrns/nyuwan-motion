@@ -123,7 +123,7 @@ COMPONENT_TO_STYLE: dict[str, str] = {
 
 STYLE_FORM: dict[str, str] = {k: form for _, k, _, _, _, form, _, _ in STYLES}
 STYLE_LAYER: dict[str, str] = {k: lm for _, k, _, lm, _, _, _, _ in STYLES}
-STYLE_OPENERS = {"breaking-chyron", "chapter-card", "magazine-cover", "micro-accent", "talk-show-hud"}
+STYLE_OPENERS = {"chapter-card", "magazine-cover", "micro-accent", "talk-show-hud"}
 SHARED_ASSET_ALLOW = ("sfx/", "watermark", "bd-watermark", "prop_crumpled.png", "prop_stamp.png")
 BANNED_SFX = ("whip_zoom.wav",)
 ANIM_HINT_RE = re.compile(r"\b(spring|interpolate|CameraDrift|LightSweep|CollageWhipStage|MaskReveal|OverlayFade|BreathLayer)\b")
@@ -162,6 +162,13 @@ def build_production_profile(picks: list[dict], text: str) -> dict:
     return {
         "palette": _pick_palette_name(text),
         "fps": 60 if has_collage else 30,
+        "defaultOpener": {
+            "style": "breaking-chyron",
+            "window": "0..3.1s",
+            "hideSubs": True,
+            "adaptiveAccent": True,
+            "rule": "dr. Tirta-style topic kicker + bold white headline; keep unique per clip",
+        },
         "metaphorSuggestions": metaphors[:2],
         "subMographSuggestions": subs[:2],
         "matte": {
@@ -407,6 +414,8 @@ def audit_tsx_batch(path: Path) -> dict:
     checkpoints: dict[str, list[float]] = {}
     batch_styles: set[str] = set()
     opener_counts: dict[str, int] = {}
+    chyron_headlines: dict[str, list[str]] = {}
+    clips_with_chyron: set[str] = set()
     full_style_counts: dict[str, int] = {}
     asset_clips: dict[str, list[str]] = {}
     total_full_beats = 0
@@ -479,7 +488,14 @@ def audit_tsx_batch(path: Path) -> dict:
             se = ss + sd
             seg = body[sm.end():_find_matching_seq_end(body, sm.end())]
             if ss <= 0.1:
-                for comp in ("BreakingChyron", "ChapterCard", "MagazineCover", "MicroAccent", "TalkShowHud"):
+                if "<BreakingChyron" in seg:
+                    clips_with_chyron.add(cname)
+                    hm = re.search(r'headline\s*=\s*["\']([^"\']+)["\']', seg)
+                    if hm:
+                        hl = hm.group(1).strip().lower()
+                        if cname not in chyron_headlines.setdefault(hl, []):
+                            chyron_headlines[hl].append(cname)
+                for comp in ("ChapterCard", "MagazineCover", "MicroAccent", "TalkShowHud"):
                     if f"<{comp}" in seg:
                         opener_counts[comp] = opener_counts.get(comp, 0) + 1
             if "<CollageWhipStage" in seg or "<PaperCollageBackdrop" in seg:
@@ -558,12 +574,26 @@ def audit_tsx_batch(path: Path) -> dict:
             "clip": "BATCH", "code": "low-style-diversity",
             "detail": f"Only {len(batch_styles)}/{min_unique} unique visual languages across {n_clips} clips: {sorted(batch_styles)}.",
         })
+    # Default topic opener (dr. Tirta-style BreakingChyron): allowed on 100% of clips,
+    # warn when missing, block duplicate headlines copy-pasted across clips.
+    for cname, _ in clips:
+        if cname not in clips_with_chyron:
+            warnings.append({
+                "clip": cname, "code": "missing-topic-opener",
+                "detail": "No BreakingChyron topic banner at 0..3.1s (default dr. Tirta style so viewers know the clip topic immediately).",
+            })
+    for hl, cnames in chyron_headlines.items():
+        if len(cnames) >= 2:
+            errors.append({
+                "clip": "BATCH", "code": "duplicate-chyron-headline",
+                "detail": f"BreakingChyron headline '{hl}' duplicated across clips {cnames}; write a unique topic headline per clip.",
+            })
     max_opener = max(1, int(n_clips * 0.4)) if n_clips >= 2 else 1
     for comp, count in opener_counts.items():
         if count > max_opener:
             errors.append({
                 "clip": "BATCH", "code": "opener-monotony",
-                "detail": f"{comp} opens {count}/{n_clips} clips (max {max_opener}); rotate cold-open face, ChapterCard, MagazineCover, MicroAccent.",
+                "detail": f"{comp} opens {count}/{n_clips} clips (max {max_opener}); prefer BreakingChyron topic banner or rotate non-chyron openers.",
             })
     if total_full_beats >= 5:
         for key, count in full_style_counts.items():
@@ -631,10 +661,8 @@ def _self_check() -> None:
         "surat terakhir ayah di hari nikah fokus passion",
     ], speakers=2, per_clip=4)
     assert b["meetsDiversityTarget"] and b["uniqueCount"] >= 11, f"Low batch diversity: {b}"
-    openers_in_batch = sum(1 for rows in b["clips"].values() if any(r["key"] == "breaking-chyron" for r in rows))
-    assert openers_in_batch <= 2, f"breaking-chyron overused: {openers_in_batch}"
 
-    # Synthetic TSX audit check: buggy fixture MUST fail all 6 bug classes; clean fixture MUST pass
+    # Synthetic TSX audit check: buggy fixture MUST fail; clean fixture with 100% BreakingChyron MUST pass
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         bad = Path(tmp) / "Bad.tsx"
@@ -667,18 +695,18 @@ export const C2: React.FC = () => {
 """, encoding="utf-8")
         res_bad = audit_tsx_batch(bad)
         codes = {e["code"] for e in res_bad["errors"]}
-        for need in ("banned-sfx", "hidesubs-abuse", "chatbanter-hides-speech", "onlight-whip-flash", "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight", "opener-monotony", "asset-dup", "low-style-diversity"):
+        for need in ("banned-sfx", "hidesubs-abuse", "chatbanter-hides-speech", "onlight-whip-flash", "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight", "duplicate-chyron-headline", "asset-dup", "low-style-diversity"):
             assert need in codes, f"Missing audit code {need}, got {codes}"
 
         good = Path(tmp) / "Good.tsx"
         good.write_text("""
 const FPS = 30;
 export const C1: React.FC = () => {
-  const ranges = [{ from: 10.35, to: 14.65, onLight: true }];
+  const ranges = [{ from: 0, to: 3.1, hideSubs: true }, { from: 10.35, to: 14.65, onLight: true }];
   const cues = [{ at: 10.0, src: 'swish.wav', vol: 0.2 }, { at: 14.8, src: 'hit.wav', vol: 0.25 }];
   return (
     <>
-      <Sequence from={0} durationInFrames={fAt(2.8)}><ChapterCard label="01" title="Start" /></Sequence>
+      <Sequence from={0} durationInFrames={fAt(3.1)}><BreakingChyron kicker="FAKTA A" headline="Topik Klip Satu" /></Sequence>
       <Sequence from={fAt(10.0)} durationInFrames={fAt(5.0)}>
         <CollageWhipStage id="ok" durF={fAt(5.0)} inFrames={9} outFrames={9}>
           <PaperCollageBackdrop /><Img src={staticFile('assets/a/public/one.jpg')} /><LightSweep frame={1} startFrame={1} durationFrames={12} />
@@ -691,7 +719,7 @@ export const C1: React.FC = () => {
 export const C2: React.FC = () => {
   return (
     <>
-      <Sequence from={0} durationInFrames={fAt(2.8)}><MagazineCover masthead="M" quote="Q" /></Sequence>
+      <Sequence from={0} durationInFrames={fAt(3.1)}><BreakingChyron kicker="FAKTA B" headline="Topik Klip Dua" /></Sequence>
       <Sequence from={fAt(8.0)} durationInFrames={fAt(5.0)}><StudioSpecSheet /></Sequence>
       <Sequence from={fAt(15.0)} durationInFrames={fAt(4.0)}><DoodleBoilOverlay note="N" /></Sequence>
     </>
@@ -699,7 +727,7 @@ export const C2: React.FC = () => {
 };
 """, encoding="utf-8")
         res_good = audit_tsx_batch(good)
-        assert res_good["ok"], f"Clean fixture failed: {res_good['errors']}"
+        assert res_good["ok"] and not res_good["warnings"], f"Clean fixture failed: {res_good}"
     print(f"OK style_router self-check (31 styles, 4 metaphors, 7 sub-mograph, cards={card_count}, batch unique={b['uniqueCount']}, audit-tsx OK)")
 
 
