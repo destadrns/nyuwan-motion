@@ -61,13 +61,23 @@ Ikuti [peta dialog ke adegan](podcast-workflow.md#peta-dialog-ke-adegan) termasu
 Mesin mendengarkan ulang audio hasil edit lalu membandingkannya dengan setiap baris subtitle. Hasilnya ada di `caption-check.json`. Scout dan preview hanya melapor, sedangkan render final berhenti sampai semua temuan dibereskan.
 
 1. Transkripsikan dengan `--lang auto`, nilai bawaan transcribe.py. Memaksa `--lang id` pada tamu berbahasa Inggris menghasilkan kalimat Indonesia karangan dengan waktu yang meleset.
-2. Untuk ucapan berbahasa Indonesia, tulis kata yang diucapkan. Jangan meringkas, memperhalus, atau mengganti istilah. Yang boleh dikoreksi hanya salah dengar, ejaan dan tanda baca. Istilah Inggris di tengah kalimat Indonesia dibiarkan apa adanya.
+2. Untuk ucapan berbahasa Indonesia, tulis kata yang diucapkan. Jangan meringkas, memperhalus, atau mengganti istilah, kecuali [sensor kata kasar](#sensor-kata-kasar). Yang boleh dikoreksi hanya salah dengar, ejaan dan tanda baca. Istilah Inggris di tengah kalimat Indonesia dibiarkan apa adanya.
 3. Untuk ucapan berbahasa asing, tulis terjemahan Indonesia dan simpan kalimat aslinya di `spoken`, misalnya `{"text":"Nggak ada yang pribadi.","spoken":"I mean, nothing personal.","times":[46.4,46.7,46.9,47.1],"end":47.3}`. Mesin mencocokkan `spoken` dengan suara, sedangkan agen memastikan artinya sama. Satu baris terjemahan mewakili satu ucapan pada saat yang sama. Jangan memindahkan jawaban atau payoff ke baris sebelumnya, menambah isi, atau membuang bagian yang mengubah arti. Isi `spoken` dari hasil transkripsi, bukan dari tebakan. Motion kinetik pada baris ini memakai kata terjemahan yang artinya memang sedang diucapkan.
 4. Jangan mengetik waktu kata dari perkiraan. Ambil dari words, lalu jalankan `python scripts/caption_check.py projects/slug/render-work/scout1/nama --fix projects/slug/captions-fixed.json`. Alat ini menggeser baris yang melenceng lebih dari 0,3 detik tanpa mengubah teks. Untuk baris terjemahan, awal dan akhir baris mengikuti kalimat asli. Pakai file hasilnya di field captions, lalu susun motion.
 5. Baca setiap temuan. `different words` berarti kata berbeda, `nobody speaks` berarti teks muncul saat hening, dan `spoken but not captioned` berarti ucapan tanpa subtitle. Mesin juga bisa salah dengar, terutama nama orang, tawa, dan suara bertumpuk. Dengarkan bagian itu sebelum memutuskan. Temuan `unsure` tidak menghentikan render.
 6. Jika subtitle memang sudah benar, tulis alasannya pada klip: `"captionReview":[{"at":12.4,"reason":"Nama Manny Pacquiao, sudah didengar"}]`. Jangan memakainya untuk melewati terjemahan tanpa `spoken` atau waktu yang meleset.
 
 Untuk Remotion jalankan `python scripts/caption_check.py final.mp4 projects/slug/project.json`. Pakai `listenModel` pada klip atau `--model` untuk model yang lebih teliti jika sudah tersedia.
+
+## Sensor kata kasar
+
+Kata kasar selalu disensor di subtitle dan suara tanpa menunggu permintaan. Daftarnya ada di `ROOTS` pada `scripts/censor.py`. Kata yang masih ringan seperti anjay dibiarkan.
+
+1. Setelah waktu kata cocok dengan suara dan sebelum bundle atau render, jalankan `python scripts/censor.py <captions.json atau plan.json>`. Subtitle menjadi g\*blok atau anj\*ng, sedangkan kalimat asli tersimpan di `spoken`. Jalankan lagi setiap kali subtitle dibuat ulang.
+2. Tulis kata yang sama dengan bintang di judul, kartu motion, `punch` kinetik, judul unggahan dan hashtag. Alat ini hanya mengubah baris subtitle.
+3. Sesudah loudnorm dan caption_check, jalankan `python scripts/censor.py <captions.json> --clip <nama> --audio masuk.mp4 keluar.mp4`. Untuk V2 pakai `captions.json` dari folder kerja klip tanpa `--clip`. Gambar tidak di-encode ulang. Taruh hasilnya di folder run baru bersama klip lain dan salinan `review.json` bila ada, lalu lanjutkan ke publish.py --prepare.
+4. Transkripsikan ulang beberapa detik di sekitar setiap bunyi sensor. Jika kata kasarnya masih terbaca, betulkan waktu kata itu di captions.json lalu ulangi. Transkripsi bisa salah saat orang tertawa, jadi sebutkan titik yang perlu didengar pengguna.
+5. Pakai `--keep anjing` di kedua langkah bila katanya bermakna biasa, misalnya cerita tentang hewan peliharaan. Tambahkan kata kasar baru ke `ROOTS` hanya bila tidak punya arti lain.
 
 ## Gerak di sekitar pembicara
 
@@ -314,7 +324,7 @@ Gaya motion utama untuk podcast berenergi: kalimat kunci dibangun kata demi kata
 ```
 
 - `world` mengaburkan rekaman asli sehingga cahaya dan gerak pembicara menjadi latar kalimat. Pakai untuk kalimat inti yang berdiri sendiri.
-- `card` menutup bingkai di sekitar pembicara dan membuka kalimat di bawahnya. Pakai saat koreksi atau pertentangan sehingga ekspresi tetap terlihat.
+- `card` menutup bingkai di sekitar pembicara dan membuka kalimat di bawahnya. Pakai saat koreksi atau pertentangan sehingga ekspresi tetap terlihat. Cukup sekali per klip, karena wajah yang mengecil lagi langsung terasa diulang.
 - `behind` menaruh satu kata, maksimal 12 huruf, di belakang kepala. Isi `"behind":true`. Butuh ruang atas minimal 285 piksel, mask yang lolos, dan satu shot tanpa pergantian kamera. Kepala hanya menutup kaki huruf supaya kata tetap terbaca. Kata menerima cahaya ruangan dan bayangan pembicara. Tambahkan `"plate":true` untuk mewarnai seluruh latar. Subtitle tetap tampil. Jika matteReview menolak, ganti stage atau framing.
 - `punch` harus terucap di dalam beat dan diam terbaca minimal 0,5 detik di antara gerak masuk dan keluar. Mesin menghitungnya dan menolak beat yang terlalu singkat. Pertahankan jeda asli sesudah kata itu, atau akhiri beat setelah baris caption berikutnya. Kata puncak cerita layak mendapat 0,8 detik atau lebih. Kata tidak boleh lebih dari 12 huruf. World dan card menggantikan subtitle, jadi start dan end harus mengikuti batas baris caption, 2 sampai 14 kata.
 - `foley` opsional menambah desir saat ruang terbuka dan satu ketukan pada punch. Lewati saat pengguna meminta audio asli.
@@ -328,11 +338,48 @@ Gaya ini melengkapi ilustrasi, bukan menggantikannya. Untuk proses, benda atau h
 |---|---|
 | `set` | Kata biasa. Huruf terangkat dari garis lalu diam. |
 | `strike` | Klaim yang dibantah, misalnya "bukan malas". Dicoret setelah selesai diucapkan. |
-| `count` | Angka yang benar-benar diucapkan. Digit bergulir ke nilai akhirnya. |
+| `count` | Angka yang benar-benar diucapkan. Digit bergulir ke nilai akhirnya. Jika jumlah bersatuan sama sudah diucapkan di beat itu, gulirannya mulai dari sana. |
 | `rise`, `fall` | Naik atau turun secara harfiah |
 | `grow`, `shrink` | Besar atau kecil |
 | `split`, `vanish` | Berpisah atau hilang |
 | `rush`, `wait` | Cepat atau menunggu |
+
+**Suasana.** `direction.mood` mengatur tempo semua beat: `playful` memantul, `calm` pelan seperti napas, `tense` gelap dan menghentak, `hype` cepat dan tegas, `neutral` biasa. Draf memilihnya dari kata yang diucapkan dan tetap `neutral` jika tandanya kurang dari dua. Dengarkan nadanya lalu ganti bila keliru. Topik duka tetap tanpa motion kinetik.
+
+**Cara bicara.** Mesin mengukur keras lemahnya tiap kata dari audio. Kata yang diteriakkan menjadi lebih berat dan mendarat utuh. Bisikan menjadi kecil dan tipis. Isi `"force"` dari -1 sampai 1 hanya jika musik atau tawa mengacaukan ukuran. Dorongan kamera beristirahat saat tidak ada yang berbicara.
+
+**Benda yang bereaksi.** Tambahkan `"object":{"kind":"wallet","state":"empty"}` pada stage `world`. Benda datang dalam keadaan awal dan berubah tepat saat punch diucapkan.
+
+| `kind` | `state` |
+|---|---|
+| `wallet` | `empty`, `full` |
+| `coins` | `gain`, `lose` |
+| `clock` | `late` |
+| `cup` | `break` |
+| `phone` | `chat` |
+| `glove` | `hit` |
+| `trophy` | `win`, `lose` |
+| `heart` | `love`, `break` |
+| `car` | `go` |
+| `house` | `home` |
+| `bowl` | `eat` |
+| `battery` | `drain`, `charge` |
+| `bike` | `sofa`, sadel berubah menjadi sofa |
+| `globe` | `eaten`, bola dunia digigit tiga kali |
+
+Draf hanya memakai benda bila punch sendiri yang memanggilnya dan tidak disangkal. "Nggak rugi" tidak mengosongkan dompet. Periksa makna kiasan: "pecah" untuk acara yang ramai bukan gelas pecah. Jangan memakai benda sebagai hiasan kata benda. Perubahannya harus sama dengan perubahan di cerita.
+
+**Latar bergerak.** Isi `"backdrop"` dengan `scene:ring`, `scene:road`, `scene:rain`, `scene:stage` atau `scene:desk`. Pakai paling banyak satu latar per klip, pada momen puncak, dan hanya jika tempat atau suasananya memang dibicarakan. Tanpa itu, pakai footage asli yang dikaburkan.
+
+**Cerita bersambung.** `"recall":true` menghubungkan beat dengan beat kinetik sebelumnya. Angka bersatuan sama bergulir dari nilai lama. Benda yang sama melanjutkan keadaan terakhirnya. Pada `behind`, kata lama menunggu di dinding lalu memberi tempat untuk jawabannya. Pakai hanya jika keduanya memang berhubungan.
+
+**Tiap klip berbeda.** `direction.look` memilih halaman: `page` rata kiri, `poster` di tengah dengan huruf kapital, `edge` rata kanan. Render final mencatat gaya tiap klip di `projects/motion-memory.json`. Draf berikutnya menghindari tampilan, benda dan latar terakhir. motion_review.py menulis `familiar` bila klip baru terlalu mirip. Identitas channel seperti watermark dan font subtitle tetap sama.
+
+**Suara.** `foley:true` memakai bunyi yang cocok dengan benda atau suasana, dari `public/sfx`. Dengarkan apakah bunyi itu menutupi ucapan.
+
+Lihat semua benda dan latar dengan `python scripts/stagecraft.py lembar.jpg`.
+
+**Warna per beat.** Tambahkan `"accent":"#1b35d6"` pada satu beat kinetik jika aksen klip kurang terbaca di dinding set. Pakai rona yang sama, hanya lebih gelap atau terang.
 
 **Pembuka dingin.** Penonton memutuskan dalam tiga detik. Mulai dari taruhannya, bukan dari perkenalan. Jika konteks awal memang dibutuhkan, ulangi satu pertanyaan asli di depan dan berhenti sebelum jawabannya:
 

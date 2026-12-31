@@ -163,6 +163,14 @@ def soundbed(beats, path):
     for b in events:
         start = b.get("takeoff",b["start"]) if b["sound"]=="rotor" else b["start"]
         out = bed[round(rate*start):round(rate*b["end"])]
+        if b["sound"].startswith("file:"):
+            # Procedural recordings made by generate_sfx.py, levelled so none jumps out.
+            wave, native = soundfile.read(Path(__file__).resolve().parents[1]/"public/sfx"/(b["sound"][5:]+".wav"),always_2d=True)
+            wave = wave[np.minimum(len(wave)-1,np.arange(round(len(wave)*rate/native))*native//rate)]
+            wave = np.repeat(wave,2,axis=1)[:len(out),:2] if wave.shape[1]==1 else wave[:len(out),:2]
+            fade = np.minimum(1,np.arange(len(wave),0,-1)/2400)[:,None]
+            out[:len(wave)] += (wave*fade*.75/max(.05,np.abs(wave).max())).astype("f")
+            continue
         t = np.arange(len(out))/rate
         u = t/(len(t)/rate)
         air = sosfilt(butter(2,[80,940],fs=rate,btype="bandpass",output="sos"),rng.standard_normal(len(t)))

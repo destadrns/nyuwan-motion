@@ -25,7 +25,8 @@ STAGED = {"surround": "mode", "kinetic": "stage", "onfootage": "mode"}
 def design(beat):
     """Name the staging, so two modes of one kind are not mistaken for a repeat."""
     key = STAGED.get(beat["kind"])
-    return beat["kind"]+"-"+str(beat.get(key,"")) if key else beat["kind"]
+    name = beat["kind"]+"-"+str(beat.get(key,"")) if key else beat["kind"]
+    return name+"-"+beat["object"]["kind"] if beat["kind"]=="kinetic" and "object" in beat else name
 
 
 def propose(rows, used=()):
@@ -134,6 +135,9 @@ def validate(direction, rows, duration, scenes):
         raise ValueError("Expected an ordered list of up to 64 beats")
     if direction.get("camera", "drift") != "drift":
         raise ValueError("Choose drift for direction.camera or leave it out")
+    import stagecraft
+    if direction.get("mood", "neutral") not in stagecraft.MOODS or direction.get("look", "page") not in stagecraft.LOOKS:
+        raise ValueError("Choose mood "+", ".join(stagecraft.MOODS)+" and look "+", ".join(stagecraft.LOOKS))
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", direction.get("accent", "#ffcc53")):
         raise ValueError("Expected hex accent")
     tokens = [(norm(w), t) for r in rows for w,t in zip(r["text"].split(), r["times"], strict=True) if norm(w)]
@@ -188,7 +192,7 @@ def validate(direction, rows, duration, scenes):
             raise ValueError("Explain each supported motion choice")
         if beat["kind"]=="kinetic":
             import kinetic
-            kinetic.validate(beat, rows)
+            kinetic.validate({**{k:direction[k] for k in ("mood","look") if k in direction}, **beat}, rows)
         if beat["kind"]=="onfootage":
             import on_footage
             on_footage.validate(beat)

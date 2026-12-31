@@ -26,6 +26,7 @@ import kinetic
 import on_footage
 import kinetic_rig
 import plate_motion
+import stagecraft
 import shot_type
 import motion_proof
 import creative_render
@@ -496,7 +497,8 @@ def build_audio_filter(mixes):
     chain = voice_label + "".join(labels)
     if labels:
         chain += f"amix=inputs={len(labels) + 1}:duration=first:normalize=0,"
-    filters.append(chain + "loudnorm=I=-14:TP=-1.5:LRA=9[a]")
+    # Keep audio timestamps continuous after loudnorm to avoid delaying the last words.
+    filters.append(chain + "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000,asetpts=N/SR/TB[a]")
     return ";".join(filters)
 
 
@@ -653,7 +655,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         if k + 1 not in boundaries and k + 1 not in panels
     ]
     if (clip.get("direction") or {}).get("camera") == "drift":
-        poses = kinetic.drift(poses, boundaries, panels)
+        rows = clip.get("captions")
+        rows = read(base / rows) if isinstance(rows, str) else rows
+        poses = kinetic.drift(poses, boundaries, panels, rows)
     panes, fades = screen_share.constrain(track, poses, panels)
     save(work / "screen-share.json", dict(panes=panes, fades=fades))
     for pane in panes:
@@ -721,6 +725,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
         clip = dict(clip, direction=brief)
     critique=gesture_review.critique(brief or {},clip["scenes"],hands)
     beats = (brief or {}).get("beats", [])
+    if any(b["kind"]=="kinetic" for b in beats):
+        beats = kinetic.link(beats, brief, stagecraft.delivery(stagecraft.audio(edit), subs))
     lanes = gesture_review.caption_lanes(subs,beats)
     critique["raisedCaptionRows"]=sorted(lanes)
     if not scout and not preview:
@@ -764,6 +770,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
     save(work / "direction.json", brief)
     save(work / "motion-review.json", review)
     title = clip.get("title", "")
+    title_y = clip.get("titleY", 228)
+    if type(title_y) is not int or not 64 <= title_y <= 1000:
+        raise ValueError("titleY must be an integer between 64 and 1000")
     for s in subs:
         layout(s["text"], max_size=60)
     keys = frozenset(
@@ -872,7 +881,8 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             if any(j in panels or (retry and wider[j]) for j in range(i,end)):
                                 raise ValueError("preserve split or wider framing")
                             height = 1320 if "photo" in beat else (1920 if beat.get("plate") else 1200) if beat["kind"]=="kinetic" else (1200 if on_footage.canonical_mode(beat.get("mode"))=="lapis-judul" else 860) if beat["kind"]=="onfootage" else 760 if beat.get("display") else 615
-                            cuts = set(track["cuts"]) | set(track.get("speakerCuts", []))
+                            # A camera set by hand may ignore the tracker, so only a real jump of the frame counts.
+                            cuts = set(track["cuts"]) | {c for c in range(max(1,i),end) if abs(poses[c][0]-poses[c-1][0]) > .03}
                             live = beat["kind"]=="surround"
                             crossed = [c for c in cuts if i < c < end]
                             if beat["kind"] in ("kinetic","onfootage") and crossed:
@@ -911,7 +921,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                     baseline = cv.resize(frame,(108,192),interpolation=cv.INTER_AREA)
                 if beat:
                     active = subs[idx]["text"] if idx >= 0 and t < subs[idx]["end"] else ""
-                    color = brief.get("accent","#ffcc53")
+                    color = beat.get("accent",brief.get("accent","#ffcc53"))
                     if beat["kind"]=="surround":
                         if baseline is not None:
                             original_live=frame.copy()
@@ -933,7 +943,9 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                             )
                     elif beat["kind"]=="kinetic":
                         background = None
-                        if "backdrop" in beat:
+                        if beat.get("backdrop","").startswith("scene:"):
+                            background = stagecraft.place(beat["backdrop"][6:],t-beat["start"],color)
+                        elif "backdrop" in beat:
                             if i == round(beat["start"]*FPS):
                                 if backdrop is not None:
                                     backdrop.release()
@@ -983,7 +995,7 @@ def render(clip, base, work, logo, codec, preview, used, library, scout=False):
                         max_size=60,
                     )
                 if head and not split and t < 2.35:
-                    put(frame, 36, 228, head)
+                    put(frame, 36, title_y, head)
                 if logo:
                     put(frame, *logo)
                 proof.record_composite(i,frame)
@@ -1457,6 +1469,9 @@ def run(plan, output, codec="auto", preview=False, peers=(), scout=False, no_ret
             )
         print("Preview" if preview else "Encoded; review visuals and audio",name,flush=True)
     if not preview and output.parent.name == "render-work":
+        for item in report["clips"]:
+            if item["direction"]:
+                stagecraft.remember(item["name"], item["direction"], output.parents[2] / "motion-memory.json")
         from publish import prepare_review
         prepare_review(output)
     return report

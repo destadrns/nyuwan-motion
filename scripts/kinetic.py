@@ -8,6 +8,7 @@ A beat takes its text and timing from the captions, so nothing is invented:
 
 The meaning of the punch picks its movement: falling words fall, denied claims
 are crossed out, numbers roll to the spoken value. Everything else stays plain.
+The mood of the talk sets the tempo and the force of the voice sets the weight.
 
 python scripts/kinetic.py plan.json drafted.json   drafts beats for review
 """
@@ -24,6 +25,7 @@ import cv2 as cv
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import stagecraft
 from story_plan import SENSITIVE
 from v2_captions import UNITS, norm
 
@@ -52,6 +54,7 @@ SOFT = set(
     "ini itu jadi jangan juga kalau kalian kalo kamu kan karena kayak ke kita lagi lah lebih lo "
     "loh lu mah masih mau memang mereka nah nanti nggak nih nya oh oke pada paling pas pernah punya "
     "saja sama sampai sangat saya sebuah sekali semua seorang si sih soalnya sudah supaya tapi "
+    "akhirnya ternyata sebenarnya soalnya malah padahal "
     "tau tahu tentang terus tidak udah untuk waktu ya yang bro iya "
     "a an and are at be but for from i in is it my of on or so that the this to was we with you".split()
 )
@@ -93,7 +96,7 @@ def find(tokens, phrase):
 
 def hold(beat, tokens, a, b):
     """Seconds the finished punch stands still, after it lands and before it leaves."""
-    slow = action(tokens, a, b, beat) not in ("set", "strike", "rush")
+    slow = action(tokens, a, b, beat) not in ("set", "strike", "rush") or beat.get("mood") == "calm" or "object" in beat
     return beat["end"] - tokens[b - 1][1] - (0.9 if slow else 0.45) - (0.35 if beat["stage"] == "behind" else 0.42)
 
 
@@ -101,6 +104,22 @@ def validate(beat, rows):
     if "backdrop" in beat and (beat.get("stage") not in ("world", "card")
                                or not isinstance(beat["backdrop"], str) or not beat["backdrop"].strip()):
         raise ValueError("Use a local motion backdrop only on world or card")
+    if str(beat.get("backdrop", "")).startswith("scene:") and beat["backdrop"][6:] not in stagecraft.SETS:
+        raise ValueError("Choose scene:" + ", scene:".join(stagecraft.SETS))
+    if beat.get("mood", "neutral") not in stagecraft.MOODS:
+        raise ValueError("Choose mood " + ", ".join(stagecraft.MOODS))
+    if beat.get("look", "page") not in stagecraft.LOOKS:
+        raise ValueError("Choose look " + ", ".join(stagecraft.LOOKS))
+    if "force" in beat and (type(beat["force"]) not in (int, float) or not -1 <= beat["force"] <= 1):
+        raise ValueError("force runs from -1 whisper to 1 shout")
+    if "accent" in beat and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(beat["accent"])):
+        raise ValueError("Use a hex accent such as #1b35d6")
+    if type(beat.get("recall", False)) is not bool:
+        raise ValueError("recall must be boolean")
+    if "object" in beat:
+        stagecraft.check_prop(beat["object"])
+        if beat.get("stage") != "world":
+            raise ValueError("An object needs the world stage. The face or the head would cover it")
     if beat.get("stage") not in STAGES:
         raise ValueError("Choose world, card or behind for a kinetic beat")
     if bool(beat.get("behind")) != (beat["stage"] == "behind"):
@@ -145,6 +164,63 @@ def action(tokens, a, b, beat):
     if a and words[a - 1] in NEGATION:
         return "strike"
     return next((act for act, stems in ACTS.items() if any(w in stems for w in words[a:b])), "set")
+
+
+def link(beats, brief, delivery=None):
+    """Hand shared choices, the measured voice and the earlier beat to each kinetic beat before drawing."""
+    out, before = [], None
+    for beat in beats:
+        if beat["kind"] == "kinetic":
+            beat = dict(beat)
+            for key in ("mood", "look"):
+                if key in brief:
+                    beat.setdefault(key, brief[key])
+            if delivery and "force" not in beat:
+                beat["voices"] = delivery
+            if beat.get("recall"):
+                if before is None:
+                    raise ValueError("recall needs an earlier kinetic beat in this clip")
+                was = dict(punch=before["punch"])
+                old, new = number(before["punch"]), number(beat["punch"])
+                if old and new and old[1] != new[1]:
+                    raise ValueError(f"Numbers with different units cannot continue: {before['punch']}, {beat['punch']}")
+                if "object" in beat and "object" in before and before["object"]["kind"] == beat["object"]["kind"]:
+                    # The same thing continues from the state the story left it in.
+                    was["level"] = stagecraft.levels(before["object"])[1]
+                beat["was"] = was
+            before = beat
+        out.append(beat)
+    return out
+
+
+def number(text):
+    """A plain spoken amount as (value, unit), or None."""
+    m = re.fullmatch(r"(\d{1,3}(?:\.\d{3})+|\d+)\s*(.*)", clean(text))
+    return (int(m[1].replace(".", "")), norm(m[2])) if m else None
+
+
+def offered(words, text):
+    """The last amount in the same unit spoken before this one, so a bargain moves the way it was said."""
+    new = number(text)
+    if not new or not new[1]:
+        return None
+    size = len(text.split())
+    said = (number(" ".join(words[i:i + size])) for i in range(len(words) - size, -1, -1))
+    return next((old for old in said if old and old[1] == new[1]), None)
+
+
+def force(beat, onset):
+    if "force" in beat:
+        return float(beat["force"])
+    voices = beat.get("voices") or {}
+    near = min(voices, key=lambda t: abs(t - onset), default=None)
+    return voices[near] if near is not None and abs(near - onset) < 0.05 else 0.0
+
+
+def heavy(power):
+    """A whisper is set lighter and smaller, a shout heavier."""
+    return int(np.interp(power, (-1, -0.35, 0.35, 1), (560, LOUD, LOUD, 1000))), float(
+        np.interp(power, (-1, -0.35, 0.35, 1), (0.62, 1, 1, 1.2)))
 
 
 def compose(rows, beat):
@@ -246,7 +322,7 @@ def grain():
     return cv.merge([noise] * 3)
 
 
-def room(live, amount):
+def room(live, amount, aim=44):
     """Rack the real shot out of focus. Its own light and movement become the set."""
     if amount <= 0:
         return live
@@ -254,7 +330,7 @@ def room(live, amount):
     soft = cv.GaussianBlur(small, (0, 0), 0.6 + 15 * amount).astype("f")
     grey = soft.mean(axis=2, keepdims=True)
     # Aim for one brightness, so a dark set does not turn into an empty black page.
-    level = float(np.clip(44 / max(1.0, soft.mean()), 0.34, 0.8))
+    level = float(np.clip(aim / max(1.0, soft.mean()), 0.24, 0.85))
     dark = 1 - (1 - level) * amount
     soft = cv.resize((soft * 0.72 + grey * 0.28) * dark, (1080, 1920), interpolation=cv.INTER_LINEAR)
     mix = min(1.0, 3.2 * amount)
@@ -281,24 +357,52 @@ def fit(text, size, weight, width):
     return min(size, int(size * width / max(1, letters(text, size, weight)[1])))
 
 
-def word_art(canvas, text, act, age, x, baseline, scale, color, size, opacity, mask=None):
+def word_art(canvas, text, act, age, x, baseline, scale, color, size, opacity, mask=None, *,
+             mood="neutral", power=0.0, was=None):
     """Draw the heavy phrase one letter at a time so weight and lag are visible."""
-    spots, width = letters(text, size, LOUD)
+    weight = heavy(power)[0]
+    full, age = letters(text, size, weight)[1], age / stagecraft.MOODS[mood]["enter"]
+    if act == "count" and was and age < 0.9:
+        # Roll from the amount the story had before, never from an invented start.
+        (old, _), (new, _) = was, number(text)
+        grouped = "." in text.split()[0]
+        value = f"{round(old + (new - old) * glide(age / 0.85)):,}".replace(",", "." if grouped else "")
+        text, act, age = " ".join([value, *text.split()[1:]]), "still", max(age, 0.0)
+    spots, width = letters(text, size, weight)
     count = max(1, len(text) - 1)
     grow = 1.0
+    if act in ("set", "strike") and (mood == "tense" or power > 0.6):
+        # A shout or a threat lands whole, from the front, and pushes the room once.
+        grow = 1 + (0.34 if mood == "tense" else 0.5 * power) * (1 - ease(age / 0.2)) + 0.03 * exp(-9 * max(0, age)) * sin(34 * max(0, age))
+        act = "land"
+    centre = x + full * scale / 2
     if act == "grow":
         grow = 0.42 + 0.58 * glide(age / 0.75)
     elif act == "shrink":
         grow = 1 - 0.5 * glide((age - 0.25) / 0.8)
     scale *= grow
+    if act == "land":
+        x, baseline = centre - full * scale / 2, baseline + 0.36 * size * (scale - scale / grow)
     for i, letter in enumerate(text):
         if letter == " ":
             continue
-        pre, alpha = sprite(letter, size, LOUD, color)
+        pre, alpha = sprite(letter, size, weight, color)
         local = age - 0.028 * i
         dx = dy = angle = 0.0
         stretch, show, clip = 1.0, ease(local / 0.1), None
-        if act in ("set", "strike"):
+        if act == "still":
+            show = ease(age / 0.1)
+        elif act == "land":
+            show = ease(age / 0.08)
+        elif act in ("set", "strike") and mood == "calm":
+            # Breathed in, not thrown.
+            show, dy = glide(local / 0.42), 0.12 * size * (1 - glide(local / 0.6))
+        elif act in ("set", "strike") and mood == "playful":
+            u = max(0.0, age - 0.045 * i)
+            hop = exp(-6.5 * u) * cos(15 * u)
+            dy, angle = 0.62 * size * hop, (0.16 if i % 2 else -0.16) * hop
+            clip = (0, baseline + 0.3 * size * scale)
+        elif act in ("set", "strike"):
             # Each letter is lifted out from under the line and stops there.
             dy = 0.95 * size * (1 - ease(local / 0.42))
             clip = (0, baseline + 0.26 * size * scale)
@@ -330,8 +434,8 @@ def word_art(canvas, text, act, age, x, baseline, scale, color, size, opacity, m
             low, high = baseline - 0.8 * size * scale, baseline + 0.06 * size * scale
             for digit, offset in ((whole, -part), (min(9, whole + 1), 1 - part)):
                 if abs(offset) < 0.98:
-                    art = sprite(str(digit), size, LOUD, color)
-                    cell = (spots[i] + face(size, LOUD).getlength(letter) / 2) * scale
+                    art = sprite(str(digit), size, weight, color)
+                    cell = (spots[i] + face(size, weight).getlength(letter) / 2) * scale
                     ink(canvas, *art, x + cell, baseline + (offset * 0.86 - 0.325) * size * scale,
                         scale, opacity * ease(age / 0.1), clip=(low, high), mask=mask)
             continue
@@ -359,12 +463,23 @@ def cross(canvas, x, y, width, amount, opacity, color, thick):
 
 
 def stack(canvas, lines, beat, now, color, top, bottom):
-    """Set the sentence flush left and move the page up as it grows."""
+    """Set the sentence on the page and move the page up as it grows."""
+    mood, look = beat.get("mood", "neutral"), beat.get("look", "page")
+    pace = stagecraft.MOODS[mood]["enter"]
+
+    def margin(width):
+        return {"page": LEFT, "poster": (1080 - width) / 2, "edge": LEFT + WIDTH - width}[look]
+
     items, y = [], 0.0
     for line in lines:
         text = " ".join(line["words"])
         size, weight = {"quiet": (84, 500), "claim": (128, 760), "loud": (300, LOUD)}[line["voice"]]
-        size = fit(text, size, weight, WIDTH)
+        if line["voice"] == "loud":
+            text = text.upper() if look == "poster" else text
+            weight, much = heavy(force(beat, line["at"][0]))
+            size = min(round(300 * much), round(fit(text, 1000, weight, WIDTH * (0.85 if line["act"] == "split" else 1)) * min(1, much)))
+        else:
+            size = fit(text, size, weight, WIDTH)
         # Moving baselines need their own space above or below the line.
         above = 0.5 * size if line["act"] == "rise" else 0
         below = {"fall": 0.6, "split": 0.12}.get(line["act"], 0) * size
@@ -384,7 +499,7 @@ def stack(canvas, lines, beat, now, color, top, bottom):
         # A short sentence starts low on the page, so new lines push it upward.
         goal = max(foot - space, items[first][5] - max(0.0, space - (foot - items[first][5])) * 0.62)
         size_fit = min(1.0, space / (foot - items[first][5]))
-        u = 1.0 if k == 0 else glide((now - at) / 0.42)
+        u = 1.0 if k == 0 else glide((now - at) / (0.42 * pace))
         lift, scale = lift + (goal - lift) * u, scale + (size_fit - scale) * u
     shown = sum(now >= item[0]["at"][0] for item in items)
     if shown:
@@ -400,20 +515,24 @@ def stack(canvas, lines, beat, now, color, top, bottom):
             dim *= 1 - glide((now - gone[k]) / 0.36)
         baseline = top + (base - lift) * scale
         if line["voice"] == "loud":
-            width = word_art(canvas, text, line["act"], age, LEFT, baseline, scale, rgb(color), size, dim)
+            left = margin(letters(text, size, weight)[1] * scale)
+            was = (offered([w for item in items[:k] for w in item[0]["words"]], text)
+                   or (number(beat["was"]["punch"]) if "was" in beat else None))
+            width = word_art(canvas, text, line["act"], age, left, baseline, scale, rgb(color), size, dim,
+                             mood=mood, power=force(beat, line["at"][0]), was=was and number(text) and was)
         else:
-            width, cursor = 0.0, LEFT
             f = face(size, weight)
+            cursor = left = margin(f.getlength(text) * scale)
             for word, at in zip(line["words"], line["at"]):
                 pre, alpha = sprite(word, size, weight, PAPER)
                 h, w = alpha.shape
-                enter = ease((now - at) / 0.2)
+                enter = ease((now - at) / (0.2 * pace))
                 ink(canvas, pre, alpha, cursor + (w / 2 - PAD) * scale,
                     baseline + (h / 2 - PAD - size + 14 * (1 - enter)) * scale, scale, dim * enter if now >= at else 0)
                 cursor += f.getlength(word + " ") * scale
             width = letters(text, size, weight)[1] * scale
         if line["strike"] is not None:
-            cross(canvas, LEFT, baseline - 0.27 * size * scale, width, glide((now - line["strike"]) / 0.34), dim,
+            cross(canvas, left, baseline - 0.27 * size * scale, width, glide((now - line["strike"]) / 0.34), dim,
                   color if line["voice"] == "claim" else "#f7f3ea", max(7, 0.075 * size))
 
 
@@ -473,17 +592,30 @@ def behind(frame, beat, rows, now, color, matte, clearance):
         texture = frame[:low, :right].astype("f")
         texture -= cv.resize(cv.resize(texture, (max(1, right // 12), low // 12), interpolation=cv.INTER_AREA), (right, low)) if right > 24 else texture
         paint_layer[:, :right] = tint * 0.86 + texture * 0.5
+    if "was" in beat and not number(beat["was"]["punch"]) and beat["start"] <= now < at + 0.4:
+        # The earlier word waits on the same wall, then makes room for its answer.
+        text, away = clean(beat["was"]["punch"]).upper(), glide((now - at + 0.3) / 0.34)
+        size = min(fit(text, 420, LOUD, 940), int((max(clearance, 285) - 178) / (1 - TUCK) / 0.72))
+        base = max(clearance, 285) + TUCK * 0.72 * size
+        for letter, spot in zip(text, letters(text, size, LOUD)[0]):
+            pre, alpha = sprite(letter, size, LOUD, PAPER)
+            h, w = alpha.shape
+            ink(paint_layer, pre, alpha, 540 - letters(text, size, LOUD)[1] / 2 + spot + w / 2 - PAD,
+                base + h / 2 - PAD - size - 0.5 * size * away, 1.0,
+                0.42 * ease((now - beat["start"]) / 0.25) * (1 - away))
     if now >= at:
         text = clean(beat["punch"]).upper()
-        size = fit(text, 420, LOUD, 940)
+        power, mood = force(beat, at), beat.get("mood", "neutral")
+        weight, much = heavy(power)
+        size = min(round(420 * much), round(fit(text, 1000, weight, 940) * min(1, much)))
         # The head only overlaps the feet of the letters. Covering more turns an E into an F.
         size = min(size, int((max(clearance, 285) - 178) / (1 - TUCK) / 0.72))
-        width = letters(text, size, LOUD)[1]
+        width = letters(text, size, weight)[1]
         baseline = max(clearance, 285) + TUCK * 0.72 * size
         act = action(tokens, a, b, beat)
         ink_color = (20, 19, 22) if beat.get("plate") and tint.mean() > 125 else PAPER if beat.get("plate") else rgb(color)
         word_art(paint_layer, text, "set" if act in ("strike", "count") else act, now - at,
-                 540 - width / 2, baseline, 1.0, ink_color, size, leave)
+                 540 - width / 2, baseline, 1.0, ink_color, size, leave, mood=mood, power=power)
     changed = np.abs(paint_layer - frame[:low]).max(axis=2, keepdims=True) > 0.5
     lit = np.where(changed, paint_layer * light, paint_layer)
     keep = matte[:low, :, None]
@@ -497,8 +629,10 @@ def paint(frame, beat, rows, now, color, matte=None, clearance=0, region=None, b
         return
     lines = compose(rows, beat)
     amount = min(glide((now - beat["start"]) / 0.6), glide((beat["end"] - now) / 0.45))
-    canvas = (room(frame, amount) if backdrop is None else
-              cv.addWeighted(frame, 1-amount, backdrop, amount, 0))
+    canvas = room(frame, amount, stagecraft.MOODS[beat.get("mood", "neutral")]["dim"])
+    if backdrop is not None:
+        # The shot blurs first and the set follows, so no sharp face shines through it.
+        canvas = cv.addWeighted(canvas, 1 - glide((amount - 0.3) / 0.7), backdrop, glide((amount - 0.3) / 0.7), 0)
     if beat["stage"] == "card":
         if amount <= 0:
             return
@@ -508,30 +642,76 @@ def paint(frame, beat, rows, now, color, matte=None, clearance=0, region=None, b
         window(canvas, frame, region or head(frame), amount, height)
     elif amount > 0:
         canvas = canvas.copy()
-        stack(canvas, lines, beat, now, color, 300, bottom)
+        top = 300
+        if "object" in beat:
+            top = round(230 + 0.55 * (bottom - 230))
+        if str(beat.get("backdrop", "")).startswith("scene:"):
+            # Hold the set back behind the sentence. Ropes and lane lines must not cross the words.
+            y = np.arange(1920, dtype="f")
+            high = top if "object" in beat else 520
+            calm = np.clip((y - high + 60) / 120, 0, 1) * np.clip((bottom + 160 - y) / 200, 0, 1)
+            canvas = np.clip(canvas * (1 - 0.68 * amount * calm)[:, None, None], 0, 255).astype("uint8")
+        if "object" in beat:
+            thing(canvas, beat, rows, now, color, 220, top - 10, amount)
+        bare = canvas.copy()
+        stack(canvas, lines, beat, now, color, top, bottom)
+        # Words wait for the room to blur, so none sits on a sharp face.
+        if amount < 0.6:
+            canvas = cv.addWeighted(canvas, glide((amount - 0.12) / 0.48), bare, 1 - glide((amount - 0.12) / 0.48), 0)
     frame[:] = canvas
 
 
+def thing(canvas, beat, rows, now, color, top, bottom, amount):
+    """The prop waits in its first state and reacts when the punch is spoken."""
+    spec = beat["object"]
+    _, tokens = spoken(rows, beat["start"], beat["end"])
+    age = now - tokens[find(tokens, beat["punch"])[0]][1]
+    before, after = stagecraft.levels(spec)
+    before = beat.get("was", {}).get("level", before)
+    pace = {"cup": 0.4, "glove": 0.6, "heart": 0.6, "clock": 1.0}.get(spec["kind"], 0.85)
+    u = age / (pace * stagecraft.MOODS[beat.get("mood", "neutral")]["enter"] ** 0.5)
+    level = before + (after - before) * (min(1, max(0, u)) if spec["kind"] == "glove" else ease(u) if spec["kind"] in ("cup", "car") else
+                                         glide(u) + (0.09 * exp(-4 * u) * sin(14 * u) if spec["kind"] == "bike" and u > 0 else 0))
+    height = bottom - top
+    pre, alpha = stagecraft.prop(spec["kind"], level, now - beat["start"], color, (min(1040, round(1.5 * height)), height))
+    rise = ease((now - beat["start"] - 0.12) / 0.5)
+    ink(canvas, pre, alpha, 540, (top + bottom) / 2 + 60 * (1 - rise), 1.02 + 0.1 * rise,
+        glide((amount - 0.5) / 0.5) * min(1, 1.6 * rise))
+
+
 def cues(beats, rows):
-    """Quiet air when the space opens, one tap on the punch."""
+    """Quiet air when the space opens, then the sound of the thing or the mood on the punch."""
     events = []
     for beat in beats:
         if beat["kind"] == "kinetic" and beat.get("foley"):
             _, tokens = spoken(rows, beat["start"], beat["end"])
             at = tokens[find(tokens, beat["punch"])[0]][1]
+            spec = beat.get("object")
+            sound = (stagecraft.STATES[spec["kind"]][spec["state"]][2] if spec
+                     else stagecraft.MOODS[beat.get("mood", "neutral")]["tap"])
             events += [dict(start=beat["start"], end=beat["start"] + 0.34, sound="air"),
-                       dict(start=at, end=at + 0.24, sound="tap")]
+                       dict(start=at, end=beat["end"], sound="file:" + sound) if sound
+                       else dict(start=at, end=at + 0.24, sound="tap")]
     return events
 
 
-def drift(poses, boundaries, skip=()):
-    """Slow push on every steady shot, alternating direction between shots."""
+def drift(poses, boundaries, skip=(), rows=None):
+    """Slow push on every steady shot, alternating direction. It rests while nobody speaks or people laugh."""
     out = poses.copy()
     for k, (a, b) in enumerate(zip(boundaries, boundaries[1:])):
         if b - a < 36 or any(i in skip for i in range(a, b)):
             continue
         u = np.linspace(0, 1, b - a)
         amount = min(0.07, 0.013 * (b - a) / 30)
+        if rows:
+            talk = np.zeros(b - a, "f")
+            for r in rows:
+                talk[max(0, round(r["times"][0] * 30) - a) : max(0, round(r["end"] * 30) - a)] = 1
+            # Ease in and out of each rest, so the camera settles instead of stopping dead.
+            talk = 0.08 + 0.92 * cv.GaussianBlur(talk[:, None], (1, 31), 0, sigmaY=7, borderType=cv.BORDER_REPLICATE)[:, 0]
+            amount *= float(talk.mean())
+            path = np.cumsum(talk) - talk[0]
+            u = path / max(1e-6, path[-1])
         out[a:b, 2] *= 1 + amount * (u if k % 2 == 0 else 1 - u)
         centred = np.abs(out[a:b, 1] - 0.5) < 1e-6
         out[a:b, 1] = np.where(centred, 0.48, out[a:b, 1])
@@ -548,6 +728,41 @@ def sentences(rows):
                 or count + len(after["text"].split()) > 11):
             yield group
             group = []
+
+
+def dress(picks, rows, brief, past=()):
+    """Fit the clip's look to its talk: mood, props on the punch, one set, one returning thread."""
+    # Suggest never reaches sensitive talk, but a plan may bring its own beats.
+    if not picks or SENSITIVE.search(" ".join(r["text"].casefold() for r in rows)):
+        return
+    if (feel := stagecraft.mood(rows)) != "neutral":
+        brief.setdefault("mood", feel)
+    brief.setdefault("look", stagecraft.fresh(stagecraft.LOOKS, "look", past))
+    used = {k for r in past[-2:] for k in r.get("objects", [])}
+    for beat in picks:
+        inside, tokens = spoken(rows, beat["start"], beat["end"])
+        found = stagecraft.prop_for(beat["punch"], [norm(w) for w, _ in tokens])
+        if not found or found["kind"] in used:
+            continue
+        trial = {k: v for k, v in beat.items() if k != "behind"}
+        trial.update(stage="world", object=found, foley=True)
+        # The world stage replaces subtitles, so it must end on a caption row.
+        after = next((r["times"][0] for r in rows if r["times"][0] >= inside[-1]["end"] - 0.001), inside[-1]["end"])
+        trial["end"] = min(inside[-1]["end"] + 1.2, after)
+        if ready(trial, rows):
+            beat.clear()
+            beat.update(trial)
+            used.add(found["kind"])
+    place = stagecraft.place_for(rows)
+    if place and place not in {s for r in past[-2:] for s in r.get("sets", [])}:
+        # One set per clip, on the last full stage, where the story lands.
+        for beat in reversed([b for b in picks if b["stage"] == "world" and "backdrop" not in b]):
+            beat["backdrop"] = "scene:" + place
+            break
+    for before, beat in zip(picks, picks[1:]):
+        old, new = number(before["punch"]), number(beat["punch"])
+        if old and new and old[1] == new[1] or before["stage"] == beat["stage"] == "behind" and not old:
+            beat["recall"] = True
 
 
 def suggest(rows, busy=(), share=0.2):
@@ -568,6 +783,17 @@ def suggest(rows, busy=(), share=0.2):
         text = " ".join(r["text"] for r in group)
         words = [(clean(w), t) for r in group for w, t in zip(r["text"].split(), r["times"])]
         words = [(w, t) for w, t in words if norm(w)]
+        # A short reply that throws the question's own word back is usually the joke or the turn.
+        i = next(i for i, r in enumerate(rows) if r is group[0])
+        asked = {norm(w) for w in rows[i - 1]["text"].split()} if i and rows[i - 1]["text"].rstrip().endswith("?") else set()
+        echo = [(w, t) for w, t in words if norm(w) in asked - SOFT and 3 < len(norm(w)) <= 9]
+        if echo and 2 <= len(words) <= 5 and "?" not in text and "[" not in text:
+            w, t = echo[0]
+            beat = dict(kind="kinetic", stage="behind", start=start, end=min(max(end, t + 1.5), total), punch=w,
+                        anchor=" ".join(group[0]["text"].split()[:3]), reason=text)
+            if ready(beat, rows) and beat["end"] <= total - 1:
+                ranked.append((4.5, start, beat))
+                continue
         if (not 3 <= len(words) <= 11 or not 1.4 <= end - start <= 5 or "[" in text
                 or text.rstrip()[-1] == "?" or end > total - min(6, 0.15 * total)):
             continue
@@ -580,7 +806,9 @@ def suggest(rows, busy=(), share=0.2):
             punch = " ".join(w for w, _ in words[i : i + 1 + pair])
         elif content:
             # Prefer the later of equally long words: speech lands on the end.
-            punch = max(enumerate(content), key=lambda c: (min(6, len(c[1][0])) + 1.5 * c[0]))[1][0]
+            punch = max(enumerate(content), key=lambda c: (
+                min(6, len(c[1][0])) + 1.5 * c[0]
+                + 3 * bool(stagecraft.prop_for(c[1][0], [norm(w) for w, _ in words]))))[1][0]
         else:
             continue
         low = text.casefold()
@@ -613,6 +841,9 @@ def suggest(rows, busy=(), share=0.2):
         # Two words on the set may answer each other. Two full stages in a row are a template.
         if beat["stage"] == before["stage"] != "behind":
             beat["stage"] = "world" if before["stage"] != "world" else "card"
+    # Shrinking the face into its window is a strong move, so a clip spends it once.
+    cards = [b for b in picks if b["stage"] == "card"]
+    picks = [b for b in picks if b not in cards[1:]]
     while sum(b["end"] - b["start"] for b in picks if b["stage"] != "behind") > share * total:
         picks.remove(min((b for b in picks if b["stage"] != "behind"), key=lambda b: weight[b["start"]]))
     for beat in picks:
@@ -708,7 +939,7 @@ def draft(plan, base):
     """Add beats around the author's existing choices. The story map stays editorial work."""
     from v2_captions import align
 
-    notes = []
+    notes, past = [], stagecraft.recent()
     for clip in plan["clips"]:
         rows = clip.get("captions")
         if isinstance(rows, str):
@@ -724,6 +955,8 @@ def draft(plan, base):
         busy = [(e["start"], e["end"]) for e in beats + clip.get("scenes", [])]
         busy += [tuple(q) for q in brief.get("quiet", [])]
         added = suggest(rows, busy)
+        others = [r for r in past if r["clip"] != clip["name"]]
+        dress(added, rows, brief, others)
         beats.extend(added)
         beats.sort(key=lambda b: b["start"])
         brief.setdefault("camera", "drift")
@@ -731,6 +964,7 @@ def draft(plan, base):
                                protect="Jaga reaksi penutup tanpa grafis.").items():
             brief.setdefault(key, value)
         clip.setdefault("scenes", [])
+        past = others + [stagecraft.style(clip["name"], brief)]
         notes.append((clip["name"], added))
     return notes
 
@@ -757,7 +991,8 @@ if __name__ == "__main__":
     for name, added in draft(data, args.plan.resolve().parent):
         print(f"{name}: {len(added)} kinetic beats")
         for beat in added:
-            print(f"  {beat['start']:.2f}-{beat['end']:.2f} {beat['stage']:6} [{beat['punch']}] {beat['reason']}")
+            print(f"  {beat['start']:.2f}-{beat['end']:.2f} {beat['stage']:6} [{beat['punch']}] {beat['reason']}"
+                  + "".join(f" | {k}: {beat[k]}" for k in ("object", "backdrop", "recall") if k in beat))
     for clip in data["clips"]:
         start = opening(clip["captions"], clip["direction"]["beats"])
         if start["weak"]:

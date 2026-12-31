@@ -426,7 +426,11 @@ def audit_tsx_batch(path: Path) -> dict:
     if re.search(r"<Audio\b[^>]*\*\s*30\b", source):
         errors.append({"clip": "BATCH", "code": "hardcoded-30fps-audio", "detail": "Raw <Audio> hardcodes * 30; use RealSfxTrack (useVideoConfig().fps)."})
 
+    no_mark = re.search(r"//\s*tanpa watermark\s*:\s*\S", source, re.I)
+
     for cname, body in clips:
+        if not no_mark and "<WatermarkOverlay" not in body:
+            errors.append({"clip": cname, "code": "missing-watermark", "detail": "Add <WatermarkOverlay watermark={...} /> as the top layer, or '// tanpa watermark: <reason>' if the user chose none."})
         clip_pts: list[float] = []
         # 1) Parse beat ranges (onLight / hideSubs)
         ranges: list[tuple[float, float, bool, bool, str]] = []
@@ -695,7 +699,7 @@ export const C2: React.FC = () => {
 """, encoding="utf-8")
         res_bad = audit_tsx_batch(bad)
         codes = {e["code"] for e in res_bad["errors"]}
-        for need in ("banned-sfx", "hidesubs-abuse", "chatbanter-hides-speech", "onlight-whip-flash", "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight", "duplicate-chyron-headline", "asset-dup", "low-style-diversity"):
+        for need in ("banned-sfx", "hidesubs-abuse", "chatbanter-hides-speech", "onlight-whip-flash", "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight", "duplicate-chyron-headline", "asset-dup", "low-style-diversity", "missing-watermark"):
             assert need in codes, f"Missing audit code {need}, got {codes}"
 
         good = Path(tmp) / "Good.tsx"
@@ -713,6 +717,7 @@ export const C1: React.FC = () => {
         </CollageWhipStage>
       </Sequence>
       <Sequence from={fAt(16.0)} durationInFrames={fAt(4.0)}><BalanceScaleMetaphor /></Sequence>
+      <WatermarkOverlay watermark={MARK} />
     </>
   );
 };
@@ -722,6 +727,7 @@ export const C2: React.FC = () => {
       <Sequence from={0} durationInFrames={fAt(3.1)}><BreakingChyron kicker="FAKTA B" headline="Topik Klip Dua" /></Sequence>
       <Sequence from={fAt(8.0)} durationInFrames={fAt(5.0)}><StudioSpecSheet /></Sequence>
       <Sequence from={fAt(15.0)} durationInFrames={fAt(4.0)}><DoodleBoilOverlay note="N" /></Sequence>
+      <WatermarkOverlay watermark={MARK} />
     </>
   );
 };

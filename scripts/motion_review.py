@@ -290,6 +290,9 @@ def review(plan, used=None, history=None, *, signatures=None, assets=None):
         info = opportunities(words, rows, scenes, used)
         from kinetic import opening
         info["opening"] = opening(rows, (clip.get("direction") or {}).get("beats", []))
+        import stagecraft
+        past = stagecraft.recent()
+        info["familiar"] = stagecraft.familiar(clip["name"], clip.get("direction") or {}, past)
         slop = slop_flags(scenes, words, rows, signatures, batch_assets=assets)
         brief = clip.get("direction") or {}
         beats = brief.get("beats", [])

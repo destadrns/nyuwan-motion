@@ -9,7 +9,9 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess as sp
 import sys
+import tempfile
 from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
@@ -179,21 +181,33 @@ def retime(rows, words):
 
 def listen(media, lang="auto", model="small", cpu=False, cache=None):
     """Words actually spoken. auto follows speakers who switch language instead of translating them."""
-    import transcribe  # registers the CUDA libraries
+    from stagecraft import audio as decode
 
-    audio = transcribe.load_audio_16k(str(media))
-    saved = None
-    if cache:
-        key = hashlib.sha1(audio.tobytes() + f"{lang}{model}".encode()).hexdigest()[:16]
-        saved = Path(cache) / f"heard-{key}.json"
-        if saved.is_file():
-            return json.loads(saved.read_text(encoding="utf-8"))
+    audio = decode(media)
+    key = hashlib.sha1(audio.tobytes() + f"{lang}{model}".encode()).hexdigest()[:16]
+    with tempfile.TemporaryDirectory() as tmp:
+        saved = Path(cache or tmp) / f"heard-{key}.json"
+        if not saved.is_file():
+            # Torch loaded halfway through a render corrupts memory and ends it without a message,
+            # so the listening model lives in its own process.
+            sound = Path(tmp) / "sound.npy"
+            np.save(sound, audio)
+            done = sp.run([sys.executable, __file__, "--hear", str(sound), str(saved), lang, model, str(int(cpu))],
+                          stderr=sp.PIPE, text=True, encoding="utf-8", errors="replace")
+            if done.returncode or not saved.is_file():
+                raise OSError(f"Listening failed with code {done.returncode}: {(done.stderr or '').strip()[-400:]}")
+        return json.loads(saved.read_text(encoding="utf-8"))
+
+
+def listen_apart(sound, saved, lang, model, cpu):
+    """Child process of listen."""
+    import transcribe  # registers the CUDA libraries
     from faster_whisper import WhisperModel
 
-    cuda = not cpu and transcribe.cuda_ready()
+    cuda = cpu != "1" and transcribe.cuda_ready()
     engine = WhisperModel(model, device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
     segments, _ = engine.transcribe(
-        audio, language=None if lang == "auto" else lang, multilingual=lang == "auto",
+        np.load(sound), language=None if lang == "auto" else lang, multilingual=lang == "auto",
         word_timestamps=True, vad_filter=True, beam_size=5, condition_on_previous_text=False,
     )
     words = [
@@ -201,9 +215,7 @@ def listen(media, lang="auto", model="small", cpu=False, cache=None):
              sure=round(float(w.probability), 2))
         for s in segments for w in s.words or [] if w.word.strip()
     ]
-    if saved:
-        saved.write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
-    return words
+    Path(saved).write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
 
 
 def blocking(issues, reviewed=()):
@@ -266,4 +278,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--hear"]:
+        sys.exit(listen_apart(*sys.argv[2:]))
     sys.exit(main())
