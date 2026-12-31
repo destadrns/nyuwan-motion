@@ -10,6 +10,7 @@
  * jobs.json: [{ "composition": "comp-id", "frame": 45, "output": "path/to/0.jpg" }, ...]
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
 
@@ -31,6 +32,18 @@ if (!Array.isArray(jobs) || jobs.length === 0) {
   console.error('jobs.json must be a non-empty array');
   process.exit(2);
 }
+
+// Remotion leaves a copy of the source video in the temp folder for every still.
+// Give this run its own temp folder and remove it on exit, including after a crash.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nyuwan-stills-'));
+process.env.TEMP = process.env.TMP = process.env.TMPDIR = tmp;
+process.on('exit', () => {
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    console.error(`Could not remove ${tmp}: ${error.message}`);
+  }
+});
 
 const t0 = Date.now();
 const browser = await openBrowser('chrome', {
