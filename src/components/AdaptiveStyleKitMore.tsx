@@ -5,6 +5,7 @@ import {
   Card3D,
   LightSweep,
   MaskedWords,
+  SAFE_9_16,
   SPRING_PRESETS,
   SceneTexture,
   cameraBreath,
@@ -64,7 +65,7 @@ export const EvidencePip: React.FC<{
       <BoilFilter id="ev-boil" frame={f} targetFps={10} scale={3} />
       <Glow color={`${accent}34`} size={540} left="420px" top="840px" />
       <Breath amp={0.65}>
-        <div style={{ position: 'absolute', left: 56, right: 56, top: 235 }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
           <div style={{ display: 'inline-block', background: '#111214', color: accent, fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, padding: '8px 18px', borderRadius: 99, transform: 'rotate(-2deg)', marginBottom: 24 }}>{tag}</div>
           <Card3D id="ev-card" frame={f} fps={fps} delay={0} fromY={40} restRotateY={3} restRotateX={2}>
             <div style={{ background: '#FFFDF8', border: '4px solid #111214', borderRadius: 28, padding: '40px 38px', transform: 'rotate(-1.2deg)', boxShadow: '12px 12px 0 #111214', position: 'relative', overflow: 'hidden' }}>
@@ -124,23 +125,23 @@ export const StoryInsert: React.FC<{
       <SceneTexture kind="crumpled-grid" frame={f} accent={accent} />
       <Glow color={`${accent}30`} size={620} left="280px" top="520px" />
       <Breath amp={0.7}>
-        <div style={{ position: 'absolute', left: 64, right: 64, top: 205, textAlign: 'center' }}>
-          <MaskedWords words={words} frame={f} fps={fps} fontSize={72} color="#111214" accentWord={accentWord} accentColor={accent} italicWord={accentWord} align="center" />
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, textAlign: 'center' }}>
+          <MaskedWords words={words} frame={f} fps={fps} fontSize={66} color="#111214" accentWord={accentWord} accentColor={accent} italicWord={accentWord} align="center" />
         </div>
-        <div style={{ position: 'absolute', left: 300, top: 470 }}>
+        <div style={{ position: 'absolute', left: 240, top: 470 }}>
           <Card3D id="story-phone" frame={f} fps={fps} delay={4} fromY={60} restRotateY={-4} restRotateX={2}>
-            <div style={{ width: 480, height: 760, borderRadius: 54, background: '#111214', padding: 18, boxShadow: '0 32px 72px rgba(17,18,20,0.32)', transform: 'rotate(1.4deg)' }}>
-              <div style={{ width: '100%', height: '100%', borderRadius: 38, overflow: 'hidden', background: '#FAF6F1', position: 'relative' }}>
+            <div style={{ width: 460, height: 720, borderRadius: 52, background: '#111214', padding: 18, boxShadow: '0 32px 72px rgba(17,18,20,0.32)', transform: 'rotate(1.4deg)' }}>
+              <div style={{ width: '100%', height: '100%', borderRadius: 36, overflow: 'hidden', background: '#FAF6F1', position: 'relative' }}>
                 {media ?? <div style={{ width: '100%', height: '100%', background: `linear-gradient(155deg, ${accent} 0%, #111214 100%)` }} />}
                 <LightSweep frame={f} startFrame={14} durationFrames={22} opacity={0.25} />
               </div>
             </div>
           </Card3D>
         </div>
-        <div style={{ position: 'absolute', left: 64, top: 615, background: '#FFFDF8', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#E63B2E', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-4 + pendulumDeg(sf / fps, 4, 7, 2.5)).toFixed(1)}deg) scale(${pop(8)})` }}>{stickers[0]}</div>
-        <div style={{ position: 'absolute', right: 64, top: 580, background: '#F0B429', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#111214', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(3.5 + pendulumDeg(sf / fps, 3, 6, 2.4)).toFixed(1)}deg) scale(${pop(14)})` }}>{stickers[1]}</div>
-        <div style={{ position: 'absolute', right: 64, top: 1090, background: accent, border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#FFF', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-2.5 + pendulumDeg(sf / fps, 3, 6, 2.3)).toFixed(1)}deg) scale(${pop(20)})` }}>{stickers[2]}</div>
-        <div style={{ position: 'absolute', left: 64, top: 1278, right: 64, display: 'flex', justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, top: 615, background: '#FFFDF8', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#E63B2E', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-4 + pendulumDeg(sf / fps, 4, 7, 2.5)).toFixed(1)}deg) scale(${pop(8)})` }}>{stickers[0]}</div>
+        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 580, background: '#F0B429', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#111214', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(3.5 + pendulumDeg(sf / fps, 3, 6, 2.4)).toFixed(1)}deg) scale(${pop(14)})` }}>{stickers[1]}</div>
+        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 1060, background: accent, border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#FFF', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-2.5 + pendulumDeg(sf / fps, 3, 6, 2.3)).toFixed(1)}deg) scale(${pop(20)})` }}>{stickers[2]}</div>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, bottom: SAFE_9_16.bottom, right: SAFE_9_16.right, display: 'flex', justifyContent: 'center' }}>
           <div style={{ background: '#111214', color: '#FFFDF8', borderRadius: 99, padding: '14px 32px', fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 2, boxShadow: `0 12px 28px rgba(17,18,20,0.24)` }}>♥ 42K · ↻ 8.1K</div>
         </div>
       </Breath>
@@ -158,7 +159,7 @@ export const TimelineReel: React.FC<{ years: string[]; activeIdx?: number; capti
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,12,16,0.82) 0%, rgba(10,12,16,0.22) 38%, rgba(10,12,16,0.52) 100%)' }} />
-      <div style={{ position: 'absolute', left: 48, right: 48, top: 175 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
         <div style={{ position: 'relative', overflow: 'hidden', WebkitMaskImage: 'linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%)', maskImage: 'linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', marginLeft: '50%', transform: `translateX(${(shift - slotW / 2).toFixed(1)}px)` }}>
             {years.map((yr, i) => (
@@ -176,15 +177,15 @@ export const TimelineReel: React.FC<{ years: string[]; activeIdx?: number; capti
 };
 
 /** Style 13 — Terminal Stream (translucent tilted code console over live speaker). */
-export const TerminalStream: React.FC<{ command: string; lines: Array<[string, string, string]>; durF?: number }> = ({
-  command, lines, durF = 90,
+export const TerminalStream: React.FC<{ command: string; lines: Array<[string, string, string]>; durF?: number; bottom?: number }> = ({
+  command, lines, durF = 90, bottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(6,10,16,0.34) 0%, rgba(6,10,16,0.68) 65%, rgba(6,10,16,0.9) 100%)' }} />
-      <div style={{ position: 'absolute', left: 64, right: 64, bottom: 420 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom }}>
         <Card3D id="term" frame={f} fps={fps} delay={0} fromY={48} restRotateY={-2} restRotateX={1}>
           <div style={{ background: 'rgba(13,17,24,0.88)', backdropFilter: 'blur(20px)', border: '1.5px solid rgba(91,147,255,0.34)', borderRadius: 28, padding: '28px 32px', transform: 'rotate(-0.6deg)', boxShadow: '0 26px 60px rgba(0,0,0,0.52)', overflow: 'hidden', position: 'relative' }}>
             <div style={{ display: 'flex', gap: 10, marginBottom: 22 }}>
@@ -251,22 +252,95 @@ export const PolaroidMemory: React.FC<{
   );
 };
 
-/** Style 16 — Market Wave (transparent emerald rising curve directly over live speaker). */
-export const MarketWave: React.FC<{ value: string; subtitle: string; accent?: string; durF?: number }> = ({
-  value, subtitle, accent = '#27C492', durF = 90,
-}) => {
+/** Style 16 — Market Wave (floating Bloomberg/FT frosted chart card; never slices speaker's face/mic!). */
+export const MarketWave: React.FC<{
+  value: string;
+  subtitle: string;
+  accent?: string;
+  durF?: number;
+  variant?: 'rally' | 'volatile' | 'drop';
+  kicker?: string;
+  bottom?: number;
+}> = ({ value, subtitle, accent = '#27C492', durF = 90, variant, kicker = 'PERGERAKAN NILAI', bottom = SAFE_9_16.overlayBottom }) => {
   const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
   const prog = interpolate(f, [4, 38], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  // Auto-detect honest curve direction from text so "bisa jebol / turun / rugi" NEVER renders a blind green rally!
+  const mode = variant ?? (
+    /jebol|anjlok|turun|rugi|crash|jatuh|minus|bawah|drop|risiko/i.test(`${value} ${subtitle}`)
+      ? (/naik|puncak|tajam|lonjak/i.test(subtitle) ? 'volatile' : 'drop')
+      : 'rally'
+  );
+  const strokeCol = mode === 'drop' ? '#EF4444' : mode === 'volatile' ? '#F59E0B' : accent;
+  const badgeText = mode === 'drop' ? '▼ TURUN' : mode === 'volatile' ? '▲▼ VOLATIL' : '▲ NAIK';
+  const linePath = mode === 'drop'
+    ? 'M20,38 C130,44 210,72 300,96 C380,118 465,152 570,178 C675,204 755,212 860,224'
+    : mode === 'volatile'
+      ? 'M20,192 C110,178 195,128 285,84 C365,44 435,28 505,46 C590,68 655,168 745,196 C790,210 825,186 860,152'
+      : 'M20,212 C160,198 280,164 410,136 C550,104 690,64 860,30';
+  const areaPath = `${linePath} L860,236 L20,236 Z`;
+  const peakPt = mode === 'volatile' ? [478, 40] : mode === 'drop' ? [20, 38] : [860, 30];
+
   return (
     <Fade durF={durF}>
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(8,14,12,0.72) 0%, rgba(8,14,12,0.18) 36%, rgba(8,14,12,0.44) 60%, rgba(8,14,12,0.88) 100%)' }} />
-      <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-        <path d="M0,1520 C240,1480 380,1260 560,1180 C760,1090 880,960 1080,820 L1080,1920 L0,1920 Z" fill={`${accent}42`} opacity={prog} />
-        <path d="M0,1520 C240,1480 380,1260 560,1180 C760,1090 880,960 1080,820" fill="none" stroke={accent} strokeWidth={12} strokeDasharray={1500} strokeDashoffset={1500 * (1 - prog)} strokeLinecap="round" />
-      </svg>
-      <div style={{ position: 'absolute', left: 64, top: 165 }}>
-        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 132, color: '#FFF', letterSpacing: -5, lineHeight: 0.9, textShadow: '0 8px 28px rgba(0,0,0,0.65)' }}>{value}</div>
-        <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 50, color: accent, marginTop: 10, textShadow: '0 4px 18px rgba(0,0,0,0.82)' }}>{subtitle}</div>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom, transform: `translateY(${((1 - p) * 34).toFixed(1)}px)` }}>
+        <div
+          style={{
+            background: 'rgba(11,15,20,0.88)',
+            backdropFilter: 'blur(22px)',
+            border: `1.5px solid ${strokeCol}66`,
+            borderRadius: 28,
+            padding: '20px 26px 18px',
+            boxShadow: '0 26px 60px rgba(0,0,0,0.56)',
+            overflow: 'hidden',
+            position: 'relative',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 10 }}>
+            <div>
+              <div style={{ fontFamily: 'NyuwanMono', fontSize: 17, letterSpacing: 2.5, color: 'rgba(255,255,255,0.58)' }}>{kicker.toUpperCase()}</div>
+              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 66, color: '#FAF8F4', letterSpacing: -2.8, lineHeight: 0.96, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+              <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 32, color: strokeCol, marginTop: 4 }}>{subtitle}</div>
+            </div>
+            <div style={{ background: `${strokeCol}22`, border: `1.5px solid ${strokeCol}AA`, color: strokeCol, fontFamily: 'NyuwanMono', fontSize: 18, fontWeight: 700, letterSpacing: 1.5, padding: '8px 16px', borderRadius: 99, whiteSpace: 'nowrap', marginTop: 4 }}>
+              {badgeText}
+            </div>
+          </div>
+          <svg viewBox="0 0 880 246" style={{ width: '100%', height: 176, display: 'block' }}>
+            <defs>
+              <clipPath id={`mw-clip-${mode}`}>
+                <rect x="0" y="0" width={Math.max(20, 880 * prog)} height="246" />
+              </clipPath>
+              <linearGradient id={`mw-fill-${mode}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeCol} stopOpacity="0.42" />
+                <stop offset="100%" stopColor={strokeCol} stopOpacity="0.0" />
+              </linearGradient>
+            </defs>
+            {[42, 92, 142, 192].map((gy) => (
+              <line key={gy} x1="20" y1={gy} x2="860" y2={gy} stroke="rgba(255,255,255,0.1)" strokeWidth="1.5" strokeDasharray="6 8" />
+            ))}
+            {mode === 'volatile' ? (
+              <line x1="20" y1="40" x2="860" y2="40" stroke="rgba(239,68,68,0.45)" strokeWidth="2" strokeDasharray="10 8" />
+            ) : null}
+            <g clipPath={`url(#mw-clip-${mode})`}>
+              <path d={areaPath} fill={`url(#mw-fill-${mode})`} />
+              <path d={linePath} fill="none" stroke={strokeCol} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            {prog > (mode === 'volatile' ? 0.56 : mode === 'drop' ? 0.05 : 0.94) ? (
+              <>
+                <circle cx={peakPt[0]} cy={peakPt[1]} r="16" fill={`${strokeCol}44`} />
+                <circle cx={peakPt[0]} cy={peakPt[1]} r="8" fill={strokeCol} stroke="#FAF8F4" strokeWidth="3" />
+              </>
+            ) : null}
+          </svg>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 16, letterSpacing: 1.8, color: 'rgba(255,255,255,0.46)', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10 }}>
+            <span>AWAL</span>
+            <span>{mode === 'volatile' ? 'PUNCAK · RISIKO KOREKSI' : mode === 'drop' ? 'TEKANAN TURUN' : 'TREN NAIK'}</span>
+            <span>AKHIR</span>
+          </div>
+          <LightSweep frame={f} startFrame={12} durationFrames={20} opacity={0.14} />
+        </div>
       </div>
     </Fade>
   );
@@ -276,14 +350,14 @@ export const MarketWave: React.FC<{ value: string; subtitle: string; accent?: st
 export const SocialThread: React.FC<{
   handle1: string; text1: string;
   handle2: string; text2: string;
-  accent?: string; durF?: number;
-}> = ({ handle1, text1, handle2, text2, accent = '#5B93FF', durF = 90 }) => {
+  accent?: string; durF?: number; bottom?: number;
+}> = ({ handle1, text1, handle2, text2, accent = '#5B93FF', durF = 90, bottom = SAFE_9_16.overlayBottom }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,12,18,0.2) 0%, rgba(10,12,18,0.68) 65%, rgba(10,12,18,0.92) 100%)' }} />
-      <div style={{ position: 'absolute', left: 64, right: 64, bottom: 420, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom, display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ alignSelf: 'flex-start', maxWidth: '86%' }}>
           <Card3D id="st-1" frame={f} fps={fps} delay={0} fromY={46} restRotateY={2}>
             <div style={{ background: 'rgba(255,255,255,0.94)', color: '#111214', borderRadius: 26, padding: '24px 28px', transform: 'rotate(-0.7deg)', boxShadow: '0 22px 48px rgba(0,0,0,0.4)', display: 'flex', gap: 18, alignItems: 'flex-start' }}>
@@ -323,7 +397,7 @@ export const MatchStat: React.FC<{
       <SceneTexture kind="pitch-turf" frame={f} accent={accent} />
       <Glow color={`${accent}34`} size={640} left="160px" top="260px" />
       <Breath amp={0.7}>
-        <div style={{ padding: '290px 68px 0' }}>
+        <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 70 }}>
             <div>
               <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 210, color: accent, lineHeight: 0.85, transform: 'rotate(-2deg)' }}>{homeScore}</div>
@@ -383,7 +457,7 @@ export const ThermalReceipt: React.FC<{
       <SceneTexture kind="desk-mat" frame={f} accent={accent} />
       <Glow color="rgba(230,59,46,0.18)" size={540} left="460px" top="840px" />
       <Breath amp={0.65}>
-        <div style={{ position: 'absolute', left: 96, right: 96, top: 220 }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
           <Card3D id="rcpt" frame={f} fps={fps} delay={0} fromY={-60} restRotateY={1.5}>
             <div style={{ background: '#FFFDF8', color: '#1A1815', padding: '48px 44px 46px', boxShadow: '0 34px 72px rgba(0,0,0,0.22)', transform: 'rotate(-0.9deg)', fontFamily: 'NyuwanMono', borderTop: '8px dashed #1A1815', borderBottom: '8px dashed #1A1815', position: 'relative', overflow: 'hidden' }}>
               <div style={{ textAlign: 'center', fontSize: 19, letterSpacing: 3, color: '#64748B', marginBottom: 10 }}>NO. 0418 · ARSIP BIAYA</div>
@@ -412,8 +486,8 @@ export const ThermalReceipt: React.FC<{
 };
 
 /** Style 21 — Magazine Cover (transparent bold editorial masthead + italic pull quote over live portrait). */
-export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: string; accent?: string; durF?: number }> = ({
-  masthead, quote, issue = 'EDISI SPESIAL', accent = '#F0B429', durF = 90,
+export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: string; accent?: string; durF?: number; bottom?: number }> = ({
+  masthead, quote, issue = 'EDISI SPESIAL', accent = '#F0B429', durF = 90, bottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -421,11 +495,11 @@ export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: 
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(8,10,12,0.52) 0%, rgba(8,10,12,0) 34%, rgba(8,10,12,0.06) 62%, rgba(8,10,12,0.84) 100%)' }} />
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 158, textAlign: 'center', transform: `scale(${(0.95 + p * 0.05).toFixed(3)})` }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, textAlign: 'center', transform: `scale(${(0.95 + p * 0.05).toFixed(3)})` }}>
         <div style={{ fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 4, color: accent, marginBottom: 10 }}>{issue}</div>
-        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: masthead.length > 9 ? 108 : 132, color: '#FFF', letterSpacing: -4, lineHeight: 0.88, textShadow: '0 8px 28px rgba(0,0,0,0.45)' }}>{masthead}</div>
+        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: masthead.length > 9 ? 96 : 118, color: '#FFF', letterSpacing: -4, lineHeight: 0.88, textShadow: '0 8px 28px rgba(0,0,0,0.45)' }}>{masthead}</div>
       </div>
-      <div style={{ position: 'absolute', left: 72, right: 72, bottom: 420, textAlign: 'center', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 56, color: '#FFF', lineHeight: 1.12, textWrap: 'balance', textShadow: '0 4px 20px rgba(0,0,0,0.78)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom, textAlign: 'center', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 52, color: '#FFF', lineHeight: 1.12, textWrap: 'balance', textShadow: '0 4px 20px rgba(0,0,0,0.78)' }}>
         “{quote}”
       </div>
     </Fade>
@@ -433,15 +507,15 @@ export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: 
 };
 
 /** Style 23 — Chapter Card (transparent monochrome atmospheric chapter divider over live speaker). */
-export const ChapterCard: React.FC<{ label: string; title: string; accent?: string; durF?: number }> = ({
-  label, title, accent = '#F5D08A', durF = 90,
+export const ChapterCard: React.FC<{ label: string; title: string; accent?: string; durF?: number; paddingBottom?: number }> = ({
+  label, title, accent = '#F5D08A', durF = 90, paddingBottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame: f, fps, config: SPRING_PRESETS.smooth });
   return (
     <Fade durF={durF}>
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(6,8,10,0.12) 0%, rgba(6,8,10,0.08) 46%, rgba(6,8,10,0.88) 84%, rgba(6,8,10,0.96) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: '0 70px 435px' }}>
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(6,8,10,0.12) 0%, rgba(6,8,10,0.08) 46%, rgba(6,8,10,0.88) 84%, rgba(6,8,10,0.96) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: `0 ${SAFE_9_16.right}px ${paddingBottom}px ${SAFE_9_16.left}px` }}>
         <div style={{ fontFamily: 'NyuwanMono', fontSize: 24, letterSpacing: 6, color: accent, marginBottom: 14 }}>{label.toUpperCase()}</div>
         <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 118, color: '#FFF', lineHeight: 0.96, textAlign: 'center', transform: `translateY(${((1 - p) * 26).toFixed(1)}px)`, textShadow: '0 8px 34px rgba(0,0,0,0.75)' }}>{title}</div>
       </div>
@@ -450,14 +524,14 @@ export const ChapterCard: React.FC<{ label: string; title: string; accent?: stri
 };
 
 /** Style 24 — Phone Call UI (translucent glowing active call overlay over live speaker). */
-export const PhoneCallUi: React.FC<{ caller: string; quote: string; timer?: string; accent?: string; durF?: number }> = ({
-  caller, quote, timer = '00:13', accent = '#27C492', durF = 90,
+export const PhoneCallUi: React.FC<{ caller: string; quote: string; timer?: string; accent?: string; durF?: number; paddingBottom?: number }> = ({
+  caller, quote, timer = '00:13', accent = '#27C492', durF = 90, paddingBottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const pulse = 1 + 0.08 * Math.sin(f * 0.25);
   return (
     <Fade durF={durF}>
-      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(8,10,14,0.06) 0%, rgba(8,10,14,0.12) 45%, ${accent}22 68%, rgba(8,10,14,0.92) 90%)`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: '0 68px 425px' }}>
+      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(8,10,14,0.06) 0%, rgba(8,10,14,0.12) 45%, ${accent}22 68%, rgba(8,10,14,0.92) 90%)`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: `0 ${SAFE_9_16.right}px ${paddingBottom}px ${SAFE_9_16.left}px` }}>
         <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 4, color: accent, marginBottom: 22, textShadow: '0 2px 14px rgba(0,0,0,0.95)', background: 'rgba(8,10,14,0.52)', padding: '6px 18px', borderRadius: 99 }}>● PANGGILAN AKTIF · {timer}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 30, width: '100%' }}>
           <div style={{ position: 'relative', width: 124, height: 124, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -485,7 +559,7 @@ export const HabitHeatmap: React.FC<{ kicker: string; headline: string; totalCel
       <SceneTexture kind="scanlines" frame={f} accent={accent} />
       <Glow color={`${accent}34`} size={620} left="420px" top="760px" />
       <Breath amp={0.7}>
-        <div style={{ padding: '260px 64px 0' }}>
+        <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
           <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 88, color: '#FFF', lineHeight: 0.96, margin: '14px 0 46px', letterSpacing: -3 }}>
             {filled} {headline}
@@ -532,7 +606,7 @@ export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat
       <SceneTexture kind="runway" frame={f} accent={accent} />
       <Glow color={`${accent}38`} size={620} left="200px" top="540px" />
       <Breath amp={0.7}>
-        <div style={{ position: 'absolute', left: 78, right: 78, top: 280 }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top + 8 }}>
           <Card3D id="tkt" frame={f} fps={fps} delay={0} fromY={80} restRotateY={-2} restRotateX={1}>
             <div style={{ borderRadius: 38, overflow: 'hidden', background: '#F7F1E6', color: '#1A1412', transform: 'rotate(-1.1deg)', boxShadow: '0 34px 72px rgba(0,0,0,0.48)' }}>
               <div style={{ background: accent, color: '#FFF', padding: '32px 42px', fontFamily: 'NyuwanMono', fontSize: 25, letterSpacing: 4, display: 'flex', justifyContent: 'space-between' }}>

@@ -24,6 +24,22 @@ export interface AdaptivePalette {
   accent2: string;
 }
 
+/**
+ * Universal 9:16 (1080×1920) upload-safe canvas clearing TikTok, IG Reels & YouTube Shorts UI:
+ *   - top: 252px (search / status / tabs)
+ *   - bottom: 530px (y <= 1390; handles, caption, CTA & audio attribution)
+ *   - left: 72px (rounded phone corner clearance)
+ *   - right: 192px (YT Shorts/TikTok/Reels action rail — Like/Comment/Share)
+ */
+export const SAFE_9_16 = {
+  left: 72,
+  right: 192,
+  top: 252,
+  bottom: 530,
+  overlayBottom: 560,
+  width: 816,
+} as const;
+
 /** Dual-surface WCAG-readable editorial palettes auto-matched to video topic (mirrors scripts/adaptive_palette.py). */
 export const ADAPTIVE_PALETTES: Record<string, AdaptivePalette> = {
   'finansial-editorial': { name: 'finansial-editorial', lightBg: '#F4F1EA', darkBg: '#0B1612', surface: '#13221D', inkOnLight: '#111A16', inkOnDark: '#F5F2EB', accent: '#0E8A63', accentBright: '#27C492', accent2: '#D9A441' },

@@ -1,11 +1,10 @@
 import React from 'react';
 import { Easing, interpolate, interpolateColors, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BoilFilter, SceneTexture, SPRING_PRESETS, pendulumDeg } from './KineticMotionKit';
+import { BoilFilter, SAFE_9_16, SceneTexture, SPRING_PRESETS, pendulumDeg } from './KineticMotionKit';
 
 /**
  * 7 Sub-Motion-Graphics Disciplines beyond kinetic typography/cards.
- * Built on a strict 64px horizontal safe rail (`left/right: 64` on 1080x1920),
- * balanced text wrapping, and clear face/subtitle zones (`y >= 1310` kept open).
+ * Built strictly inside SAFE_9_16 (x: 72..888, y: 252..1390) on 1080x1920.
  */
 
 /** 1. Paper Collage / Mixed-Media (Vox / Johnny Harris style, 12 fps stop-motion). */
@@ -44,8 +43,8 @@ export const PaperCollageScene: React.FC<{
 
       <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(23,21,18,0.09) 1.5px, transparent 1.5px)', backgroundSize: '20px 20px', opacity: 0.55, pointerEvents: 'none' }} />
       {/* Subtle torn newsprint backing scrap behind headline */}
-      <div style={{ position: 'absolute', left: 48, right: 48, top: 170, height: 260, background: 'rgba(255,252,244,0.68)', transform: 'rotate(-0.8deg)', clipPath: 'polygon(0% 4%, 18% 0%, 44% 3%, 72% 0%, 100% 4%, 99% 96%, 76% 100%, 48% 96%, 16% 100%, 1% 95%)' }} />
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 195 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left - 12, right: SAFE_9_16.right - 12, top: SAFE_9_16.top - 12, height: 245, background: 'rgba(255,252,244,0.68)', transform: 'rotate(-0.8deg)', clipPath: 'polygon(0% 4%, 18% 0%, 44% 3%, 72% 0%, 100% 4%, 99% 96%, 76% 100%, 48% 96%, 16% 100%, 1% 95%)' }} />
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
         <div style={{ fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 3, color: threadColor, marginBottom: 14 }}>{kicker.toUpperCase()}</div>
         <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 64, lineHeight: 1.06, color: '#171512', textWrap: 'balance' }}>
           {parts[0]}
@@ -67,7 +66,7 @@ export const PaperCollageScene: React.FC<{
       </div>
 
       {/* Right torn-paper cutout */}
-      <div style={{ position: 'absolute', right: 68, top: 695, width: 416, transform: `translateY(${floatR.toFixed(1)}px) rotate(2.0deg) scale(${(0.88 + pop(10) * 0.12).toFixed(3)})`, filter: 'drop-shadow(0 22px 34px rgba(23,21,18,0.30))' }}>
+      <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 695, width: 376, transform: `translateY(${floatR.toFixed(1)}px) rotate(2.0deg) scale(${(0.88 + pop(10) * 0.12).toFixed(3)})`, filter: 'drop-shadow(0 22px 34px rgba(23,21,18,0.30))' }}>
         <div style={{ position: 'absolute', top: -16, right: 24, width: 112, height: 28, background: 'rgba(218,198,158,0.85)', transform: 'rotate(12deg)', zIndex: 3 }} />
         <div style={{ background: '#FFFDF8', padding: 14, clipPath: 'polygon(0% 1%, 32% 3%, 66% 0%, 100% 2%, 99% 98%, 74% 96%, 45% 100%, 18% 97%, 1% 99%)' }}>
           <div style={{ height: 390, overflow: 'hidden', background: '#222' }}>{rightMedia}</div>
@@ -94,14 +93,14 @@ export const PaperCollageScene: React.FC<{
       <div style={{ position: 'absolute', left: 68, top: 1005, maxWidth: 400, fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 40, lineHeight: 1.15, color: 'rgba(23,21,18,0.88)', transform: 'rotate(-1deg)' }}>
         “Dua fakta ini saling terhubung.”
       </div>
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1200, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '3px dashed rgba(23,21,18,0.34)', borderBottom: '3px dashed rgba(23,21,18,0.34)', padding: '22px 0' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1200, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '3px dashed rgba(23,21,18,0.34)', borderBottom: '3px dashed rgba(23,21,18,0.34)', padding: '22px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span style={{ border: `4px solid ${threadColor}`, color: threadColor, fontFamily: 'NyuwanMono', fontSize: 21, fontWeight: 700, padding: '6px 16px', transform: 'rotate(-3deg)' }}>COCOK</span>
           <span style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: '#332E29', letterSpacing: 1.5 }}>2 POTONGAN · 1 GARIS</span>
         </div>
         <div style={{ width: 140, height: 44, background: 'repeating-linear-gradient(90deg, #171512 0 4px, transparent 4px 9px, #171512 9px 14px, transparent 14px 20px)' }} />
       </div>
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1318, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 17, letterSpacing: 2, color: 'rgba(23,21,18,0.52)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1318, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 17, letterSpacing: 2, color: 'rgba(23,21,18,0.52)' }}>
         <span>|··|··|··|··|··|··|··|</span>
         <span>FILE 01–02</span>
         <span>|··|··|··|··|··|··|··|</span>
@@ -147,7 +146,7 @@ export const ShapeMorphScene: React.FC<{
       <div style={{ position: 'absolute', left: '50%', top: 730, width: 680, height: 680, marginLeft: -340, marginTop: -340, borderRadius: '50%', background: fill, opacity: 0.2, filter: 'blur(96px)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 520, background: `linear-gradient(180deg, transparent 0%, ${fill} 100%)`, opacity: 0.12 }} />
 
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 195 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <span style={{ fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 3, color: fill }}>{kicker.toUpperCase()}</span>
           <span style={{ fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 2, color: 'rgba(255,255,255,0.76)', border: '1.5px solid rgba(255,255,255,0.28)', borderRadius: 99, padding: '4px 16px' }}>0{stageIdx + 1} / 03</span>
@@ -234,7 +233,7 @@ export const ShapeMorphScene: React.FC<{
         </div>
       </div>
 
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1095, textAlign: 'center' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1095, textAlign: 'center' }}>
         <div style={{ position: 'relative', height: 156 }}>
           {stages.map((s, i) => (
             <div key={s} style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: weights[i], transform: `translateY(${((1 - weights[i]) * 18).toFixed(1)}px)` }}>
@@ -296,10 +295,10 @@ export const DoodleBoilOverlay: React.FC<{
         {/* Loose hand-drawn oval highlight around short handwritten mark */}
         <ellipse cx="905" cy="525" rx="54" ry="54" fill="none" stroke="#FFFFFF" strokeWidth="7" opacity={draw} />
       </svg>
-      <div style={{ position: 'absolute', left: 68, top: 215, maxWidth: 420, fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 64, lineHeight: 1.0, color: accent, transform: `rotate(${(-4 + pendulumDeg(f / 30, 3, 6, 2)).toFixed(1)}deg)`, textShadow: '0 6px 22px rgba(0,0,0,0.85)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, top: SAFE_9_16.top, maxWidth: 420, fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 64, lineHeight: 1.0, color: accent, transform: `rotate(${(-4 + pendulumDeg(f / 30, 3, 6, 2)).toFixed(1)}deg)`, textShadow: '0 6px 22px rgba(0,0,0,0.85)' }}>
         {note}
       </div>
-      <div style={{ position: 'absolute', left: 862, top: 472, width: 86, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 78, color: '#FFF', textShadow: '0 6px 20px rgba(0,0,0,0.85)' }}>
+      <div style={{ position: 'absolute', left: 778, top: 472, width: 86, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 78, color: '#FFF', textShadow: '0 6px 20px rgba(0,0,0,0.85)' }}>
         {mark}
       </div>
     </div>
@@ -342,12 +341,12 @@ export const ParallaxDioramaScene: React.FC<{
       <div style={{ position: 'absolute', left: 190, right: 190, top: 430, height: 670, borderRadius: 42, overflow: 'hidden', border: `3px solid ${accent}99`, boxShadow: `0 40px 90px rgba(0,0,0,0.58), 0 0 60px ${accent}22`, transform: `translateX(${(pan * 18).toFixed(1)}px) scale(${(1.0 + Math.abs(pan) * 0.025).toFixed(3)})` }}>
         {subject}
       </div>
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1138, textAlign: 'center', transform: `translateX(${(pan * 20).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1138, textAlign: 'center', transform: `translateX(${(pan * 20).toFixed(1)}px)` }}>
         <div style={{ display: 'inline-block', background: accent, color: '#0A1215', fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 2.5, padding: '6px 20px', borderRadius: 99, marginBottom: 12 }}>{milestone.toUpperCase()}</div>
         <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 52, color: '#FFF', letterSpacing: -1.6, lineHeight: 1.06, textWrap: 'balance' }}>{title}</div>
       </div>
       {/* Lower depth calibration bar */}
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1280, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1.5px solid rgba(255,255,255,0.18)', paddingTop: 18, fontFamily: 'NyuwanMono', fontSize: 18, letterSpacing: 2, color: 'rgba(255,255,255,0.58)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1280, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1.5px solid rgba(255,255,255,0.18)', paddingTop: 18, fontFamily: 'NyuwanMono', fontSize: 18, letterSpacing: 2, color: 'rgba(255,255,255,0.58)' }}>
         <span>Z-0 LATAR</span>
         <span style={{ color: accent }}>Z-2 SUBJEK</span>
         <span>Z-3 BOKEH</span>
@@ -396,11 +395,11 @@ export const ZoomOutChartScene: React.FC<{
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#F6E9DA', overflow: 'hidden' }}>
       {/* Editorial newsprint top rule */}
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 162, borderTop: `5px solid ${accent}`, paddingTop: 14, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, color: '#57534E' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, borderTop: `5px solid ${accent}`, paddingTop: 14, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, color: '#57534E' }}>
         <span style={{ color: accent, fontWeight: 700 }}>{kicker.toUpperCase()}</span>
         <span>LAPORAN DATA</span>
       </div>
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 215 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top + 52 }}>
         <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 64, lineHeight: 1.06, color: '#1C1917', textWrap: 'balance' }}>{headline}</div>
       </div>
 
@@ -429,13 +428,13 @@ export const ZoomOutChartScene: React.FC<{
         <rect x="64" y="420" width="940" height="2" fill="rgba(28,25,23,0.18)" />
       </svg>
 
-      <div style={{ position: 'absolute', left: 128, right: 64, top: 1082, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 21, color: '#57534E' }}>
+      <div style={{ position: 'absolute', left: 128, right: SAFE_9_16.right, top: 1082, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 21, color: '#57534E' }}>
         <span>{shortLabel}</span>
         <span style={{ color: accent, fontWeight: 700 }}>{z > 0.65 ? longLabel : '...'}</span>
       </div>
 
       {/* Rich 3-column editorial stat strip */}
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 1152, borderTop: '3px solid #1C1917', borderBottom: '2px solid rgba(28,25,23,0.22)', padding: '24px 0', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 20 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1152, borderTop: '3px solid #1C1917', borderBottom: '2px solid rgba(28,25,23,0.22)', padding: '24px 0', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 20 }}>
         <div>
           <div style={{ fontFamily: 'NyuwanMono', fontSize: 17, color: '#78716C', letterSpacing: 1.5 }}>{shortLabel}</div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 44, color: '#1C1917' }}>+4%</div>
@@ -458,7 +457,8 @@ export const AnalogFilmOverlay: React.FC<{
   caption: string;
   dateStamp?: string;
   accent?: string;
-}> = ({ caption, dateStamp = "'26 12 26", accent = '#FF8A3D' }) => {
+  bottom?: number;
+}> = ({ caption, dateStamp = "'26 12 26", accent = '#FF8A3D', bottom = SAFE_9_16.overlayBottom }) => {
   const f = useCurrentFrame();
   const scroll = (f * 1.1) % 60;
   const leak = 0.16 + 0.08 * Math.sin(f * 0.09);
@@ -471,7 +471,7 @@ export const AnalogFilmOverlay: React.FC<{
       {[340, 960, 1580].map((y) => (
         <div key={y} style={{ position: 'absolute', left: 10, top: y + scroll - 30, width: 22, height: 42, borderRadius: 5, background: 'rgba(244,239,227,0.55)' }} />
       ))}
-      <div style={{ position: 'absolute', left: 74, right: 74, bottom: 420, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 24 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 24 }}>
         <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 52, lineHeight: 1.12, color: '#FFF6E8', maxWidth: 640, textWrap: 'balance', textShadow: '0 4px 20px rgba(0,0,0,0.82)' }}>
           {caption}
         </div>
@@ -505,8 +505,8 @@ export const MinimalBreathScene: React.FC<{
       <div style={{ position: 'absolute', left: '16%', top: '24%', width: 460, height: 460, borderRadius: '50%', background: 'radial-gradient(circle, rgba(212,164,89,0.16) 0%, transparent 68%)', transform: `translateY(${Math.sin(f * 0.05) * 20}px)`, pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', left: '50%', top: '44%', width: 780, height: 780, marginLeft: -390, marginTop: -390, borderRadius: '50%', background: `radial-gradient(circle, ${accent}32 0%, transparent 64%)`, transform: `scale(${breath.toFixed(3)})`, pointerEvents: 'none' }} />
 
-      <div style={{ position: 'absolute', left: 64, right: 64, top: 185, bottom: 380, border: `1.5px solid ${lineCol}`, borderRadius: 30, pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', left: 98, right: 98, top: 222, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 3, color: dark ? 'rgba(245,242,235,0.68)' : 'rgba(20,19,17,0.68)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, bottom: SAFE_9_16.bottom, border: `1.5px solid ${lineCol}`, borderRadius: 30, pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', left: SAFE_9_16.left + 32, right: SAFE_9_16.right + 32, top: SAFE_9_16.top + 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 3, color: dark ? 'rgba(245,242,235,0.68)' : 'rgba(20,19,17,0.68)' }}>
         <span style={{ color: accent }}>● JEDA · TENANG</span>
         <span>01 / 01</span>
       </div>
@@ -547,7 +547,7 @@ export const MinimalBreathScene: React.FC<{
         </div>
       ) : null}
 
-      <div style={{ position: 'absolute', left: 120, right: 120, bottom: 432 }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left + 40, right: SAFE_9_16.right + 40, bottom: SAFE_9_16.bottom + 36 }}>
         <div style={{ height: 3, borderRadius: 99, background: lineCol, position: 'relative', overflow: 'visible' }}>
           <div style={{ width: `${progress}%`, height: '100%', background: accent, borderRadius: 99 }} />
           <div style={{ position: 'absolute', left: `${progress}%`, top: -6, width: 15, height: 15, marginLeft: -7.5, borderRadius: '50%', background: accent, boxShadow: `0 0 18px ${accent}` }} />
