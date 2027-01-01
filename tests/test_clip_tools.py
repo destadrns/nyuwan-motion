@@ -76,6 +76,26 @@ class Kit(unittest.TestCase):
             clip_kit.sequences(batch, "c")
 
 
+    def test_words_under_the_buttons_or_on_the_face_are_named(self):
+        texts = [dict(text="KLIK", box=[700, 1000, 960, 1100]), dict(text="aman", box=[700, 400, 960, 500]), dict(text="tepi", box=[700, 1200, 900, 1300])]
+        self.assertEqual(clip_kit.covered(texts, clip_kit.RAIL, 16), "KLIK")
+        self.assertEqual(clip_kit.covered(texts, (600, 300, 900, 700), 48), "aman")
+
+    def test_second_hearing_moves_a_late_line_only_when_the_first_allows_it(self):
+        def rows():
+            return [dict(start=s - 0.06, end=e, spoken=t, words=[dict(text=w, at=s + 0.3 * i) for i, w in enumerate(t.split())])
+                    for s, e, t in ((1.0, 2.0, "gua beli jimat"), (5.0, 6.0, "terus bocor"))]
+        again = heard(("gua", 1.0, 1.2), ("beli", 1.3, 1.5), ("jimat", 1.6, 1.9), ("terus", 4.5, 4.7), ("bocor", 4.8, 5.2))
+        other = heard(("gua", 1.0, 1.2), ("beli", 1.3, 1.5), ("jimat", 1.6, 1.9), ("terus", 5.0, 5.2), ("bocor", 5.3, 5.7))
+        late = rows()
+        self.assertEqual(clip_kit.second_look(late, again, again), [])
+        self.assertEqual([w["at"] for w in late[1]["words"]], [4.5, 4.8])
+        self.assertTrue(late[0]["end"] <= late[1]["start"] <= 4.5)
+        kept = rows()
+        self.assertEqual(len(clip_kit.second_look(kept, again, other)), 1)
+        self.assertEqual(kept, rows())
+
+
 class Results(unittest.TestCase):
     def rows(self, n):
         return [dict(views=1000 * i, watch=40 + i, scores=dict.fromkeys(EDITORIAL, 2) | {"emotion": i % 4 if i < 4 else 3, "share": 3 - min(i, 3)})
@@ -118,6 +138,14 @@ class Music(unittest.TestCase):
             out = music_bed.stretch(track, music_bed.RATE * seconds, 1.0)
             self.assertEqual(len(out), music_bed.RATE * seconds)
             self.assertLess(abs(np.diff(np.r_[out, out[:1000]], axis=0)).max(), 0.02)
+
+    def test_the_music_starts_where_it_does_not_drop_out(self):
+        db = np.full(90 * 50, -20.0)
+        db[37 * 50:39 * 50] = -80
+        self.assertAlmostEqual(music_bed.rests(db)[0][1], 2, delta=0.5)
+        self.assertEqual(music_bed.begin(db, 30), 0)
+        for length in (45, 62):
+            self.assertGreater(music_bed.begin(db, length), 38)
 
 
 if __name__ == "__main__":

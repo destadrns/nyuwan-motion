@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RATE = 48000
 STEP = RATE // 50  # 20 ms
 UNDER_TALK, IN_PAUSE = -22.0, -16.0  # dB against the voice
+REST = 0.8  # seconds without notes that sound like the music dropped out
 SEAM = 0.6  # seconds that blend the last music into what precedes the first
 
 
@@ -55,13 +56,31 @@ def gain(on, quiet):
     return curve
 
 
+def rests(db):
+    """(start, seconds) of every stretch without notes, longest first."""
+    loud = 10 * np.log10(np.convolve(10 ** (db / 10), np.ones(25) / 25, "same"))
+    low = np.r_[False, loud < np.median(loud) - 14, False]
+    edge = np.flatnonzero(low[1:] != low[:-1]).reshape(-1, 2) * STEP / RATE
+    return sorted(((float(a), float(b - a)) for a, b in edge), key=lambda r: -r[1])
+
+
+def begin(db, length):
+    """Second to start from: past a soft intro, and on the first stretch without a rest when the track has one.
+
+    A stretch shorter than the clip repeats, so late starts need 20 seconds of track."""
+    second = np.convolve(10 ** (db / 10), np.ones(50) / 50, "valid")
+    first = np.flatnonzero(second > second.max() * 0.2)[0] * STEP / RATE
+    last = len(db) * STEP / RATE - min(length, 20)
+    starts = [first, *np.arange(first + 2, last, 2)]
+    worst = [max((r[1] for r in rests(db) if r[0] + r[1] > s and r[0] < s + length), default=0) for s in starts]
+    return float(next((s for s, w in zip(starts, worst) if w < REST), starts[int(np.argmin(worst))]))
+
+
 def stretch(track, length, start=None):
     """length samples of the track whose end blends into the moment before its beginning."""
     seam = round(SEAM * RATE)
-    db = level(track)
-    if start is None:  # skip a soft intro
-        second = np.convolve(10 ** (db / 10), np.ones(50) / 50, "valid")
-        start = np.flatnonzero(second > second.max() * 0.2)[0] * STEP / RATE
+    if start is None:
+        start = begin(level(track), length / RATE)
     at = max(seam, round(start * RATE))
     if at + RATE > len(track):
         raise ValueError(f"The track is only {len(track) / RATE:.1f}s long")
@@ -75,7 +94,7 @@ def stretch(track, length, start=None):
 
 
 def mix(video, out, track, quiet=(), start=None):
-    """Write the full soundtrack as WAV and return how far the music sits under the voice, in dB."""
+    """Write the full soundtrack as WAV. Returns how far the music sits under the voice in dB, and its longest rest in seconds."""
     source = ROOT / "public" / "sfx" / f"{track}.mp3"
     if not source.is_file():
         raise FileNotFoundError(f"{source.relative_to(ROOT)} is missing: run python scripts/sync_asset_packs.py --bgm-only")
@@ -86,6 +105,7 @@ def mix(video, out, track, quiet=(), start=None):
         raise ValueError(f"No voice in {video}")
     speech = 10 * np.log10(np.mean(10 ** (db[on] / 10)))
     music = stretch(decode(source), len(voice), start)
+    rest = max((r[1] for r in rests(level(music))), default=0.0)
     music = music * 10 ** ((speech - 10 * np.log10(np.mean(np.square(music.mean(1))) + 1e-10)) / 20)
     curve = gain(on, quiet)
     music = music * np.interp(np.arange(len(voice)), (np.arange(len(curve)) + 0.5) * STEP, curve)[:, None]
@@ -96,7 +116,7 @@ def mix(video, out, track, quiet=(), start=None):
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes((both * 32767).round().astype("<i2").tobytes())
-    return float(speech - 10 * np.log10(np.mean(10 ** (level(music)[on] / 10))))
+    return float(speech - 10 * np.log10(np.mean(10 ** (level(music)[on] / 10)))), rest
 
 
 def main():
@@ -107,7 +127,8 @@ def main():
     p.add_argument("--quiet", nargs="*", default=[], type=lambda s: tuple(map(float, s.split(","))))
     p.add_argument("--start", type=float)
     a = p.parse_args()
-    print(f"music {mix(a.video, a.out, a.track, a.quiet, a.start):.0f} dB under the voice")
+    under, rest = mix(a.video, a.out, a.track, a.quiet, a.start)
+    print(f"music {under:.0f} dB under the voice, longest rest {rest:.1f}s")
 
 
 if __name__ == "__main__":

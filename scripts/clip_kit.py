@@ -4,8 +4,8 @@ python scripts/clip_kit.py <step> <video-id> [clip ...]
 
   cut       snap cuts to silence, join them, crop to 9:16 on the speaker, draw one picture per shot
   smoke     list the hands in each clip, or blur the ones named in clips.json
-  captions  time caps.txt on the voice (drafts caps.txt when a clip is missing from it)
-  preview   type-check, bundle, render stills and contact sheets
+  captions  time caps.txt on the voice, listen a second time and compare (drafts caps.txt when a clip is missing from it)
+  preview   type-check, bundle, render stills and contact sheets, find text under the app buttons or over the opening face
   render    encode two clips at a time, then run finish
   finish    music, loudness, bleeps, caption check and pictures of every transition and the ending
 
@@ -14,7 +14,7 @@ projects/<id>/clips.json:
               "smoke": {"hands": [1, 3], "add": [[12.0, 540, 900, 120], [13.5, 560, 880, 120]]},
               "music": {"track": "bgm_comedy_banter", "quiet": [[31.2, 33.0]], "start": 12.5}}}
 teaser plays first and repeats a later moment. Before render, smoke must be present, as {} when nobody smokes, and
-music, as null for a clip without it. quiet lists seconds in the clip where the music stops; start is optional.
+music, as null for a clip without it. quiet lists seconds in the clip where the music stops; start is optional, without it the music avoids rests in the track.
 """
 import argparse
 import json
@@ -33,6 +33,7 @@ import music_bed
 
 ROOT = Path(__file__).resolve().parents[1]
 FPS = 30
+RAIL = (888, 860, 1080, 1560)  # like, comment and share buttons of TikTok, Reels and Shorts on a 1080x1920 picture
 YUNET = ROOT / "bin" / "models" / "face_detection_yunet_2023mar.onnx"
 os.environ["PATH"] = f"{ROOT / 'bin'}{os.pathsep}{os.environ['PATH']}"
 os.environ.setdefault("PYTHONUTF8", "1")
@@ -96,9 +97,47 @@ def frames(video, numbers, size):
 
 
 def face_in(image):
+    """Box of the largest clear face on a 1080x1920 picture, or None."""
     small = cv.resize(image, (288, 512), interpolation=cv.INTER_AREA)
     faces = cv.FaceDetectorYN.create(str(YUNET), "", (288, 512), 0.7, 0.3, 10).detect(small)[1]
-    return faces is not None and max(f[2] for f in faces) > 40
+    x, y, w, h = max(faces, key=lambda f: f[2])[:4] * 3.75 if faces is not None else (0, 0, 0, 0)
+    return (float(x), float(y), float(x + w), float(y + h)) if w > 150 else None
+
+
+def shared(a, b):
+    """Width and height that two boxes have in common."""
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])), max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def covered(texts, box, most):
+    """Words whose boxes reach further into box than most pixels, both ways."""
+    return " ".join(t["text"] for t in texts if min(shared(t["box"], box)) > most)
+
+
+def plain(rows):
+    """Captions in the form caption_check compares."""
+    out = [dict(text=" ".join(w["text"] for w in r["words"]), times=[w["at"] for w in r["words"]], end=r["end"], spoken=r["spoken"]) for r in rows]
+    for r in out:
+        if r["spoken"] == r["text"]:
+            del r["spoken"]
+    return out
+
+
+def second_look(rows, again, first):
+    """Move lines that trail the second hearing, unless the first hearing disagrees. Returns what still needs an ear."""
+    from caption_check import blocking, check, retime, tell
+
+    moved, _ = retime(plain(rows), again)
+    if len(blocking(check(moved, first))) <= len(blocking(check(plain(rows), first))):
+        for i, (row, new) in enumerate(zip(rows, moved)):
+            if new["times"] != [w["at"] for w in row["words"]]:
+                for word, t in zip(row["words"], new["times"]):
+                    word["at"] = round(t, 2)
+                row["start"] = round(max(new["times"][0] - 0.06, moved[i - 1]["times"][-1] + 0.05 if i else 0), 2)
+            row["end"] = round(new["end"], 2)
+        for a, b in zip(rows, rows[1:]):
+            a["end"] = min(a["end"], b["start"])
+    return [tell(x) for x in blocking(check(plain(rows), again))]
 
 
 def quiet(source, t):
@@ -227,7 +266,7 @@ class Project:
         platform = read(platform) if platform.is_file() else []
         for key in self.keys:
             flat = self.cut / f"{key}.mp4"
-            heard = listen(flat, self.clips[key].get("lang", "auto"), cache=self.cut)
+            heard, again = (listen(flat, lang, cache=self.cut) for lang in (self.clips[key].get("lang", "auto"), "auto"))
             if key not in written:
                 with text.open("a", encoding="utf-8") as f:
                     f.write(f"== {key}\n" + "\n".join(caption_build.draft(heard)) + "\n")
@@ -238,6 +277,7 @@ class Project:
                 second += [(w, before + t - a) for t, w in platform if a - 0.05 <= t < b and not w.startswith("[")]
                 before += b - a
             rows, notes = caption_build.build(written[key], heard, second, sound(flat), seconds(self.segments(key)))
+            notes += second_look(rows, again, heard)
             censor.mask_rows(rows)
             done[key] = rows
             print(f"{key}: {len(rows)} lines, {len(notes)} to check by ear")
@@ -276,17 +316,31 @@ class Project:
     def do_stills(self, key):
         times = {0.0, 2.0}
         for a, d in sequences((self.dir / "Batch.tsx").read_text(encoding="utf-8"), key):
-            times |= {round(a + d * q, 2) for q in ((0.3, 0.62, 0.93) if d > 2.6 else (0.45, 0.9))} if a else {0.5, round(d - 0.15, 2)}
+            times |= {round(a + d * q, 2) for q in ((0.3, 0.62, 0.93) if d > 2.6 else (0.45, 0.9))} if a else {0.5, round(d - 0.4, 2)}
         folder = self.work / "st"
         for old in folder.glob(f"{key}-*.jpg"):
             old.unlink()
         last = round(seconds(self.segments(key)) * FPS) - 2
         jobs = [dict(composition=key, frame=min(last, round(t * FPS)), output=str(folder / f"{key}-{i:02d}.jpg")) for i, t in enumerate(sorted(times))]
         write(self.work / f"jobs-{key}.json", jobs)
-        run("node", "scripts/fast_stills.mjs", self.work / "bundle", self.work / f"jobs-{key}.json")
+        run("node", "scripts/fast_stills.mjs", self.work / "bundle", self.work / f"jobs-{key}.json", f"--text={self.work / f'text-{key}.json'}")
         tiles([cv.resize(cv.imread(j["output"]), (306, 544), interpolation=cv.INTER_AREA) for j in jobs], self.work / f"sheet-{key}.jpg", 6)
-        cover = "" if face_in(cv.imread(jobs[0]["output"])) else "\n  first picture shows no clear face: it is the cover, so start the cut on another frame"
-        return f"{key}: render-work/sheet-{key}.jpg{cover}"
+        notes, hidden, texts = [], {}, read(self.work / f"text-{key}.json")
+        for job in jobs:
+            t, shown = job["frame"] / FPS, texts[job["output"]]
+            under = covered(shown, RAIL, 16)
+            if under and job["frame"] < last - 10:  # LoopClose slides everything past the buttons
+                hidden.setdefault(under, []).append(f"{t:.2f}s")
+            if t > 4:
+                continue
+            face = face_in(cv.imread(job["output"]))
+            over = face and covered(shown, face, 0.12 * (face[3] - face[1]))
+            if over:
+                notes.append(f"{t:.2f}s the title covers the face: {over}")
+            elif not t and not face:
+                notes.append("the first picture shows no clear face: it is the cover, so start the cut on another frame or move the title")
+        notes += [f"the like and share buttons cover: {words} ({', '.join(times)})" for words, times in hidden.items()]
+        return "\n  ".join([f"{key}: render-work/sheet-{key}.jpg", *notes])
 
     # render ---------------------------------------------------------------
     def do_render(self, key):
@@ -297,13 +351,17 @@ class Project:
         return f"{key}: encoded"
 
     def do_finish(self, key, folder):
+        from caption_check import blocking, check, listen, tell
+
         raw, out, loud = self.work / "raw" / f"{key}.mp4", folder / f"{key}.mp4", self.work / "raw" / f"{key}-loud.mp4"
         level, audio, notes = "loudnorm=I=-14:TP=-1.5:LRA=11", raw, []
         music = self.clips[key].get("music")
         if music:
             audio = self.work / "raw" / f"{key}-mix.wav"
-            under = music_bed.mix(raw, audio, music["track"], music.get("quiet", ()), music.get("start"))
+            under, rest = music_bed.mix(raw, audio, music["track"], music.get("quiet", ()), music.get("start"))
             notes.append(f"music {under:.0f} dB under the voice")
+            if rest >= music_bed.REST:
+                notes.append(f"the music pauses for {rest:.1f}s by itself: remove start, or take another track")
         seen = run("ffmpeg", "-nostdin", "-hide_banner", "-i", audio, "-af", f"{level}:print_format=json", "-vn", "-f", "null", "-")
         m = json.loads(seen[seen.rindex("{"):seen.rindex("}") + 1])
         run("ffmpeg", "-nostdin", "-y", "-v", "error", "-i", raw, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af",
@@ -315,14 +373,13 @@ class Project:
         loud.unlink()
         if audio != raw:
             audio.unlink()
-        rows = [dict(text=" ".join(w["text"] for w in c["words"]), times=[w["at"] for w in c["words"]], end=c["end"], spoken=c["spoken"])
-                for c in read(captions)[key]]
-        for r in rows:
-            if r["spoken"] == r["text"]:
-                del r["spoken"]
+        rows = plain(read(captions)[key])
         write(self.work / f"{key}-rows.json", rows)
-        check = sp.run([sys.executable, str(ROOT / "scripts/caption_check.py"), str(out), str(self.work / f"{key}-rows.json")],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
+        wrong = blocking(check(rows, listen(out)))
+        # Laughter and music make one line sound different each time. It counts when the cut without music says so too.
+        before = {x["at"] for x in blocking(check(rows, listen(self.cut / f"{key}.mp4", cache=self.cut)))} if wrong else set()
+        told = [f"{tell(x)}{'' if x['at'] in before else ' (fine in the cut without music)'}" for x in wrong]
+        told.append(f"{len(rows)} rows, {len(wrong)} to check")
         end = int(cv.VideoCapture(str(out)).get(cv.CAP_PROP_FRAME_COUNT))
         first, last = (cv.resize(p, (54, 96), interpolation=cv.INTER_AREA).astype(float) for p in pictures(out, (0, end - 1)))
         if abs(first - last).mean() > 8:
@@ -335,7 +392,7 @@ class Project:
         for a, d in sequences((self.dir / "Batch.tsx").read_text(encoding="utf-8"), key):
             times |= {a + 0.1, a + d / 2, a + d - 0.12, a + d + 0.07}
         tiles(frames(out, sorted({min(end - 1, round(t * FPS)) for t in times}), (176, 313)), self.work / f"rev-{key}.jpg", 11)
-        return f"{key}: {bleeps}\n{'; '.join(notes)}\n{check.stdout.strip()[-2500:]}{check.stderr[-400:] if check.returncode > 1 else ''}"
+        return f"{key}: {bleeps}\n{'; '.join(notes)}\n" + "\n".join(told)
 
 
 def main():
@@ -352,13 +409,19 @@ def main():
         return
     if a.step == "preview":
         work.bundle()
-        print(*work.each(work.do_stills, 3), sep="\n")
+        print(*work.each(work.do_stills, 1), sep="\n")  # fast_stills already draws three at once
         return
     if a.step == "render":
         for choice in ("smoke", "music"):
             undecided = [k for k in work.keys if choice not in work.clips[k]]
             if undecided:
                 p.error(f"Record the {choice} choice in clips.json first: {', '.join(undecided)}")
+        tracks = {}
+        for k, clip in work.clips.items():
+            tracks.setdefault((clip["music"] or {}).get("track") if "music" in clip else None, []).append(k)
+        for track, same in tracks.items():
+            if track and len(same) > 1:
+                print(f"{track} plays in {', '.join(same)}: give each clip its own track")
         print(*work.each(work.do_render), sep="\n")
     if a.step in ("render", "finish"):
         folder.mkdir(exist_ok=True)

@@ -111,22 +111,22 @@ Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini beruruta
 python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, buat shots-<klip>.jpg
 python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
 python scripts/clip_kit.py captions <id>   # subtitle
-python scripts/clip_kit.py preview <id>    # cek kode, bundle, still dan sheet-<klip>.jpg
+python scripts/clip_kit.py preview <id>    # cek kode, bundle, still, sheet-<klip>.jpg dan posisi teks
 python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish
 python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, rev-<klip>.jpg
 ```
 
-`captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, menunggu suara bila kata jatuh di jeda, dan menyebut baris yang waktunya masih tebakan. Dengarkan baris itu. Isi `"lang": "id"` di klip yang seluruhnya berbahasa Indonesia; biarkan kosong bila pembicara berganti bahasa.
+`captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, menunggu suara bila kata jatuh di jeda, lalu mendengarkan klip sekali lagi. Baris yang meleset digeser bila kedua pendengaran cocok. Baris yang masih meragukan disebut dengan detiknya; dengarkan dan betulkan sebelum `render`, supaya video tidak perlu dibuat ulang. Isi `"lang": "id"` di klip yang seluruhnya berbahasa Indonesia; biarkan kosong bila pembicara berganti bahasa.
 
-`Batch.tsx` memakai `<A.Base src="<klip>">` dan `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` supaya lembar periksa menemukan setiap transisi. Jalankan `style_router.py --audit-tsx` sebelum `preview`. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.
+`Batch.tsx` memakai `<A.Base src="<klip>">` dan `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` supaya lembar periksa menemukan setiap transisi. Jalankan `style_router.py --audit-tsx` sebelum `preview`. `preview` membaca posisi setiap teks di still dan menyebut kata yang tertutup tombol suka, komentar dan bagikan (`x` di atas 888, `y` 860 sampai 1560), serta judul yang menutupi wajah di empat detik pertama. Geser teks atau wajahnya sampai kedua peringatan hilang. Kartu rata tengah boleh selebar `SAFE_9_16`, asal kata di daerah tombol itu berhenti sebelum 888. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.
 
 ## Musik latar dan penutup menyambung
 
 Lagu ada di `public/sfx/bgm_*.mp3` (daftar suasana di [sound-design-pack](sound-design-pack.md)). Jika belum ada, minta izin pengguna, lalu jalankan `python scripts/sync_asset_packs.py --bgm-only`.
 
 1. Isi `"music"` per klip di `clips.json`, misalnya `{"track": "bgm_comedy_banter", "quiet": [[31.2, 33.0]]}`. Jangan pasang musik lewat Remotion juga.
-2. Pilih lagu dari suasana cerita dan pakai lagu berbeda antar klip dalam satu batch. Tulis `null` bila ceritanya sedih atau serius sehingga hening lebih kuat, atau bila sumbernya sudah punya musik.
-3. Isi `quiet` dengan detik di klip jadi, mulai sekitar 0.3 detik sebelum punchline sampai tawanya selesai. Satu atau dua jeda cukup.
+2. Pilih lagu dari suasana cerita dan pakai lagu berbeda antar klip dalam satu batch; `render` menyebut lagu yang dipakai dua kali. Tulis `null` bila ceritanya sedih atau serius sehingga hening lebih kuat, atau bila sumbernya sudah punya musik.
+3. Isi `quiet` dengan detik di klip jadi, mulai sekitar 0.3 detik sebelum punchline sampai tawanya selesai. Satu atau dua jeda cukup. Biarkan `start` kosong: musik dimulai dari bagian lagu yang tidak punya jeda sepi, dan `finish` memberi tahu bila jeda itu tetap ada.
 4. `finish` menurunkan musik saat orang bicara, menaikkannya sedikit di jeda, dan menyambung akhir lagu ke awalnya. Dengarkan MP4; kalau kata sulit ditangkap, ganti lagunya.
 5. Bungkus isi setiap komposisi dengan `<LoopClose how="right|left|zoom">` dari `src/components/LoopClose.tsx`, dengan watermark di dalamnya, dan ganti `how` antar klip. Sepuluh frame terakhir membawa gambar pertama masuk lagi.
 6. Sisakan sekitar 0.5 detik setelah kata atau tawa terakhir supaya reaksinya tidak tertutup. `finish` memberi tahu bila gambar akhir tidak sama dengan gambar awal atau bila ujungnya terlalu lama sepi.
