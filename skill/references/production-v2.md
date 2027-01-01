@@ -81,14 +81,18 @@ Kata kasar selalu disensor di subtitle dan suara tanpa menunggu permintaan. Daft
 
 ## Sensor rokok
 
-Rokok, vape dan batang yang masih menyala selalu diburamkan tanpa menunggu permintaan. Kerjakan pada video 9:16 sebelum membuat lapisan orang, still atau render, supaya semua turunannya ikut bersih.
+Rokok, vape dan batang yang masih menyala selalu disensor tanpa menunggu permintaan. Yang ditutup hanya batangnya: gambarnya ditambal dengan warna di sekitarnya sehingga rokoknya seperti tidak pernah ada. Tangan dan wajah harus tetap tajam. Jangan memburamkan seluruh tangan, karena gumpalan blur yang ikut bergerak lebih mengganggu daripada rokoknya. Kerjakan pada video 9:16 sebelum membuat lapisan orang, still atau render, supaya semua turunannya ikut bersih.
 
-1. `python scripts/clip_kit.py smoke <id>` melacak setiap tangan dan membuat `render-work/hands-<klip>.jpg`. Satu baris berisi satu tangan dari awal sampai akhir kemunculannya. Tanda `?` hanya dugaan. Puntung pendek sering tidak ditandai, sedangkan kuku dan kemeja kadang ikut ditandai, jadi putuskan dari gambarnya.
-2. Tulis nomor tangan yang memegang rokok di `clips.json`, misalnya `"smoke": {"hands": [1, 6]}`. Untuk rokok di bibir atau di asbak, tambahkan `"add": [[detik, x, y, radius], ...]` dalam piksel 1080x1920. Dua titik atau lebih membuat blur berpindah mengikuti waktunya. Klip tanpa rokok ditulis `"smoke": {}`.
-3. Jalankan `smoke` lagi, lalu buka `render-work/smoke-<klip>.jpg`. Pastikan tidak ada batang yang terlihat di tepi blur. Betulkan nomor atau titiknya bila perlu. Gambar asli disimpan, jadi pilihan bisa diubah tanpa memotong ulang.
-4. Periksa lagi di MP4 akhir, terutama saat tangan bergerak cepat dan tepat sesudah pergantian kamera. `render` menolak klip yang belum punya keputusan `smoke`.
+1. `python scripts/clip_kit.py smoke <id>` melacak setiap tangan dan membuat `render-work/hands-<klip>.jpg` (lanjutannya `-2.jpg` dan seterusnya). Satu baris berisi satu tangan. Kotak hijau menunjukkan rokok yang ditemukan, dan `?` menandai tangan yang punya kotak.
+2. Pilih tangan yang kotaknya tepat di rokok, misalnya `"smoke": {"hands": [4, 11]}` di `clips.json`. Abaikan tangan yang kotaknya jatuh di kuku, kertas atau kemasan. Klip tanpa rokok ditulis `"smoke": {}`.
+3. Untuk rokok yang terlihat tanpa kotak, termasuk di bibir dan di asbak, buat penanda. Jalankan `python scripts/smoke_censor.py look <klip-9:16.mp4> <klip>-hands.json lihat.jpg --at 26.3 38.4,130,1690`, lalu baca kedua ujung batang dari garis angkanya. Detik saja menampilkan semua tangan saat itu, sedangkan `detik,x,y` menampilkan titik tanpa tangan seperti asbak. Kedua berkas ada di `render-work/cut/`. Pakai `<klip>-916-smoke.mp4` bila sudah ada, karena itu gambar aslinya.
+4. Tulis `"marks": [[detik, x1, y1, x2, y2], ...]`. Satu penanda diikuti otomatis sepanjang shot kamera itu. Pilih saat batangnya jelas. Tambah penanda kedua hanya bila lacakannya putus, dan beri angka keenam `1` atau `2` bila satu shot punya dua rokok.
+5. Jalankan `smoke` lagi, lalu buka `render-work/smoke-<klip>.jpg`. Angka kuning adalah bagian yang sudah ditambal: pastikan tidak ada sisa putih dan tangannya utuh. Angka merah adalah bagian dari shot yang sama yang dibiarkan: pastikan tidak ada rokok di sana, dan beri penanda bila masih terlihat. Gambar asli disimpan, jadi pilihan bisa diubah tanpa memotong ulang.
+6. Periksa lagi di MP4 akhir, terutama saat tangan bergerak cepat dan tepat sesudah pergantian kamera. `render` menolak klip yang belum punya keputusan `smoke`.
 
-Saat memilih momen, utamakan bagian yang rokoknya jarang terlihat. Blur yang terus menutup wajah mengurangi daya tarik klip. Untuk plan V2, jalankan `python scripts/smoke_censor.py` langsung pada klip sumber 9:16.
+`"add": [[detik, x, y, radius], ...]` masih tersedia untuk benda yang bukan batang, misalnya bungkus rokok. Ini blur bulat, jadi pakai radius sekecil mungkin dan jangan sampai mengenai wajah.
+
+Saat memilih momen, utamakan bagian yang rokoknya jarang terlihat. Untuk plan V2, jalankan `python scripts/smoke_censor.py` langsung pada klip sumber 9:16.
 
 ## Gerak di sekitar pembicara
 

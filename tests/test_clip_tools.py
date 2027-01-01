@@ -56,18 +56,62 @@ class Smoke(unittest.TestCase):
         self.assertEqual(len(smoke_censor.follow(seen, [], 30)), 1)
         self.assertEqual([len(h) for h in smoke_censor.follow(seen, [20], 30)], [3, 2])
 
-    def test_blur_stays_inside_the_shot_and_on_the_hand(self):
-        hand = [[30, 500, 800, 100, None], [60, 560, 800, 100, None]]
-        spots = {f: c for f, c, _ in smoke_censor.spots(hand, [25, 65], 30, 300)}
-        self.assertEqual((min(spots), max(spots)), (25, 64))
-        self.assertAlmostEqual(spots[45][0], 530)
-        noise = np.random.default_rng(1).integers(0, 255, (1920, 1080, 3), np.uint8)
-        out = smoke_censor.cover(noise.copy(), [spots[45]], [])
-        self.assertLess(out[780:820, 510:550].std(), noise.std() / 3)
-        self.assertTrue((out[1200:] == noise[1200:]).all())
+    @staticmethod
+    def picture(x, y, turn=0.5):
+        """A brown hand with a white stick on a dark textured room."""
+        import cv2 as cv
+        image = np.random.default_rng(1).integers(20, 60, (600, 600, 3)).astype(np.uint8)
+        cv.circle(image, (round(x), round(y) + 60), 55, (90, 130, 190), -1)
+        for k in range(8):  # marks on the skin, so the hand can be followed
+            cv.circle(image, (round(x) - 35 + 10 * k, round(y) + 50 + 13 * (k % 3)), 3, (40, 70, 120), -1)
+        cv.fillPoly(image, [np.int32(cv.boxPoints(((x, y), (80, 18), np.rad2deg(turn))))], (235, 235, 240))
+        return image
+
+    def test_stick_is_found_with_its_direction(self):
+        p = np.tile([300.0, 300.0], (21, 1))
+        best = min(smoke_censor.sticks(self.picture(300, 280), p, 150.0))
+        self.assertLess(np.hypot(best[1] - 300, best[2] - 280), 12)
+        self.assertAlmostEqual(best[3], 0.5, delta=0.15)
+        bare = np.full((600, 600, 3), (90, 130, 190), np.uint8)
+        self.assertEqual(smoke_censor.sticks(bare, p, 150.0), [])
+
+    def test_only_the_cigarette_is_painted_over(self):
+        before = self.picture(300, 280)
+        after = smoke_censor.heal(before.copy(), [300, 280, 0.5, 60, 12])  # smaller than the real one on purpose
+        self.assertLess(smoke_censor.paper(after).max(), 0.3)
+        self.assertTrue((after[345:] == before[345:]).all() and (after[:220] == before[:220]).all())
+        self.assertTrue((after[:, :230] == before[:, :230]).all() and (after[:, 370:] == before[:, 370:]).all())
+
+    def test_one_mark_follows_the_moving_hand_and_stops_when_it_leaves(self):
+        import cv2 as cv
+        shot = [self.picture(200 + 4 * k, 280 + 2 * k) for k in range(20)] + [self.picture(-300, -300)] * 5
+        small = [cv.resize(f, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA) for f in shot]
+        looks = [(smoke_censor.paper(f) * 255).astype(np.uint8) for f in small]
+        trail = smoke_censor.track([cv.cvtColor(f, cv.COLOR_BGR2GRAY) for f in small], looks, {5: [110, 145, 0.5, 40, 9]})
+        self.assertEqual(sorted(trail), list(range(20)))
+        for k in (0, 19):
+            self.assertLess(np.hypot(trail[k][0] * 2 - 200 - 4 * k, trail[k][1] * 2 - 280 - 2 * k), 8)
 
 
 class Kit(unittest.TestCase):
+    def test_render_notices_files_changed_after_the_preview(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            kit = clip_kit.Project.__new__(clip_kit.Project)
+            kit.id, kit.dir = "no-such-video", Path(folder)
+            kit.work = kit.dir / "render-work"
+            kit.cut = kit.work / "cut"
+            for name in ("bundle/index.html", "cut/a-916.mp4"):
+                (kit.work / name).parent.mkdir(parents=True)
+                (kit.work / name).touch()
+            made, clip = kit.work / "bundle" / "index.html", kit.work / "cut" / "a-916.mp4"
+            later = made.stat().st_mtime + 10
+            os.utime(made, (later, later))
+            self.assertEqual(kit.stale("a"), [])
+            os.utime(clip, (later + 10, later + 10))
+            self.assertEqual(kit.stale("a"), ["a-916.mp4"])
+
     def test_sequences_belong_to_one_clip(self):
         layer = "<Sequence from={fAt(%s)} durationInFrames={fAt(2)}>"
         batch = f'<A.Base src="a">{layer % 1}</A.Base><A.Base src="b">{layer % 5}{layer % 9.5}</A.Base>'

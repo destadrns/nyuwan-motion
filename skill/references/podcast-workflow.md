@@ -112,7 +112,7 @@ python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, bu
 python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
 python scripts/clip_kit.py captions <id>   # subtitle
 python scripts/clip_kit.py preview <id>    # cek kode, bundle, still, sheet-<klip>.jpg dan posisi teks
-python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish
+python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish; menolak bila ada yang berubah sesudah preview
 python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, rev-<klip>.jpg
 ```
 

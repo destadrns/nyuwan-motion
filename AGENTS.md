@@ -24,7 +24,7 @@
 
 - **Sensor kata kasar wajib di setiap klip.** Pengguna sudah memintanya, jadi jangan tanya lagi. Jalankan `scripts/censor.py` pada subtitle sebelum render dan pada suara MP4 sesudah loudnorm, sesuai [sensor kata kasar](skill/references/production-v2.md#sensor-kata-kasar). Lepas hanya bila pengguna memintanya.
 
-- **Sensor rokok wajib di setiap klip.** Pengguna sudah memintanya, jadi jangan tanya lagi. Jalankan langkah `smoke` dari `scripts/clip_kit.py` sesudah `cut`, buka lembar tangannya, lalu buramkan setiap tangan yang memegang rokok sesuai [sensor rokok](skill/references/production-v2.md#sensor-rokok).
+- **Sensor rokok wajib di setiap klip.** Pengguna sudah memintanya, jadi jangan tanya lagi. Jalankan langkah `smoke` dari `scripts/clip_kit.py` sesudah `cut`, buka lembar tangannya, lalu hapus batang rokoknya saja sesuai [sensor rokok](skill/references/production-v2.md#sensor-rokok). Jangan memburamkan seluruh tangan atau wajah.
 
 - **Musik latar dan penutup menyambung di setiap klip.** Pengguna sudah memintanya. Ikuti [aturannya](skill/references/podcast-workflow.md#musik-latar-dan-penutup-menyambung): musik pelan sesuai suasana, berhenti sebelum punchline, dan `<LoopClose>` mengembalikan gambar terakhir ke gambar pertama.
 

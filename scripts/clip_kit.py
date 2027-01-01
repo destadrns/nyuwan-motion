@@ -3,7 +3,7 @@
 python scripts/clip_kit.py <step> <video-id> [clip ...]
 
   cut       snap cuts to silence, join them, crop to 9:16 on the speaker, draw one picture per shot
-  smoke     list the hands in each clip, or blur the ones named in clips.json
+  smoke     list the hands in each clip, or take out the cigarettes named in clips.json
   captions  time caps.txt on the voice, listen a second time and compare (drafts caps.txt when a clip is missing from it)
   preview   type-check, bundle, render stills and contact sheets, find text under the app buttons or over the opening face
   render    encode two clips at a time, then run finish
@@ -11,7 +11,7 @@ python scripts/clip_kit.py <step> <video-id> [clip ...]
 
 projects/<id>/clips.json:
   {"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6],
-              "smoke": {"hands": [1, 3], "add": [[12.0, 540, 900, 120], [13.5, 560, 880, 120]]},
+              "smoke": {"hands": [1, 3], "marks": [[26.3, 217, 1657, 262, 1687]]},
               "music": {"track": "bgm_comedy_banter", "quiet": [[31.2, 33.0]], "start": 12.5}}}
 teaser plays first and repeats a later moment. Before render, smoke must be present, as {} when nobody smokes, and
 music, as null for a clip without it. quiet lists seconds in the clip where the music stops; start is optional, without it the music avoids rests in the track.
@@ -230,12 +230,12 @@ class Project:
         """The untouched crop is kept as -916-smoke.mp4, so choosing other hands starts from a clean picture."""
         clear, hands = self.cut / f"{key}-916-smoke.mp4", self.cut / f"{key}-hands.json"
         picture = clear if clear.exists() else self.vertical(key)
-        if not hands.exists():
+        if not hands.exists() or read(hands).get("version") != 2:
             script("smoke_censor.py", "scan", picture, hands, self.work / f"hands-{key}.jpg", "--cuts", self.cut / f"{key}-track.json")
         choice = self.clips[key].get("smoke")
         if choice is None:
             return f"{key}: look at render-work/hands-{key}.jpg, then write \"smoke\" in clips.json"
-        if not choice.get("hands") and not choice.get("add"):
+        if not any(choice.get(k) for k in ("hands", "marks", "add")):
             if clear.exists():
                 clear.replace(self.vertical(key))
             return f"{key}: no cigarette"
@@ -243,14 +243,28 @@ class Project:
             self.vertical(key).replace(clear)
         part = self.cut / f"{key}-part.mp4"
         script("smoke_censor.py", "apply", clear, part, hands, "--hands", *choice.get("hands", []),
-               "--add", *(",".join(map(str, p)) for p in choice.get("add", [])))
+               *(x for k in ("marks", "add") for x in (f"--{k}", *(",".join(map(str, p)) for p in choice.get(k, [])))))
         part.replace(self.vertical(key))
+        done = {int(f): shapes for f, shapes in read(part.with_suffix(".json")).items()}
         data = read(hands)
-        seen = [round(s[0] / data["fps"] * FPS) for n in choice.get("hands", []) for s in data["hands"][n - 1]]
-        seen += [round(p[0] * FPS) for p in choice.get("add", [])]
-        pick = sorted({sorted(seen)[round(i)] for i in np.linspace(0, len(seen) - 1, 24)})
-        tiles(frames(self.vertical(key), pick, (225, 400)), self.work / f"smoke-{key}.jpg", 8)
-        return f"{key}: blurred, check render-work/smoke-{key}.jpg"
+        seen, edges = sorted(done), [0, *data["cuts"], data["frames"]]
+        if not seen:
+            raise ValueError(f"{key}: no cigarette found at those hands or marks")
+        # the last rows show moments left alone in the same shots, wider and labelled in red
+        shots = [(a, b) for a, b in zip(edges, edges[1:]) if any(a <= f < b for f in seen)]
+        left = [f for a, b in shots for f in range(a, b) if f not in done]
+        views = []
+        for group, half, color, most in ((seen, 150, (0, 255, 255), 40), (left, 300, (0, 0, 255), 24)):
+            pick = sorted({group[round(i)] for i in np.linspace(0, len(group) - 1, min(most, len(group)))})
+            for n, image in zip(pick, pictures(self.vertical(key), pick)):
+                x, y = done[min(seen, key=lambda f: abs(f - n))][0][:2]
+                x, y = int(np.clip(x - half, 0, 1080 - 2 * half)), int(np.clip(y - half, 0, 1920 - 2 * half))
+                view = cv.resize(image[y:y + 2 * half, x:x + 2 * half], (300, 300), interpolation=cv.INTER_AREA)
+                cv.putText(view, f"{n / data['fps']:.1f}", (8, 290), 0, 0.8, color, 2)
+                views.append(view)
+            views += [np.zeros((300, 300, 3), np.uint8)] * (-len(views) % 8)
+        tiles(views, self.work / f"smoke-{key}.jpg", 8)
+        return f"{key}: {len(done)} frames cleaned, check render-work/smoke-{key}.jpg"
 
     # captions -------------------------------------------------------------
     def captions(self):
@@ -343,6 +357,13 @@ class Project:
         return "\n  ".join([f"{key}: render-work/sheet-{key}.jpg", *notes])
 
     # render ---------------------------------------------------------------
+    def stale(self, key):
+        """Files changed after the last preview. A render would still show the old ones."""
+        made = self.work / "bundle" / "index.html"
+        used = [self.vertical(key), self.dir / "data" / "captions.json", *self.dir.glob("*.tsx"),
+                *(ROOT / "src").rglob("*.ts*"), *(ROOT / "public" / "media" / self.id).glob("*.*")]
+        return [p.name for p in used if not made.exists() or p.exists() and p.stat().st_mtime > made.stat().st_mtime]
+
     def do_render(self, key):
         raw = self.work / "raw" / f"{key}.mp4"
         raw.parent.mkdir(exist_ok=True)
@@ -416,6 +437,9 @@ def main():
             undecided = [k for k in work.keys if choice not in work.clips[k]]
             if undecided:
                 p.error(f"Record the {choice} choice in clips.json first: {', '.join(undecided)}")
+        changed = sorted({name for k in work.keys for name in work.stale(k)})
+        if changed:
+            p.error(f"Run preview again and look at it, these changed since: {', '.join(changed[:6])}")
         tracks = {}
         for k, clip in work.clips.items():
             tracks.setdefault((clip["music"] or {}).get("track") if "music" in clip else None, []).append(k)
