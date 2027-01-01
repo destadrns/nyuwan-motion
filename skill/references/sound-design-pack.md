@@ -70,7 +70,7 @@ Aturan hemat suara: satu suara bersih per aksi, maksimal dua kali suara yang sam
 | `sfx/bgm_warm_waltz.mp3` | Emosional, keluarga, refleksi hangat |
 | `sfx/bgm_jazz_lounge.mp3` | Podcast malam, obrolan chill, jazz |
 | `sfx/bgm_adventure_upbeat.mp3` | Travel, motivasi, pertumbuhan, milestone |
-| `sfx/bgm_guitar_chill.mp3` | Lo-fi santai, lifestyle, cerita kasual |
+| `sfx/bgm_chill_groove.mp3` | Santai, lifestyle, cerita kasual |
 | `sfx/bgm_dark_cinematic.mp3` | Drama, peringatan medis, plot twist |
 
 ### Cari & Unduh On-Demand dari 1,111+ Lagu CC0-1.0 (Zero API Key)

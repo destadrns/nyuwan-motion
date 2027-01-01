@@ -740,7 +740,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
             sd = float(sm.group(3)) if sm.group(3) is not None else float(sm.group(4)) / fps
             se = ss + sd
             seg = body[sm.end():_find_matching_seq_end(body, sm.end())]
-            if ss <= 0.1:
+            if ss == 0:  # frame 0 is the cover
                 for comp, prop in TOPIC_OPENERS.items():
                     if f"<{comp}" not in seg:
                         continue
@@ -855,6 +855,11 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
                 "clip": "BATCH", "code": "palette-monotony",
                 "detail": f"Only {len(batch_palettes)}/{min_pal} distinct resolvePal/resolveCollagePalette theme(s) across {n_clips} clips: {sorted(batch_palettes)}.",
             })
+    if n_clips and "<LoopClose" not in source:
+        warnings.append({
+            "clip": "BATCH", "code": "missing-loop-close",
+            "detail": "Wrap each clip in <LoopClose> so its last picture returns to the first and a repeat starts without a jump.",
+        })
     if n_clips >= 3 and "depth-behind-type" not in batch_styles and DEPTH_CLIMAX_RE.search(source):
         warnings.append({
             "clip": "BATCH", "code": "missing-depth-typography",
@@ -866,7 +871,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         if cname not in clips_with_chyron:
             warnings.append({
                 "clip": cname, "code": "missing-topic-opener",
-                "detail": f"No topic opener at 0..3.1s; use one of {', '.join(TOPIC_OPENERS)} so viewers know the topic immediately.",
+                "detail": f"No topic opener from frame 0, which is also the cover; start one of {', '.join(TOPIC_OPENERS)} at 0.",
             })
     for hl, cnames in chyron_headlines.items():
         if len(cnames) >= 2:
@@ -1037,6 +1042,7 @@ export const C3: React.FC = () => {
             assert need in codes, f"Missing audit code {need}, got {codes}"
         assert any(w["code"] == "deprecated-metaphor" for w in res_bad["warnings"]), f"Missing deprecated-metaphor warning: {res_bad['warnings']}"
         assert any(w["code"] == "missing-depth-typography" for w in res_bad["warnings"]), f"Missing missing-depth-typography warning: {res_bad['warnings']}"
+        assert any(w["code"] == "missing-loop-close" for w in res_bad["warnings"]), "Missing missing-loop-close warning"
         assert build_production_profile([], "naik ke 1,4 M all-in")["depthTypographyCue"]["recommended"] is True
 
         good = Path(tmp) / "Good.tsx"
@@ -1063,12 +1069,12 @@ export const C1: React.FC = () => {
 export const C2: React.FC = () => {
   const pal = resolvePal('teknologi-sinyal');
   return (
-    <>
+    <LoopClose>
       <Sequence from={0} durationInFrames={fAt(3.1)}><BreakingChyron kicker="FAKTA B" headline="Topik Klip Dua" /></Sequence>
       <Sequence from={fAt(8.0)} durationInFrames={fAt(5.0)}><StudioSpecSheet /></Sequence>
       <Sequence from={fAt(15.0)} durationInFrames={fAt(4.0)}><DoodleBoilOverlay note="N" /></Sequence>
       <WatermarkOverlay watermark={MARK} />
-    </>
+    </LoopClose>
   );
 };
 """, encoding="utf-8")

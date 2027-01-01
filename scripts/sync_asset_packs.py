@@ -93,7 +93,7 @@ BGM_PACK = [
     ("bgm_warm_waltz", "freepd.com", "A Waltz For Naseem.mp3", "emotional,family,reflection,storytelling"),
     ("bgm_jazz_lounge", "freepd.com", "3 am West End.mp3", "late-night,podcast,chill,jazz"),
     ("bgm_adventure_upbeat", "freepd.com", "Adventure.mp3", "travel,motivation,milestone,growth"),
-    ("bgm_guitar_chill", "pixbay.com", "guitar-mellow-beat-20221122-128596.mp3", "lofi,chill,lifestyle,casual"),
+    ("bgm_chill_groove", "freepd.com", "Be Chillin.mp3", "chill,lifestyle,casual,talk"),
     ("bgm_dark_cinematic", "freepd.com", "After the End.mp3", "drama,warning,medical,twist"),
 ]
 
@@ -160,7 +160,7 @@ def sync_bgm(max_sec: float = 90.0) -> None:
                     subprocess.run([
                         ffmpeg_bin, "-y", "-v", "error", "-i", str(tmp),
                         "-t", str(max_sec), "-ar", "48000", "-ac", "2",
-                        "-af", f"loudnorm=I=-18:TP=-1.5:LRA=11,afade=t=in:st=0:d=1.2,afade=t=out:st={max(1.0, max_sec - 2.0)}:d=2.0",
+                        "-af", f"loudnorm=I=-18:TP=-1.5:LRA=11",
                         "-b:a", "128k", str(dest),
                     ], check=True)
                 print(f"  + {dest} ({dest.stat().st_size//1024} KB) <- {filename}")

@@ -88,7 +88,7 @@ python scripts/sync_asset_packs.py    # 36 living Lottie JSON + 8 CC0-1.0 real B
 
 ### B. 1,111+ Real Recorded CC0-1.0 BGM + 12 Procedural Mood Beds + 48 SFX
 - **8 Real Recorded CC0-1.0 BGM Offline (`public/sfx/bgm_catalog.json`):**
-  `bgm_comedy_banter`, `bgm_doc_mystery`, `bgm_action_pulse`, `bgm_warm_waltz`, `bgm_jazz_lounge`, `bgm_adventure_upbeat`, `bgm_guitar_chill`, `bgm_dark_cinematic`.
+  `bgm_comedy_banter`, `bgm_doc_mystery`, `bgm_action_pulse`, `bgm_warm_waltz`, `bgm_jazz_lounge`, `bgm_adventure_upbeat`, `bgm_chill_groove`, `bgm_dark_cinematic`.
 - **Cari & Unduh On-Demand dari 1,111+ Lagu CC0-1.0 (`SoundSafari/CC0-1.0-Music`):**
   ```bash
   python scripts/fetch_assets.py bgm "piano" --limit 10

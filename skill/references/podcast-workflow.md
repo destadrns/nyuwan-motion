@@ -104,7 +104,7 @@ Renderer memeriksa SHA-256 dan mengunduh model yang diperlukan saat online. Untu
 Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini berurutan. Tambahkan nama klip di belakang untuk mengulang sebagian saja.
 
 ```json
-{"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6], "smoke": {"hands": [1, 3]}}}
+{"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6], "smoke": {"hands": [1, 3]}, "music": {"track": "bgm_chill_groove", "quiet": [[31.2, 33.0]]}}}
 ```
 
 ```sh
@@ -119,3 +119,14 @@ python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, 
 `captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, menunggu suara bila kata jatuh di jeda, dan menyebut baris yang waktunya masih tebakan. Dengarkan baris itu. Isi `"lang": "id"` di klip yang seluruhnya berbahasa Indonesia; biarkan kosong bila pembicara berganti bahasa.
 
 `Batch.tsx` memakai `<A.Base src="<klip>">` dan `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` supaya lembar periksa menemukan setiap transisi. Jalankan `style_router.py --audit-tsx` sebelum `preview`. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.
+
+## Musik latar dan penutup menyambung
+
+Lagu ada di `public/sfx/bgm_*.mp3` (daftar suasana di [sound-design-pack](sound-design-pack.md)). Jika belum ada, minta izin pengguna, lalu jalankan `python scripts/sync_asset_packs.py --bgm-only`.
+
+1. Isi `"music"` per klip di `clips.json`, misalnya `{"track": "bgm_comedy_banter", "quiet": [[31.2, 33.0]]}`. Jangan pasang musik lewat Remotion juga.
+2. Pilih lagu dari suasana cerita dan pakai lagu berbeda antar klip dalam satu batch. Tulis `null` bila ceritanya sedih atau serius sehingga hening lebih kuat, atau bila sumbernya sudah punya musik.
+3. Isi `quiet` dengan detik di klip jadi, mulai sekitar 0.3 detik sebelum punchline sampai tawanya selesai. Satu atau dua jeda cukup.
+4. `finish` menurunkan musik saat orang bicara, menaikkannya sedikit di jeda, dan menyambung akhir lagu ke awalnya. Dengarkan MP4; kalau kata sulit ditangkap, ganti lagunya.
+5. Bungkus isi setiap komposisi dengan `<LoopClose how="right|left|zoom">` dari `src/components/LoopClose.tsx`, dengan watermark di dalamnya, dan ganti `how` antar klip. Sepuluh frame terakhir membawa gambar pertama masuk lagi.
+6. Sisakan sekitar 0.5 detik setelah kata atau tawa terakhir supaya reaksinya tidak tertutup. `finish` memberi tahu bila gambar akhir tidak sama dengan gambar awal atau bila ujungnya terlalu lama sepi.

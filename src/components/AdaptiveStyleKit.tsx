@@ -8,7 +8,9 @@ import {
   SAFE_9_16,
   SPRING_PRESETS,
   SceneTexture,
+  Unbroken,
   cameraBreath,
+  coverBump,
   pendulumDeg,
   posterizeFrame,
 } from './KineticMotionKit';
@@ -797,23 +799,21 @@ export const BreakingChyron: React.FC<{
   dot?: boolean;
 }> = ({ kicker, headline, accent = '#E63B2E', durationInFrames = 90, dot = false }) => {
   const f = useCurrentFrame();
-  const { fps } = useVideoConfig();
   if (f < 0 || f >= durationInFrames) return null;
-  const enter = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
   const exit = interpolate(f, [Math.max(0, durationInFrames - 10), durationInFrames], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.in(Easing.cubic),
   });
-  const x = (1 - enter) * -120 + exit * -140;
+  const x = exit * -140;
   return (
-    <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom, opacity: 1 - exit, transform: `translateX(${x.toFixed(1)}px)` }}>
+    <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom, opacity: 1 - exit, transformOrigin: 'left bottom', transform: `translateX(${x.toFixed(1)}px) scale(${(1 + 0.045 * coverBump(f)).toFixed(3)})` }}>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: accent, color: '#FFF', padding: '8px 18px', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, borderRadius: '12px 12px 0 0' }}>
         {dot ? <span style={{ width: 9, height: 9, borderRadius: 99, background: '#FFF' }} /> : null}
         {kicker.toUpperCase()}
       </div>
-      <div style={{ background: '#F8F7F4', color: '#111214', padding: '16px 26px', borderRadius: '0 18px 18px 18px', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 36, lineHeight: 1.15, boxShadow: '0 18px 42px rgba(0,0,0,0.42)', overflow: 'hidden', position: 'relative' }}>
-        {headline}
+      <div style={{ background: '#F8F7F4', color: '#111214', padding: '16px 26px', borderRadius: '0 18px 18px 18px', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 40, lineHeight: 1.15, textWrap: 'balance', boxShadow: '0 18px 42px rgba(0,0,0,0.42)', overflow: 'hidden', position: 'relative' }}>
+        <Unbroken text={headline} />
         <LightSweep frame={f} startFrame={6} durationFrames={18} opacity={0.2} />
       </div>
     </div>

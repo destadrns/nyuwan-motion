@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import caption_build
 import clip_kit
+import music_bed
 import smoke_censor
 from clip_results import learned
 from rank_moments import EDITORIAL, rank
@@ -94,6 +95,29 @@ class Results(unittest.TestCase):
         plain, taught = rank([a, b], 2), rank([a, b], 2, results=self.rows(30))
         points = lambda r, s: next(x["points"] for x in r["selected"] if x["story"] == s)
         self.assertLess(points(taught, "a"), points(plain, "a"))
+
+
+class Music(unittest.TestCase):
+    def test_music_drops_under_talk_and_stops_for_the_punchline(self):
+        on = np.r_[np.ones(200, bool), np.zeros(200, bool)]
+        curve = music_bed.gain(on, [(2.0, 3.0)])
+        self.assertEqual(curve[100:150].max(), 0)
+        self.assertLess(curve[190], curve[-1])
+        self.assertAlmostEqual(20 * np.log10(curve[-1]), music_bed.IN_PAUSE, 3)
+        with self.assertRaises(ValueError):
+            music_bed.gain(on, [(3.0, 2.0)])
+
+    def test_short_gaps_between_words_do_not_bring_the_music_up(self):
+        db = np.r_[np.full(50, -20.0), np.full(10, -70.0), np.full(50, -20.0), np.full(60, -70.0)]
+        self.assertEqual(int(music_bed.talking(db).sum()), 110)
+
+    def test_the_end_of_the_music_runs_into_its_beginning(self):
+        t = np.arange(music_bed.RATE * 8) / music_bed.RATE
+        track = np.repeat(np.sin(2 * np.pi * 50 * t)[:, None], 2, 1)
+        for seconds in (3, 15):
+            out = music_bed.stretch(track, music_bed.RATE * seconds, 1.0)
+            self.assertEqual(len(out), music_bed.RATE * seconds)
+            self.assertLess(abs(np.diff(np.r_[out, out[:1000]], axis=0)).max(), 0.02)
 
 
 if __name__ == "__main__":

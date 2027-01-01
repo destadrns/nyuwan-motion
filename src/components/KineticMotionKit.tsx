@@ -508,6 +508,12 @@ export const REAL_SFX_ROUTES: Record<string, RealSfxSpec> = {
   'prop:swing': { src: 'sfx/real/bamboo_swoosh.wav', syncMs: 67, vol: 0.23 },
 };
 
+/** Keeps "gara-gara" on one line. */
+export const Unbroken: React.FC<{ text: string }> = ({ text }) => <>{text.split(' ').map((w, i) => <React.Fragment key={i}>{i ? ' ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{w}</span></React.Fragment>)}</>;
+
+/** 0, then a short bump, then 0. Openers use it as their entrance, so frame 0, the cover of the clip, is already complete. */
+export const coverBump = (f: number) => interpolate(f, [1, 5, 15], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+
 export function resolveRealSfx(
   style: KineticStyleId,
   action: string,
