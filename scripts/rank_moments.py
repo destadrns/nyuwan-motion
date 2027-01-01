@@ -4,6 +4,8 @@ import json
 import math
 from pathlib import Path
 
+from clip_results import learned, load
+
 WEIGHTS = {"hook": 3, "payoff": 3, "surprise": 2, "reaction": 1, "share": 1}
 EDITORIAL = dict(hook=20, emotion=15, payoff=15, surprise=10, share=10,
                  discussion=10, relatable=10, reaction=5)
@@ -39,9 +41,9 @@ def audience(scan, start, end):
                 audienceSignal=sum(signals) / len(signals))
 
 
-def rank(candidates, count, history=()):
+def rank(candidates, count, history=(), results=()):
     expanded = any(set(c["scores"]) & (EDITORIAL.keys() - WEIGHTS.keys()) for c in candidates)
-    weights = EDITORIAL if expanded else WEIGHTS
+    weights = learned(EDITORIAL if expanded else WEIGHTS, results)
     maximum = 100 if expanded else 30
     eligible, rejected, chosen = [], [], []
     for raw in candidates:
@@ -107,7 +109,7 @@ if __name__ == "__main__":
             item.update(audience(scan, item["start"], item["end"]))
     directory = args.candidates.resolve().parent
     history = load_history(directory, args.history)
-    result = rank(candidates, args.count, history)
+    result = rank(candidates, args.count, history, load())
     if directory.name == "render-work":
         (directory / "ranking.json").write_text(json.dumps(result, indent=2, ensure_ascii=False),
                                                 encoding="utf-8")

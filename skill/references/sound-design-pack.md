@@ -6,7 +6,7 @@ Sound motion dan musik latar **WAJIB cocok dengan dunia visual & aksi animasi** 
 
 ```bash
 python scripts/fetch_assets.py soundza --exact book-page-flip --out public/sfx/real/paper_flip.wav
-python scripts/sfx_director.py --self-check   # Verifikasi 20 WAV asli CC0, RMS, peak, dan syncMs
+python scripts/sfx_director.py --self-check   # Verifikasi 38 WAV asli CC0, RMS, peak, dan syncMs
 python scripts/sync_asset_packs.py            # 8 track real recorded CC0-1.0 BGM MP3 (-18 LUFS) + Lottie
 ```
 
@@ -21,8 +21,9 @@ Setiap suara memiliki **`syncMs`** agar transien/puncak suara mendarat **tepat p
 | **`cinema-mono` (D)** | `air_whoosh` (`sync 71ms`) | `key_clack` (pelan `0.14`) | `key_clack` (`clock-tick`) | `bass_thump` (`stamp-slam`), `deep_sub_drop` (`verdict`) |
 | **`neo-brutal` (C, opsional)** | `brutal_punch` | `switch_click` (saklar mekanis) | `switch_click` (`clock-tick`) | `brutal_hit` (`stamp-slam`) |
 | **Prop Literal** *(hanya saat objek tampil)* | — | — | `money_jingle` (koin asli), `register_shut` (laci kasir), `finger_snap` | — |
+| **Kejadian dalam cerita** *(hanya saat itu yang terjadi di layar atau ucapan)* | `vinyl_rewind` (`RewindOpen`, kilas balik), `bamboo_swoosh` (ayunan) | `mouth_pop`, `space_key`, `padlock_open`, `typewriter_ding` | `ba_dum_tss` (tepat sesudah punchline), `vinyl_scratch` (cerita berbelok), `paper_crumple` (rencana batal), `balloon_pop` (harapan pecah), `wrong_buzzer`, `snare_roll` (sebelum jawaban), `magic_poof` (hilang) | `crowd_clap`, `stadium_cheer`, `cork_pop`, `oven_ding` (selesai), `fail_horn` (gagal yang lucu, jangan untuk cerita sedih) |
 
-Aturan hemat suara: satu suara bersih per aksi, jangan memutar `radar_scan` / `cash_register` / `clock_tick` sintetis jika objek atau gaya visual tidak membutuhkannya. Volume di bawah suara pembicara disetel berdasarkan RMS aktual (`0.14–0.34` untuk UI/transisi, `0.40–0.46` hanya untuk `brutal_hit` ber-RMS rendah).
+Aturan hemat suara: satu suara bersih per aksi, maksimal dua kali suara yang sama per klip (`sfx-repeat`), dan maksimal satu suara lucu (`ba_dum_tss`, `fail_horn`, `wrong_buzzer`, `vinyl_scratch`) per klip, jangan memutar `radar_scan` / `cash_register` / `clock_tick` sintetis jika objek atau gaya visual tidak membutuhkannya. Volume di bawah suara pembicara disetel berdasarkan RMS aktual (`0.14–0.34` untuk UI/transisi, `0.40–0.46` hanya untuk `brutal_hit` ber-RMS rendah).
 
 ---
 

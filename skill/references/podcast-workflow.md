@@ -98,3 +98,24 @@ Kode keluar 2 pada --check atau revision-required.json berarti revisi wajib. Bac
 Periksa creativeReview, matteReview, motionReview, reviewPairs dan batas topik untuk setiap klip. Bandingkan frame hasil akhir pada waktu pemicu beserta frame di kedua sisinya. Periksa rambut, posisi judul, gerakan kamera, keterbacaan, titik potong, reaksi dan audio. Lakukan revisi pada penyebab masalah. Render ke folder baru dan periksa ulang. Preview boleh untuk diagnosis. Hanya kirim hasil final yang lolos pemeriksaan teknis dan tinjauan editorial, sertakan judul dan hashtag dalam satu blok per klip sesuai tahap 4.3. Jika ada keterbatasan verifikasi sebutkan dengan tepat.
 
 Renderer memeriksa SHA-256 dan mengunduh model yang diperlukan saat online. Untuk mode offline (online=false), siapkan YuNet dengan python scripts/setup_bins.py --yunet-only dan model masking bila diperlukan dengan python scripts/video_matte.py sebelum memutus koneksi.
+
+## Langkah tetap batch Remotion
+
+Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini berurutan. Tambahkan nama klip di belakang untuk mengulang sebagian saja.
+
+```json
+{"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6], "smoke": {"hands": [1, 3]}}}
+```
+
+```sh
+python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, buat shots-<klip>.jpg
+python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
+python scripts/clip_kit.py captions <id>   # subtitle
+python scripts/clip_kit.py preview <id>    # cek kode, bundle, still dan sheet-<klip>.jpg
+python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish
+python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, rev-<klip>.jpg
+```
+
+`captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, menunggu suara bila kata jatuh di jeda, dan menyebut baris yang waktunya masih tebakan. Dengarkan baris itu. Isi `"lang": "id"` di klip yang seluruhnya berbahasa Indonesia; biarkan kosong bila pembicara berganti bahasa.
+
+`Batch.tsx` memakai `<A.Base src="<klip>">` dan `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` supaya lembar periksa menemukan setiap transisi. Jalankan `style_router.py --audit-tsx` sebelum `preview`. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.

@@ -1,0 +1,338 @@
+"""One set of steps for every Remotion podcast batch, instead of scripts rewritten per project.
+
+python scripts/clip_kit.py <step> <video-id> [clip ...]
+
+  cut       snap cuts to silence, join them, crop to 9:16 on the speaker, draw one picture per shot
+  smoke     list the hands in each clip, or blur the ones named in clips.json
+  captions  time caps.txt on the voice (drafts caps.txt when a clip is missing from it)
+  preview   type-check, bundle, render stills and contact sheets
+  render    encode two clips at a time, then run finish
+  finish    loudness, bleeps, caption check and pictures of every transition and the ending
+
+projects/<id>/clips.json:
+  {"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6],
+              "smoke": {"hands": [1, 3], "add": [[12.0, 540, 900, 120], [13.5, 560, 880, 120]]}}}
+teaser plays first and repeats a later moment. smoke must be present, as {} when nobody smokes, before render.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess as sp
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+FPS = 30
+os.environ["PATH"] = f"{ROOT / 'bin'}{os.pathsep}{os.environ['PATH']}"
+os.environ.setdefault("PYTHONUTF8", "1")
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def write(path, data):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def run(*args, log=None):
+    done = sp.run([str(a) for a in args], cwd=ROOT, stdout=sp.PIPE, stderr=sp.STDOUT, text=True, encoding="utf-8", errors="replace")
+    if log:
+        Path(log).write_text(done.stdout, encoding="utf-8")
+    if done.returncode:
+        raise OSError(f"{Path(str(args[0])).stem} {args[1] if len(args) > 1 else ''} failed:\n{done.stdout[-1500:]}")
+    return done.stdout
+
+
+def script(name, *args, **kw):
+    return run(sys.executable, ROOT / "scripts" / name, *args, **kw)
+
+
+def npx(*args, **kw):
+    return run(shutil.which("npx"), *args, **kw)
+
+
+def sound(media, start=None, length=None):
+    at = [] if start is None else ["-ss", f"{max(0, start):.3f}", "-t", f"{length:.3f}"]
+    raw = sp.run(["ffmpeg", "-nostdin", "-v", "error", *at, "-i", str(media), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                 stdout=sp.PIPE, check=True).stdout
+    return np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+
+
+def tiles(images, path, wide):
+    images += [np.zeros_like(images[0])] * (-len(images) % wide)
+    cv.imwrite(str(path), cv.vconcat([cv.hconcat(images[i:i + wide]) for i in range(0, len(images), wide)]))
+
+
+def frames(video, numbers, size):
+    reader = cv.VideoCapture(str(video))
+    out = []
+    for n in numbers:
+        reader.set(cv.CAP_PROP_POS_FRAMES, n)
+        ok, image = reader.read()
+        if ok:
+            image = cv.resize(image, size, interpolation=cv.INTER_AREA)
+            cv.putText(image, f"{n / FPS:.2f}", (4, 18), 0, 0.55, (0, 255, 255), 2)
+            out.append(image)
+    return out
+
+
+def quiet(source, t):
+    """Quietest 40 ms within a quarter second of t, preferring the middle."""
+    x = sound(source, t - 0.25, 0.5)
+    e = np.array([np.sqrt(np.mean(np.square(x[i:i + 640]))) for i in range(0, len(x) - 640, 80)])
+    if not len(e):
+        raise ValueError(f"No audio at {t}s in {source}")
+    i = int(np.argmin(e * (1 + 0.6 * abs(np.arange(len(e)) / len(e) - 0.5))))
+    return max(0, t - 0.25) + (i * 80 + 320) / 16000
+
+
+def spans(source, cuts):
+    """Cuts on silence. Each length is a whole number of frames, so picture and sound stay together."""
+    out = []
+    for a, b in cuts:
+        if not 0 <= a < b:
+            raise ValueError(f"Cut {a}..{b} runs backwards")
+        a, b = quiet(source, a), quiet(source, b)
+        a = round(a * FPS) / FPS
+        out.append([round(a, 3), round(a + round((b - a) * FPS) / FPS, 3)])
+    return out
+
+
+def seconds(segments):
+    return sum(round((b - a) * FPS) for a, b in segments) / FPS
+
+
+def sequences(batch, key):
+    """(start, length) of every timed layer inside the composition that plays this clip."""
+    at = batch.find(f'src="{key}"')
+    if at < 0:
+        raise ValueError(f'Batch.tsx has no <A.Base src="{key}">')
+    body = batch[at:]
+    body = body[:body.index("</A.Base>")]
+    return [(float(a), float(d)) for a, d in re.findall(r"from=\{fAt\(([\d.]+)\)\} durationInFrames=\{fAt\(([\d.]+)\)\}", body)]
+
+
+class Project:
+    def __init__(self, video, only):
+        self.id, self.dir = video, ROOT / "projects" / video
+        self.work, self.cut = self.dir / "render-work", self.dir / "render-work" / "cut"
+        self.source = ROOT / "raw" / video / "source.mp4"
+        self.clips = read(self.dir / "clips.json")
+        unknown = set(only) - self.clips.keys()
+        if unknown:
+            raise ValueError(f"Not in clips.json: {', '.join(sorted(unknown))}")
+        self.keys = only or list(self.clips)
+        self.cut.mkdir(parents=True, exist_ok=True)
+
+    def each(self, job, at_once=2):
+        with ThreadPoolExecutor(at_once) as pool:
+            return list(pool.map(job, self.keys))
+
+    def segments(self, key):
+        return read(self.cut / f"{key}-seg.json")
+
+    def vertical(self, key):
+        return self.cut / f"{key}-916.mp4"
+
+    # cut ------------------------------------------------------------------
+    def do_cut(self, key):
+        clip = self.clips[key]
+        segments = spans(self.source, ([clip["teaser"]] if clip.get("teaser") else []) + clip["cuts"])
+        inputs, graph = [], ""
+        for i, (a, b) in enumerate(segments):
+            d = b - a
+            inputs += ["-ss", a, "-t", f"{d + 0.1:.3f}", "-i", self.source]
+            graph += (f"[{i}:v]fps={FPS},trim=end_frame={round(d * FPS)},setpts=PTS-STARTPTS[v{i}];"
+                      f"[{i}:a]atrim=end={d:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.012,afade=t=out:st={d - 0.02:.3f}:d=0.02[a{i}];")
+        graph += "".join(f"[v{i}][a{i}]" for i in range(len(segments))) + f"concat=n={len(segments)}:v=1:a=1[v][a]"
+        flat = self.cut / f"{key}.mp4"
+        run("ffmpeg", "-nostdin", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
+            "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", flat)
+        for old in (f"{key}-916-smoke.mp4", f"{key}-hands.json"):
+            (self.cut / old).unlink(missing_ok=True)
+        script("media_prep.py", "smart-crop", flat, self.vertical(key), "--stride", 3, "--no-motion-blur",
+               "--track-json", self.cut / f"{key}-track.json", log=self.cut / f"{key}.log")
+        write(self.cut / f"{key}-seg.json", segments)
+        track = read(self.cut / f"{key}-track.json")
+        if track["frames"] != round(seconds(segments) * FPS):
+            raise ValueError(f"{key}: {track['frames']} frames, expected {round(seconds(segments) * FPS)}")
+        edges = [0, *sorted({*track["cuts"], *track.get("speakerCuts", [])}), track["frames"]]
+        tiles(frames(self.vertical(key), [a + min(12, (b - a) // 2) for a, b in zip(edges, edges[1:]) if b - a >= 4], (150, 267)),
+              self.work / f"shots-{key}.jpg", 13)
+        return f"{key}: {seconds(segments):.2f}s {segments}"
+
+    # smoke ----------------------------------------------------------------
+    def do_smoke(self, key):
+        """The untouched crop is kept as -916-smoke.mp4, so choosing other hands starts from a clean picture."""
+        clear, hands = self.cut / f"{key}-916-smoke.mp4", self.cut / f"{key}-hands.json"
+        picture = clear if clear.exists() else self.vertical(key)
+        if not hands.exists():
+            script("smoke_censor.py", "scan", picture, hands, self.work / f"hands-{key}.jpg", "--cuts", self.cut / f"{key}-track.json")
+        choice = self.clips[key].get("smoke")
+        if choice is None:
+            return f"{key}: look at render-work/hands-{key}.jpg, then write \"smoke\" in clips.json"
+        if not choice.get("hands") and not choice.get("add"):
+            if clear.exists():
+                clear.replace(self.vertical(key))
+            return f"{key}: no cigarette"
+        if not clear.exists():
+            self.vertical(key).replace(clear)
+        part = self.cut / f"{key}-part.mp4"
+        script("smoke_censor.py", "apply", clear, part, hands, "--hands", *choice.get("hands", []),
+               "--add", *(",".join(map(str, p)) for p in choice.get("add", [])))
+        part.replace(self.vertical(key))
+        data = read(hands)
+        seen = [round(s[0] / data["fps"] * FPS) for n in choice.get("hands", []) for s in data["hands"][n - 1]]
+        seen += [round(p[0] * FPS) for p in choice.get("add", [])]
+        pick = sorted({sorted(seen)[round(i)] for i in np.linspace(0, len(seen) - 1, 24)})
+        tiles(frames(self.vertical(key), pick, (225, 400)), self.work / f"smoke-{key}.jpg", 8)
+        return f"{key}: blurred, check render-work/smoke-{key}.jpg"
+
+    # captions -------------------------------------------------------------
+    def captions(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import caption_build
+        import censor
+        from caption_check import listen
+
+        text, out = self.dir / "caps.txt", self.dir / "data" / "captions.json"
+        written = caption_build.parse(text.read_text(encoding="utf-8")) if text.is_file() else {}
+        done = read(out) if out.is_file() else {}
+        platform = ROOT / "raw" / self.id / "words-yt.json"
+        platform = read(platform) if platform.is_file() else []
+        for key in self.keys:
+            flat = self.cut / f"{key}.mp4"
+            heard = listen(flat, self.clips[key].get("lang", "auto"), cache=self.cut)
+            if key not in written:
+                with text.open("a", encoding="utf-8") as f:
+                    f.write(f"== {key}\n" + "\n".join(caption_build.draft(heard)) + "\n")
+                print(f"{key}: drafted in {text.relative_to(ROOT)}. Correct the words, then run captions again.")
+                continue
+            second, before = [], 0.0
+            for a, b in self.segments(key):
+                second += [(w, before + t - a) for t, w in platform if a - 0.05 <= t < b and not w.startswith("[")]
+                before += b - a
+            rows, notes = caption_build.build(written[key], heard, second, sound(flat), seconds(self.segments(key)))
+            censor.mask_rows(rows)
+            done[key] = rows
+            print(f"{key}: {len(rows)} lines, {len(notes)} to check by ear")
+            for note in notes:
+                print("  ", note)
+        write(out, done)
+
+    # preview --------------------------------------------------------------
+    def stage(self):
+        """Hard links, so the bundle copies only this podcast and no extra disk space is used."""
+        pub = self.work / "pub"
+        wanted = {f"{d}/{p.relative_to(ROOT / 'public' / d).as_posix()}": p for d in ("fonts", "sfx/real")
+                  for p in (ROOT / "public" / d).rglob("*") if p.is_file()}
+        media = ROOT / "public" / "media" / self.id
+        wanted |= {f"media/{self.id}/{p.relative_to(media).as_posix()}": p for p in media.rglob("*") if p.is_file()}
+        wanted |= {f"media/{self.id}/{k}.mp4": self.vertical(k) for k in self.clips if self.vertical(k).exists()}
+        for name, origin in wanted.items():
+            target = pub / name
+            if target.exists() and target.samefile(origin):
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.unlink(missing_ok=True)
+            try:
+                os.link(origin, target)
+            except OSError:
+                shutil.copyfile(origin, target)
+        return pub
+
+    def bundle(self):
+        pub = self.stage()
+        with ThreadPoolExecutor(2) as pool:
+            types = pool.submit(npx, "tsc", "--noEmit", "-p", self.dir)
+            pool.submit(npx, "remotion", "bundle", self.dir / "Batch.tsx", f"--out-dir={self.work / 'bundle'}", f"--public-dir={pub}").result()
+            types.result()
+
+    def do_stills(self, key):
+        times = {2.0}
+        for a, d in sequences((self.dir / "Batch.tsx").read_text(encoding="utf-8"), key):
+            times |= {round(a + d * q, 2) for q in ((0.3, 0.62, 0.93) if d > 2.6 else (0.45, 0.9))} if a else {0.5, round(d - 0.15, 2)}
+        folder = self.work / "st"
+        for old in folder.glob(f"{key}-*.jpg"):
+            old.unlink()
+        last = round(seconds(self.segments(key)) * FPS) - 2
+        jobs = [dict(composition=key, frame=min(last, round(t * FPS)), output=str(folder / f"{key}-{i:02d}.jpg")) for i, t in enumerate(sorted(times))]
+        write(self.work / f"jobs-{key}.json", jobs)
+        run("node", "scripts/fast_stills.mjs", self.work / "bundle", self.work / f"jobs-{key}.json")
+        tiles([cv.resize(cv.imread(j["output"]), (306, 544), interpolation=cv.INTER_AREA) for j in jobs], self.work / f"sheet-{key}.jpg", 6)
+        return f"{key}: render-work/sheet-{key}.jpg"
+
+    # render ---------------------------------------------------------------
+    def do_render(self, key):
+        raw = self.work / "raw" / f"{key}.mp4"
+        raw.parent.mkdir(exist_ok=True)
+        npx("remotion", "render", self.work / "bundle", key, raw, "--concurrency=3", "--color-space=bt709",
+            "--offthreadvideo-video-threads=4", "--log=error")
+        return f"{key}: encoded"
+
+    def do_finish(self, key, folder):
+        raw, out, loud = self.work / "raw" / f"{key}.mp4", folder / f"{key}.mp4", self.work / "raw" / f"{key}-loud.mp4"
+        level = "loudnorm=I=-14:TP=-1.5:LRA=11"
+        seen = run("ffmpeg", "-nostdin", "-hide_banner", "-i", raw, "-af", f"{level}:print_format=json", "-vn", "-f", "null", "-")
+        m = json.loads(seen[seen.rindex("{"):seen.rindex("}") + 1])
+        run("ffmpeg", "-nostdin", "-y", "-v", "error", "-i", raw, "-c:v", "copy", "-af",
+            f"{level}:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+            f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}", "-ar", "48000", "-c:a", "aac", "-b:a", "320k",
+            "-movflags", "+faststart", loud)
+        captions = self.dir / "data" / "captions.json"
+        bleeps = script("censor.py", captions, "--clip", key, "--audio", loud, out).strip()
+        loud.unlink()
+        rows = [dict(text=" ".join(w["text"] for w in c["words"]), times=[w["at"] for w in c["words"]], end=c["end"], spoken=c["spoken"])
+                for c in read(captions)[key]]
+        for r in rows:
+            if r["spoken"] == r["text"]:
+                del r["spoken"]
+        write(self.work / f"{key}-rows.json", rows)
+        check = sp.run([sys.executable, str(ROOT / "scripts/caption_check.py"), str(out), str(self.work / f"{key}-rows.json")],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
+        end = int(cv.VideoCapture(str(out)).get(cv.CAP_PROP_FRAME_COUNT))
+        times = {(end - 45) / FPS, (end - 2) / FPS}
+        for a, d in sequences((self.dir / "Batch.tsx").read_text(encoding="utf-8"), key):
+            times |= {a + 0.1, a + d / 2, a + d - 0.12, a + d + 0.07}
+        tiles(frames(out, sorted({min(end - 1, round(t * FPS)) for t in times}), (176, 313)), self.work / f"rev-{key}.jpg", 11)
+        return f"{key}: {bleeps}\n{check.stdout.strip()[-2500:]}{check.stderr[-400:] if check.returncode > 1 else ''}"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("step", choices=["cut", "smoke", "captions", "preview", "render", "finish"])
+    p.add_argument("video")
+    p.add_argument("clip", nargs="*")
+    p.add_argument("--run", default="final-01", help="folder inside render-work for the finished MP4s")
+    a = p.parse_args()
+    work = Project(a.video, a.clip)
+    folder = work.work / a.run
+    if a.step == "captions":
+        work.captions()
+        return
+    if a.step == "preview":
+        work.bundle()
+        print(*work.each(work.do_stills, 3), sep="\n")
+        return
+    if a.step == "render":
+        undecided = [k for k in work.keys if "smoke" not in work.clips[k]]
+        if undecided:
+            p.error(f"Run smoke and record the choice first: {', '.join(undecided)}")
+        print(*work.each(work.do_render), sep="\n")
+    if a.step in ("render", "finish"):
+        folder.mkdir(exist_ok=True)
+        print(*work.each(lambda k: work.do_finish(k, folder)), sep="\n\n")
+        return
+    print(*work.each(work.do_cut if a.step == "cut" else work.do_smoke), sep="\n")
+
+
+if __name__ == "__main__":
+    main()

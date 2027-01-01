@@ -9,6 +9,7 @@ import {
   continueRender,
   delayRender,
   interpolate,
+  random,
   spring,
   staticFile,
   useCurrentFrame,
@@ -919,7 +920,8 @@ export const RealSfxTrack: React.FC<{ cues: SfxCue[] }> = ({ cues }) => {
     <>
       {cues.map((c, idx) => (
         <Sequence key={`${idx}-${c.src}`} from={Math.max(0, Math.round(c.at * fps))}>
-          <Audio src={staticFile(c.src)} volume={c.vol} />
+          {/* A repeated sound comes back a little higher or lower, as a real one would. */}
+          <Audio src={staticFile(c.src)} volume={c.vol} playbackRate={0.93 + 0.15 * random(`${c.src}${idx}`)} />
         </Sequence>
       ))}
     </>

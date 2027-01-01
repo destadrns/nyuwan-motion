@@ -206,6 +206,8 @@ STYLE_LAYER: dict[str, str] = {k: lm for _, k, _, lm, _, _, _, _ in STYLES}
 FACE_HIDING: set[str] = {
     c for c, k in COMPONENT_TO_STYLE.items() if STYLE_LAYER.get(k) == "full-scene" or k.startswith("metaphor:")
 } | {"PaperCollageScene", "ShapeMorphScene", "ParallaxDioramaScene", "ZoomOutChartScene", "MinimalBreathScene"}
+# Components that open a clip and name its topic while the speaker stays visible.
+TOPIC_OPENERS = {"BreakingChyron": "headline", "PunchOpen": "topic", "RewindOpen": "topic", "NoteOpen": "topic"}
 FACE_HIDDEN_MAX = 0.35  # share of a clip; approved clips stayed below this
 FACE_HIDDEN_RUN = 8.0  # seconds in a row
 FULL_CARDS_MAX = 2  # ready-made full-screen cards per clip
@@ -591,6 +593,8 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
     opener_counts: dict[str, int] = {}
     chyron_headlines: dict[str, list[str]] = {}
     clips_with_chyron: set[str] = set()
+    topic_openers: dict[str, int] = {}
+    sfx_uses: dict[str, int] = {}
     full_style_counts: dict[str, int] = {}
     asset_clips: dict[str, list[str]] = {}
     batch_metaphors: list[tuple[str, str]] = []
@@ -737,9 +741,12 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
             se = ss + sd
             seg = body[sm.end():_find_matching_seq_end(body, sm.end())]
             if ss <= 0.1:
-                if "<BreakingChyron" in seg:
+                for comp, prop in TOPIC_OPENERS.items():
+                    if f"<{comp}" not in seg:
+                        continue
                     clips_with_chyron.add(cname)
-                    hm = re.search(r'headline\s*=\s*["\']([^"\']+)["\']', seg)
+                    topic_openers[comp] = topic_openers.get(comp, 0) + 1
+                    hm = re.search(rf'\b{prop}\s*=\s*["\']([^"\']+)["\']', seg)
                     if hm:
                         hl = hm.group(1).strip().lower()
                         if cname not in chyron_headlines.setdefault(hl, []):
@@ -800,6 +807,11 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         cblock = re.search(r"const\s+cues\b[\s\S]*?=\s*\[([\s\S]*?)\];", body)
         if cblock:
             cues = [(float(m.group(1)), float(m.group(2))) for m in re.finditer(r"at\s*:\s*([\d.]+)[^}]*?vol\s*:\s*([\d.]+)", cblock.group(1))]
+            names = re.findall(r"src\s*:\s*['\"](?:[^'\"]*/)?([^'\"/]+)\.wav", cblock.group(1))
+            for name in names:
+                sfx_uses[name] = sfx_uses.get(name, 0) + 1
+            for name in sorted({n for n in names if names.count(n) > 2}):
+                errors.append({"clip": cname, "code": "sfx-repeat", "detail": f"{name} plays {names.count(name)} times in one clip (max 2)."})
             cues.sort()
             for t, v in cues:
                 if v > 0.35:
@@ -854,13 +866,27 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         if cname not in clips_with_chyron:
             warnings.append({
                 "clip": cname, "code": "missing-topic-opener",
-                "detail": "No BreakingChyron topic banner at 0..3.1s (default dr. Tirta style so viewers know the clip topic immediately).",
+                "detail": f"No topic opener at 0..3.1s; use one of {', '.join(TOPIC_OPENERS)} so viewers know the topic immediately.",
             })
     for hl, cnames in chyron_headlines.items():
         if len(cnames) >= 2:
             errors.append({
                 "clip": "BATCH", "code": "duplicate-chyron-headline",
-                "detail": f"BreakingChyron headline '{hl}' duplicated across clips {cnames}; write a unique topic headline per clip.",
+                "detail": f"Opener topic '{hl}' duplicated across clips {cnames}; write a unique topic headline per clip.",
+            })
+    max_same = -(-n_clips * 3 // 5)
+    for comp, count in topic_openers.items():
+        if n_clips >= 3 and count > max_same:
+            errors.append({
+                "clip": "BATCH", "code": "same-opener",
+                "detail": f"{comp} opens {count}/{n_clips} clips (max {max_same}); switch some to another of {', '.join(TOPIC_OPENERS)}.",
+            })
+    total_sfx = sum(sfx_uses.values())
+    for name, count in sfx_uses.items():
+        if count > max(4, total_sfx * 0.15):
+            errors.append({
+                "clip": "BATCH", "code": "sfx-repeat",
+                "detail": f"{name} plays {count} of {total_sfx} sounds in this batch; pick sounds that match each action.",
             })
     max_opener = max(1, int(n_clips * 0.4)) if n_clips >= 2 else 1
     for comp, count in opener_counts.items():
@@ -1048,6 +1074,17 @@ export const C2: React.FC = () => {
 """, encoding="utf-8")
         res_good = audit_tsx_batch(good)
         assert res_good["ok"] and not res_good["warnings"], f"Clean fixture failed: {res_good}"
+
+        # Openers and sounds: the same one everywhere fails, a mix passes
+        def openers(*tags: str) -> set[str]:
+            same = Path(tmp) / "Openers.tsx"
+            same.write_text("".join(
+                f"export const O{i}: React.FC = () => {{\n  const cues = [{{ at: 1, src: 'a.wav', vol: 0.2 }}, {{ at: 3, src: 'a.wav', vol: 0.2 }}{', { at: 5, src: `b`, vol: 0.2 }' if i else ''}];\n"
+                f"  return <><Sequence from={{0}} durationInFrames={{fAt(3.1)}}><{tag}=\"Topik {i}\" /></Sequence></>;\n}};\n"
+                for i, tag in enumerate(tags)), encoding="utf-8")
+            return {e["code"] for e in audit_tsx_batch(same)["errors"]}
+        assert {"same-opener", "sfx-repeat"} <= openers(*["BreakingChyron headline"] * 5)
+        assert "same-opener" not in openers(*["BreakingChyron headline"] * 3, "PunchOpen topic", "NoteOpen topic")
     print(f"OK style_router self-check (39 styles, 8 EditorialDataKit, retired metaphors, 7 sub-mograph, 6 tones, cards={card_count}, batch unique={b['uniqueCount']}, audit-tsx OK)")
 
 

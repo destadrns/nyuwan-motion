@@ -79,6 +79,17 @@ Kata kasar selalu disensor di subtitle dan suara tanpa menunggu permintaan. Daft
 4. Transkripsikan ulang beberapa detik di sekitar setiap bunyi sensor. Jika kata kasarnya masih terbaca, betulkan waktu kata itu di captions.json lalu ulangi. Transkripsi bisa salah saat orang tertawa, jadi sebutkan titik yang perlu didengar pengguna.
 5. Pakai `--keep anjing` di kedua langkah bila katanya bermakna biasa, misalnya cerita tentang hewan peliharaan. Tambahkan kata kasar baru ke `ROOTS` hanya bila tidak punya arti lain.
 
+## Sensor rokok
+
+Rokok, vape dan batang yang masih menyala selalu diburamkan tanpa menunggu permintaan. Kerjakan pada video 9:16 sebelum membuat lapisan orang, still atau render, supaya semua turunannya ikut bersih.
+
+1. `python scripts/clip_kit.py smoke <id>` melacak setiap tangan dan membuat `render-work/hands-<klip>.jpg`. Satu baris berisi satu tangan dari awal sampai akhir kemunculannya. Tanda `?` hanya dugaan. Puntung pendek sering tidak ditandai, sedangkan kuku dan kemeja kadang ikut ditandai, jadi putuskan dari gambarnya.
+2. Tulis nomor tangan yang memegang rokok di `clips.json`, misalnya `"smoke": {"hands": [1, 6]}`. Untuk rokok di bibir atau di asbak, tambahkan `"add": [[detik, x, y, radius], ...]` dalam piksel 1080x1920. Dua titik atau lebih membuat blur berpindah mengikuti waktunya. Klip tanpa rokok ditulis `"smoke": {}`.
+3. Jalankan `smoke` lagi, lalu buka `render-work/smoke-<klip>.jpg`. Pastikan tidak ada batang yang terlihat di tepi blur. Betulkan nomor atau titiknya bila perlu. Gambar asli disimpan, jadi pilihan bisa diubah tanpa memotong ulang.
+4. Periksa lagi di MP4 akhir, terutama saat tangan bergerak cepat dan tepat sesudah pergantian kamera. `render` menolak klip yang belum punya keputusan `smoke`.
+
+Saat memilih momen, utamakan bagian yang rokoknya jarang terlihat. Blur yang terus menutup wajah mengurangi daya tarik klip. Untuk plan V2, jalankan `python scripts/smoke_censor.py` langsung pada klip sumber 9:16.
+
 ## Gerak di sekitar pembicara
 
 ### Aksen on-footage ciri khas Nyuwanlex (`kind: "onfootage"`)

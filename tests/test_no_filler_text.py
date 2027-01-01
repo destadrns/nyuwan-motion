@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from style_router import COMPONENT_TO_STYLE
+from style_router import COMPONENT_TO_STYLE, TOPIC_OPENERS
 
 # Words that name the object itself or flag invented shapes, never a claim about the story.
 ALLOWED = {"VS", "TOTAL", "BOARDING PASS", "● PANGGILAN", "Ilustrasi", "KM", "0"}
@@ -16,7 +16,7 @@ CONFIG = {"variant", "enterKind", "exitKind", "inKind", "outKind", "justify", "m
 def filler(source: str) -> list[str]:
     found = []
     for m in re.finditer(r"^export const (\w+)\b.*?(?=^export const |\Z)", source, re.M | re.S):
-        if m[1] not in COMPONENT_TO_STYLE:
+        if m[1] not in COMPONENT_TO_STYLE and m[1] not in TOPIC_OPENERS:
             continue
         body = re.sub(r"/\*.*?\*/|^\s*//[^\n]*", "", m[0], flags=re.S | re.M)
         for prop, text in re.findall(r"^\s*(?:\}> = \(\{ .*?)?\b(\w+) = '([^']*[A-Za-z]{3,}[^']*)'", body, re.M):

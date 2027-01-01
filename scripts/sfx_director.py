@@ -62,6 +62,24 @@ STYLE_ACTION_MAP: dict[tuple[str, str], tuple[str, float]] = {
     ("prop", "money"):       ("money_jingle",  0.20),
     ("prop", "checkout"):    ("register_shut", 0.22),
     ("prop", "accent-snap"): ("finger_snap",   0.34),
+    ("prop", "clap"): ("crowd_clap", 0.27),
+    ("prop", "cheer"): ("stadium_cheer", 0.12),
+    ("prop", "joke"): ("ba_dum_tss", 0.32),
+    ("prop", "crumple"): ("paper_crumple", 0.32),
+    ("prop", "record-scratch"): ("vinyl_scratch", 0.10),
+    ("prop", "rewind"): ("vinyl_rewind", 0.11),
+    ("prop", "fail"): ("fail_horn", 0.14),
+    ("prop", "wrong"): ("wrong_buzzer", 0.05),
+    ("prop", "celebrate"): ("cork_pop", 0.16),
+    ("prop", "pop"): ("mouth_pop", 0.13),
+    ("prop", "burst"): ("balloon_pop", 0.32),
+    ("prop", "line-done"): ("typewriter_ding", 0.31),
+    ("prop", "done"): ("oven_ding", 0.32),
+    ("prop", "unlock"): ("padlock_open", 0.32),
+    ("prop", "suspense"): ("snare_roll", 0.11),
+    ("prop", "type"): ("space_key", 0.32),
+    ("prop", "vanish"): ("magic_poof", 0.11),
+    ("prop", "swing"): ("bamboo_swoosh", 0.23),
 }
 
 # Maps legacy editorial style names to the 3 primary Nyuwanlex kinetic styles
@@ -187,6 +205,9 @@ def _self_check() -> None:
     # Cross-check whip uses short cloth_swish (not 2.13s whip_zoom!) and guard_cues blocks spam
     whip = resolve_cue("shared", "whip", 1.60, cat)
     assert whip["id"] == "cloth_swish", whip
+    for (st, act), (sid, _) in STYLE_ACTION_MAP.items():
+        if st == "prop":
+            assert f"'prop:{act}': {{ src: 'sfx/real/{sid}.wav', syncMs: {cat[sid]['syncMs']}," in kit, f"KineticMotionKit.tsx differs for prop:{act}"
     spam = [{"startSec": i * 0.4, "durationMs": 260, "volume": 0.5} for i in range(10)]
     guarded = guard_cues(spam)
     assert len(guarded) <= 4 and all(g["volume"] <= 0.35 for g in guarded), guarded
