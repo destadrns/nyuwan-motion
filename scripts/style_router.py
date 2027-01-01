@@ -696,10 +696,10 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
                 })
         for uzm in re.finditer(r"\b(bottom|bottomOffset|paddingBottom)\s*=\s*\{\s*(\d+)\s*\}", body):
             val = int(uzm.group(2))
-            if val < 500:
+            if val < 480:
                 warnings.append({
                     "clip": cname, "code": "unsafe-916-bottom",
-                    "detail": f"{uzm.group(1)}={{{val}}} sits inside TikTok/Shorts/Reels bottom UI zone (< 500px); use SAFE_9_16.bottom (530) or SAFE_9_16.overlayBottom (560).",
+                    "detail": f"{uzm.group(1)}={{{val}}} sits inside TikTok/Shorts/Reels bottom UI zone (< 480px); use SAFE_9_16.bottom (515) or SAFE_9_16.overlayBottom (550).",
                 })
 
         for comp, key in COMPONENT_TO_STYLE.items():

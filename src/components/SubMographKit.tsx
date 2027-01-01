@@ -4,7 +4,7 @@ import { BoilFilter, fitType, SAFE_9_16, SceneTexture, SPRING_PRESETS, pendulumD
 
 /**
  * 7 Sub-Motion-Graphics Disciplines beyond kinetic typography/cards.
- * Built strictly inside SAFE_9_16 (x: 72..888, y: 252..1390) on 1080x1920.
+ * Built strictly inside symmetric centered SAFE_9_16 (left/right: 88, cx=540, y: 236..1405).
  */
 
 /** 1. Paper Collage / Mixed-Media (Vox / Johnny Harris style, 12 fps stop-motion). */
@@ -66,7 +66,7 @@ export const PaperCollageScene: React.FC<{
       </div>
 
       {/* Right torn-paper cutout */}
-      <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 695, width: 376, transform: `translateY(${floatR.toFixed(1)}px) rotate(2.0deg) scale(${(0.88 + pop(10) * 0.12).toFixed(3)})`, filter: 'drop-shadow(0 22px 34px rgba(23,21,18,0.30))' }}>
+      <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 695, width: 410, transform: `translateY(${floatR.toFixed(1)}px) rotate(2.0deg) scale(${(0.88 + pop(10) * 0.12).toFixed(3)})`, filter: 'drop-shadow(0 22px 34px rgba(23,21,18,0.30))' }}>
         <div style={{ position: 'absolute', top: -16, right: 24, width: 112, height: 28, background: 'rgba(218,198,158,0.85)', transform: 'rotate(12deg)', zIndex: 3 }} />
         <div style={{ background: '#FFFDF8', padding: 14, clipPath: 'polygon(0% 1%, 32% 3%, 66% 0%, 100% 2%, 99% 98%, 74% 96%, 45% 100%, 18% 97%, 1% 99%)' }}>
           <div style={{ height: 390, overflow: 'hidden', background: '#222' }}>{rightMedia}</div>
@@ -280,7 +280,7 @@ export const DoodleBoilOverlay: React.FC<{
       <div style={{ position: 'absolute', left: SAFE_9_16.left, top: SAFE_9_16.top, maxWidth: 420, fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 64, lineHeight: 1.0, color: accent, transform: `rotate(${(-4 + pendulumDeg(f / 30, 3, 6, 2)).toFixed(1)}deg)`, textShadow: '0 6px 22px rgba(0,0,0,0.85)' }}>
         {note}
       </div>
-      <div style={{ position: 'absolute', left: 778, top: 472, width: 86, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 78, color: '#FFF', textShadow: '0 6px 20px rgba(0,0,0,0.85)' }}>
+      <div style={{ position: 'absolute', left: 862, top: 472, width: 86, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 78, color: '#FFF', textShadow: '0 6px 20px rgba(0,0,0,0.85)' }}>
         {mark}
       </div>
     </div>
@@ -454,54 +454,58 @@ export const MinimalBreathScene: React.FC<{
   const ink = dark ? '#F5F2EB' : '#141311';
   const lineCol = dark ? 'rgba(245,242,235,0.24)' : 'rgba(20,19,17,0.22)';
   return (
-    <div style={{ position: 'absolute', inset: 0, background: bg, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '0 96px 120px' }}>
+    <div style={{ position: 'absolute', inset: 0, background: bg, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', left: '16%', top: '24%', width: 460, height: 460, borderRadius: '50%', background: 'radial-gradient(circle, rgba(212,164,89,0.16) 0%, transparent 68%)', transform: `translateY(${Math.sin(f * 0.05) * 20}px)`, pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', left: '50%', top: '44%', width: 780, height: 780, marginLeft: -390, marginTop: -390, borderRadius: '50%', background: `radial-gradient(circle, ${accent}32 0%, transparent 64%)`, transform: `scale(${breath.toFixed(3)})`, pointerEvents: 'none' }} />
 
-      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, bottom: SAFE_9_16.bottom, border: `1.5px solid ${lineCol}`, borderRadius: 30, pointerEvents: 'none' }} />
-      <div style={{ position: 'relative', width: 320, height: 320, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 56 }}>
-        <svg viewBox="0 0 320 320" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', transform: `rotate(${(f * 0.35).toFixed(1)}deg)` }}>
-          {Array.from({ length: 24 }).map((_, i) => {
-            const a = (i / 24) * Math.PI * 2;
-            const len = i % 3 === 0 ? 18 : 10;
-            return (
-              <line
-                key={i}
-                x1={160 + Math.cos(a) * 124}
-                y1={160 + Math.sin(a) * 124}
-                x2={160 + Math.cos(a) * (124 + len)}
-                y2={160 + Math.sin(a) * (124 + len)}
-                stroke={i % 3 === 0 ? accent : lineCol}
-                strokeWidth={i % 3 === 0 ? 3.5 : 2}
-                strokeLinecap="round"
-              />
-            );
-          })}
-          <circle cx="160" cy="160" r="108" fill="none" stroke={accent} strokeWidth="3" strokeDasharray="190 480" opacity="0.85" />
-        </svg>
-        <div style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${accent}66`, transform: `scale(${(breath * 1.06).toFixed(3)})` }} />
-        <div style={{ width: 92, height: 92, borderRadius: '50%', border: `3px solid ${accent}`, transform: `scale(${breath.toFixed(3)})`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${accent}18` }}>
-          <div style={{ width: 22, height: 22, borderRadius: '50%', background: accent, boxShadow: `0 0 32px ${accent}` }} />
-        </div>
-      </div>
+      {/* Centered safe frame housing breathing emblem, quote, and progress bar (zero invented copy) */}
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, bottom: SAFE_9_16.bottom, border: `1.5px solid ${lineCol}`, borderRadius: 30, padding: '56px 48px 44px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center', boxSizing: 'border-box' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', flex: 1, justifyContent: 'center' }}>
+          <div style={{ position: 'relative', width: 320, height: 320, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 46 }}>
+            <svg viewBox="0 0 320 320" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', transform: `rotate(${(f * 0.35).toFixed(1)}deg)` }}>
+              {Array.from({ length: 24 }).map((_, i) => {
+                const a = (i / 24) * Math.PI * 2;
+                const len = i % 3 === 0 ? 18 : 10;
+                return (
+                  <line
+                    key={i}
+                    x1={160 + Math.cos(a) * 124}
+                    y1={160 + Math.sin(a) * 124}
+                    x2={160 + Math.cos(a) * (124 + len)}
+                    y2={160 + Math.sin(a) * (124 + len)}
+                    stroke={i % 3 === 0 ? accent : lineCol}
+                    strokeWidth={i % 3 === 0 ? 3.5 : 2}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+              <circle cx="160" cy="160" r="108" fill="none" stroke={accent} strokeWidth="3" strokeDasharray="190 480" opacity="0.85" />
+            </svg>
+            <div style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${accent}66`, transform: `scale(${(breath * 1.06).toFixed(3)})` }} />
+            <div style={{ width: 92, height: 92, borderRadius: '50%', border: `3px solid ${accent}`, transform: `scale(${breath.toFixed(3)})`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${accent}18` }}>
+              <div style={{ width: 22, height: 22, borderRadius: '50%', background: accent, boxShadow: `0 0 32px ${accent}` }} />
+            </div>
+          </div>
 
-      <div style={{ width: 140, height: 2.5, background: accent, opacity: 0.8, marginBottom: 34 }} />
-      <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 66, lineHeight: 1.22, color: ink, textAlign: 'center', textWrap: 'balance', maxWidth: 800, textShadow: '0 4px 24px rgba(0,0,0,0.35)' }}>
-        {line}
-      </div>
-      {sub ? (
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: accent, marginTop: 32 }}>
-          {sub.toUpperCase()}
+          <div style={{ width: 140, height: 2.5, background: accent, opacity: 0.8, marginBottom: 30 }} />
+          <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 64, lineHeight: 1.2, color: ink, textAlign: 'center', textWrap: 'balance', maxWidth: '100%', textShadow: '0 4px 24px rgba(0,0,0,0.35)' }}>
+            {line}
+          </div>
+          {sub ? (
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: accent, marginTop: 26, textAlign: 'center' }}>
+              {sub.toUpperCase()}
+            </div>
+          ) : null}
         </div>
-      ) : null}
 
-      <div style={{ position: 'absolute', left: SAFE_9_16.left + 40, right: SAFE_9_16.right + 40, bottom: SAFE_9_16.bottom + 36 }}>
-        <div style={{ height: 3, borderRadius: 99, background: lineCol, position: 'relative', overflow: 'visible' }}>
-          <div style={{ width: `${progress}%`, height: '100%', background: accent, borderRadius: 99 }} />
-          <div style={{ position: 'absolute', left: `${progress}%`, top: -6, width: 15, height: 15, marginLeft: -7.5, borderRadius: '50%', background: accent, boxShadow: `0 0 18px ${accent}` }} />
-        </div>
-        <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 30, color: dark ? 'rgba(245,242,235,0.62)' : 'rgba(20,19,17,0.62)', textAlign: 'center', marginTop: 18 }}>
-          {note}
+        <div style={{ width: '92%' }}>
+          <div style={{ height: 3, borderRadius: 99, background: lineCol, position: 'relative', overflow: 'visible' }}>
+            <div style={{ width: `${progress}%`, height: '100%', background: accent, borderRadius: 99 }} />
+            <div style={{ position: 'absolute', left: `${progress}%`, top: -6, width: 15, height: 15, marginLeft: -7.5, borderRadius: '50%', background: accent, boxShadow: `0 0 18px ${accent}` }} />
+          </div>
+          <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 30, color: dark ? 'rgba(245,242,235,0.62)' : 'rgba(20,19,17,0.62)', textAlign: 'center', marginTop: 18 }}>
+            {note}
+          </div>
         </div>
       </div>
     </div>

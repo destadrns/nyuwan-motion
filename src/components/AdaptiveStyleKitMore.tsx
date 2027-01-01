@@ -109,7 +109,7 @@ export const StoryInsert: React.FC<{
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, textAlign: 'center' }}>
           <MaskedWords words={words} frame={f} fps={fps} fontSize={66} color="#111214" accentWord={accentWord} accentColor={accent} italicWord={accentWord} align="center" />
         </div>
-        <div style={{ position: 'absolute', left: 240, top: 470 }}>
+        <div style={{ position: 'absolute', left: '50%', marginLeft: -230, top: 470 }}>
           <Card3D id="story-phone" frame={f} fps={fps} delay={4} fromY={60} restRotateY={-4} restRotateX={2}>
             <div style={{ width: 460, height: 720, borderRadius: 52, background: '#111214', padding: 18, boxShadow: '0 32px 72px rgba(17,18,20,0.32)', transform: 'rotate(1.4deg)' }}>
               <div style={{ width: '100%', height: '100%', borderRadius: 36, overflow: 'hidden', background: '#FAF6F1', position: 'relative' }}>
@@ -510,10 +510,12 @@ export const HabitHeatmap: React.FC<{ kicker: string; headline: string; /** Days
       <SceneTexture kind="scanlines" frame={f} accent={accent} />
       <Glow color={`${accent}34`} size={620} left="420px" top="760px" />
       <Breath amp={0.7}>
-        <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div>
-          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 88, color: '#FFF', lineHeight: 0.96, margin: '14px 0 46px', letterSpacing: -3 }}>
-            {filled} {headline}
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, bottom: SAFE_9_16.bottom, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div>
+            <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 88, color: '#FFF', lineHeight: 0.96, margin: '14px 0 32px', letterSpacing: -3 }}>
+              {filled} {headline}
+            </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 18 }}>
             {Array.from({ length: totalCells }).map((_, i) => (
@@ -556,7 +558,7 @@ export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat
       <SceneTexture kind="runway" frame={f} accent={accent} />
       <Glow color={`${accent}38`} size={620} left="200px" top="540px" />
       <Breath amp={0.7}>
-        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top + 8 }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top + 16, bottom: SAFE_9_16.bottom, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <Card3D id="tkt" frame={f} fps={fps} delay={0} fromY={80} restRotateY={-2} restRotateX={1}>
             <div style={{ borderRadius: 38, overflow: 'hidden', background: '#F7F1E6', color: '#1A1412', transform: 'rotate(-1.1deg)', boxShadow: '0 34px 72px rgba(0,0,0,0.48)' }}>
               <div style={{ background: accent, color: '#FFF', padding: '32px 42px', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, display: 'flex', justifyContent: 'space-between' }}>

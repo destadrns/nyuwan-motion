@@ -25,19 +25,20 @@ export interface AdaptivePalette {
 }
 
 /**
- * Universal 9:16 (1080×1920) upload-safe canvas clearing TikTok, IG Reels & YouTube Shorts UI:
- *   - top: 252px (search / status / tabs)
- *   - bottom: 530px (y <= 1390; handles, caption, CTA & audio attribution)
- *   - left: 72px (rounded phone corner clearance)
- *   - right: 192px (YT Shorts/TikTok/Reels action rail — Like/Comment/Share)
+ * Symmetric Centered 9:16 (1080×1920) Safe Layout Grid (cx = 540 EXACT!):
+ *   - left/right: 88px symmetric (width: 904px; internal card padding 28-36px keeps copy inside x: 116..964,
+ *     clearing phone bezels & right icon column WITHOUT shoving layouts off-center!)
+ *   - top: 236px (clears top nav bars AND top-left watermark at y=155..215)
+ *   - bottom: 515px (y <= 1405; clears CalmCaptions at y=1425 & platform bottom caption UI)
+ *   - overlayBottom: 550px (live-video overlays cleanly stacked above CalmCaptions)
  */
 export const SAFE_9_16 = {
-  left: 72,
-  right: 192,
-  top: 252,
-  bottom: 530,
-  overlayBottom: 560,
-  width: 816,
+  left: 88,
+  right: 88,
+  top: 236,
+  bottom: 515,
+  overlayBottom: 550,
+  width: 904,
 } as const;
 
 /** Largest size at which `text` fits `lines` lines of `width`, and its longest word fits one line. */

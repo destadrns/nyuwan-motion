@@ -4,10 +4,9 @@ import { SAFE_9_16, SPRING_PRESETS, cameraBreath, fitType } from './KineticMotio
 
 /**
  * EditorialDataKit — 8 Non-SaaS Editorial Visual Languages (Styles 32–39).
- * All foreground copy, charts, grids, callouts & verdict slabs strictly sit inside
- * SAFE_9_16 (x: 72..888, y: 252..1390) so uploads never clip under TikTok/Reels/Shorts UI.
- * No card carries its own copy: every word and number on screen comes from a prop, so a
- * forgotten prop leaves the element out instead of printing something nobody said.
+ * Built on symmetric centered SAFE_9_16 (left/right: 88, cx=540, width: 904px,
+ * top: 236, bottom: 515) so every scene feels bold, centered, and full-presence.
+ * Zero invented copy: every word and number comes from props passed from the dialogue.
  */
 
 /** Safe-area column: content is spread over the whole height, so short copy never leaves a void. */
@@ -33,10 +32,10 @@ const PaperGrain: React.FC<{ opacity?: number; dark?: boolean }> = ({ opacity = 
   />
 );
 
-const GentleDrift: React.FC<{ amp?: number; children: React.ReactNode }> = ({ amp = 0.5, children }) => {
+const GentleDrift: React.FC<{ amp?: number; children: React.ReactNode }> = ({ amp = 0.45, children }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const b = cameraBreath(f, fps, 6 * amp, 4 * amp, 0.012 * amp);
+  const b = cameraBreath(f, fps, 5 * amp, 3.5 * amp, 0.01 * amp);
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0) scale(${b.scale.toFixed(4)})` }}>
       {children}
@@ -84,7 +83,7 @@ export const FtSalmonChart: React.FC<{
   const W = SAFE_9_16.width;
   const TOP = 70;
   const BASE = 620;
-  const x0 = yLabels ? 96 : 12;
+  const x0 = yLabels ? 112 : 12;
   const x1 = W - 22;
   const maxV = Math.max(...points, 0) || 1;
   const coords = points.map((v, i) => [x0 + (i / (points.length - 1)) * (x1 - x0), BASE - (Math.max(0, v) / maxV) * (BASE - TOP - 20)] as const);
@@ -96,6 +95,10 @@ export const FtSalmonChart: React.FC<{
   const [nx, ny] = coords[nIdx];
   const notePop = interpolate(f, [28, 42], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const peakRight = px > W / 2;
+  // Prevent peakLabel colliding with top Y-axis tick when curve declines from index 0
+  const peakTextX = peakIdx === 0 ? x0 + 18 : px + (peakRight ? -16 : 16);
+  const peakTextY = peakIdx === 0 ? 44 : 62;
+  const noteAnchor = nIdx === coords.length - 1 ? 'end' : nIdx === 0 ? 'start' : 'middle';
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: paperColor, overflow: 'hidden' }}>
@@ -125,8 +128,8 @@ export const FtSalmonChart: React.FC<{
                 const zero = i === all.length - 1;
                 return (
                   <React.Fragment key={`${lbl}-${i}`}>
-                    <line x1="0" y1={y} x2={W} y2={y} stroke={zero ? '#2A221E' : '#DFC9B8'} strokeWidth={zero ? 4 : 2} />
-                    {lbl ? <text x="0" y={y - 10} fill="#7A655A" fontFamily="NyuwanMono" fontSize="28">{lbl}</text> : null}
+                    <line x1={yLabels ? x0 - 8 : 0} y1={y} x2={W} y2={y} stroke={zero ? '#2A221E' : '#DFC9B8'} strokeWidth={zero ? 4 : 2} />
+                    {lbl ? <text x="0" y={y + 8} fill="#7A655A" fontFamily="NyuwanMono" fontSize="26">{lbl}</text> : null}
                   </React.Fragment>
                 );
               })}
@@ -135,22 +138,22 @@ export const FtSalmonChart: React.FC<{
                 <path d={lineD} fill="none" stroke={accent} strokeWidth="11" strokeLinejoin="round" strokeLinecap="round" />
               </g>
               {peakLabel ? (
-                <g opacity={interpolate(prog, [0.55, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}>
+                <g opacity={interpolate(prog, [0.45, 0.8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}>
                   <line x1={px} y1="48" x2={px} y2={BASE} stroke="#1A1614" strokeWidth="3" strokeDasharray="7 7" />
                   <circle cx={px} cy={py} r="14" fill={accent} stroke={paperColor} strokeWidth="5" />
-                  <text x={px + (peakRight ? -16 : 16)} y="62" textAnchor={peakRight ? 'end' : 'start'} fill="#1A1614" fontFamily="NyuwanMono" fontWeight="700" fontSize="32">{peakLabel.toUpperCase()}</text>
+                  <text x={peakTextX} y={peakTextY} textAnchor={peakRight ? 'end' : 'start'} fill="#1A1614" fontFamily="NyuwanMono" fontWeight="700" fontSize="30">{peakLabel.toUpperCase()}</text>
                 </g>
               ) : null}
               {noteLabel && nIdx !== peakIdx ? (
                 <g opacity={notePop}>
                   <circle cx={nx} cy={ny} r="13" fill="#1A1614" stroke={paperColor} strokeWidth="5" />
-                  <text x={Math.min(W - 130, Math.max(130, nx))} y={ny + 62 > BASE - 10 ? ny - 32 : ny + 62} textAnchor="middle" fill={accent} fontFamily="NyuwanMono" fontWeight="700" fontSize="30">{noteLabel.toUpperCase()}</text>
+                  <text x={noteAnchor === 'end' ? Math.min(x1, nx) : Math.max(x0 + 10, nx)} y={ny + 62 > BASE - 10 ? ny - 32 : ny + 62} textAnchor={noteAnchor} fill={accent} fontFamily="NyuwanMono" fontWeight="700" fontSize="28">{noteLabel.toUpperCase()}</text>
                 </g>
               ) : null}
               {xLabels ? (
                 <>
-                  <text x={x0} y="670" fill="#6E5A4F" fontFamily="NyuwanMono" fontSize="30">{xLabels[0].toUpperCase()}</text>
-                  <text x={x1} y="670" textAnchor="end" fill="#6E5A4F" fontFamily="NyuwanMono" fontSize="30">{xLabels[1].toUpperCase()}</text>
+                  <text x={x0} y="670" fill="#6E5A4F" fontFamily="NyuwanMono" fontSize="28">{xLabels[0].toUpperCase()}</text>
+                  <text x={x1} y="670" textAnchor="end" fill="#6E5A4F" fontFamily="NyuwanMono" fontSize="28">{xLabels[1].toUpperCase()}</text>
                 </>
               ) : null}
             </svg>
@@ -162,7 +165,7 @@ export const FtSalmonChart: React.FC<{
   );
 };
 
-/** Style 33 — Unit Waffle / Dot Grid (The Pudding tactile 10x10 proportion matrix). */
+/** Style 33 — Unit Waffle / Dot Grid (The Pudding tactile 10x10 proportion matrix, centered & full). */
 export const UnitWaffleGrid: React.FC<{
   kicker?: string;
   activeCount: number;
@@ -202,7 +205,7 @@ export const UnitWaffleGrid: React.FC<{
             <div style={{ fontFamily: 'NyuwanDisplay', fontSize: 42, color: '#4B463F', marginTop: 14, lineHeight: 1.16, textWrap: 'balance' }}>{subtitle}</div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '9px 0px', justifyItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '10px 0px', justifyItems: 'center' }}>
             {Array.from({ length: 100 }).map((_, i) => {
               const active = i < count;
               const dly = active ? Math.min(32, (i / Math.max(1, count)) * 32) : Math.min(24, Math.floor(i / 10) * 2);
@@ -211,9 +214,9 @@ export const UnitWaffleGrid: React.FC<{
                 <div
                   key={i}
                   style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: active ? 17 : 99,
+                    width: 68,
+                    height: 68,
+                    borderRadius: active ? 18 : 99,
                     background: active ? accent : '#DDD6C9',
                     boxShadow: active ? `0 6px 14px ${accent}48` : 'inset 0 2px 4px rgba(0,0,0,0.08)',
                     transform: `scale(${(0.35 + 0.65 * pop).toFixed(3)})`,
@@ -240,7 +243,7 @@ export const UnitWaffleGrid: React.FC<{
   );
 };
 
-/** Style 34 — Depth-Behind-Speaker Type (giant text sandwiched between footage and RVM-HR foreground!). */
+/** Style 34 — Depth-Behind-Speaker Type (dead-center giant text sandwiched behind RVM-HR foreground!). */
 export const DepthBehindType: React.FC<{
   heroWord: string;
   leadItalic?: string;
@@ -260,7 +263,7 @@ export const DepthBehindType: React.FC<{
   bgLayer,
   fgLayer,
   top = SAFE_9_16.top,
-  fontSize = fitType(heroWord, 300, 120, 1, 888, 0.55),
+  fontSize = fitType(heroWord, 310, 120, 1, SAFE_9_16.width, 0.55),
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -273,8 +276,8 @@ export const DepthBehindType: React.FC<{
       <div
         style={{
           position: 'absolute',
-          left: SAFE_9_16.left,
-          right: 120,
+          left: 44,
+          right: 44,
           top,
           textAlign: 'center',
           zIndex: 2,
@@ -293,7 +296,7 @@ export const DepthBehindType: React.FC<{
   );
 };
 
-/** Style 35 — Split Photo Duel (50/50 full-bleed photos; all copy kept strictly inside SAFE_9_16!). */
+/** Style 35 — Split Photo Duel (50/50 mirrored full-bleed photos; symmetric typography around center seam!). */
 export const SplitPhotoDuel: React.FC<{
   leftImg: string;
   rightImg: string;
@@ -330,48 +333,49 @@ export const SplitPhotoDuel: React.FC<{
   const zoom = interpolate(f, [0, 150], [1.0, 1.08], { extrapolateRight: 'clamp' });
   const leftWin = winner === 'left';
   const rightWin = winner === 'right';
+  const outerPad = 76;
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#0B0C0E', overflow: 'hidden' }}>
       <div style={{ position: 'absolute', left: 0, top: 0, width: 540, height: 1920, overflow: 'hidden', transform: `translateX(${((1 - p) * -120).toFixed(1)}px)` }}>
-        <Img src={leftImg} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom.toFixed(4)})`, filter: `contrast(1.06) brightness(${leftWin ? 0.92 : 0.76})` }} />
+        <Img src={leftImg} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom.toFixed(4)})`, filter: `contrast(1.06) brightness(${leftWin ? 0.92 : 0.78})` }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(8,10,14,0.74) 0%, transparent 32%, transparent 52%, rgba(8,10,14,0.92) 100%)' }} />
-        <div style={{ position: 'absolute', left: SAFE_9_16.left + 6, right: 26, top: SAFE_9_16.top + 8 }}>
-          {leftTag ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 2, color: leftWin ? accent : '#DCE4EE' }}>{leftTag.toUpperCase()}</div> : null}
-          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(leftTitle, 88, 44, 2, 400), color: leftWin ? accent : '#FFF', letterSpacing: -2.2, lineHeight: 0.94, marginTop: 8 }}>{leftTitle}</div>
+        <div style={{ position: 'absolute', left: outerPad, right: 32, top: SAFE_9_16.top + 10 }}>
+          {leftTag ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, color: leftWin ? accent : '#DCE4EE' }}>{leftTag.toUpperCase()}</div> : null}
+          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(leftTitle, 88, 44, 2, 420), color: leftWin ? accent : '#FFF', letterSpacing: -2.2, lineHeight: 0.94, marginTop: 8 }}>{leftTitle}</div>
         </div>
         {leftStat || leftNote ? (
-          <div style={{ position: 'absolute', left: SAFE_9_16.left + 6, right: 26, bottom: SAFE_9_16.bottom + 18 }}>
+          <div style={{ position: 'absolute', left: outerPad, right: 32, bottom: SAFE_9_16.bottom + 20 }}>
             {leftStat ? <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 64, lineHeight: 1, color: leftWin ? accent : '#FFF' }}>{leftStat}</div> : null}
-            {leftNote ? <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 38, lineHeight: 1.1, color: 'rgba(255,255,255,0.82)', marginTop: 4 }}>{leftNote}</div> : null}
+            {leftNote ? <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 38, lineHeight: 1.1, color: 'rgba(255,255,255,0.86)', marginTop: 4 }}>{leftNote}</div> : null}
           </div>
         ) : null}
       </div>
 
       <div style={{ position: 'absolute', right: 0, top: 0, width: 540, height: 1920, overflow: 'hidden', transform: `translateX(${((1 - p) * 120).toFixed(1)}px)` }}>
-        <Img src={rightImg} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom.toFixed(4)})`, filter: `contrast(1.08) brightness(${rightWin ? 0.92 : 0.76})` }} />
+        <Img src={rightImg} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${zoom.toFixed(4)})`, filter: `contrast(1.08) brightness(${rightWin ? 0.92 : 0.78})` }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(8,10,14,0.74) 0%, transparent 32%, transparent 52%, rgba(8,10,14,0.92) 100%)' }} />
-        <div style={{ position: 'absolute', left: 26, right: SAFE_9_16.right + 14, top: SAFE_9_16.top + 8, textAlign: 'right' }}>
-          {rightTag ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 2, color: rightWin ? accent : '#DCE4EE' }}>{rightTag.toUpperCase()}</div> : null}
-          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(rightTitle, 88, 44, 2, 400), color: rightWin ? accent : '#FFF', letterSpacing: -2.2, lineHeight: 0.94, marginTop: 8 }}>{rightTitle}</div>
+        <div style={{ position: 'absolute', left: 32, right: outerPad, top: SAFE_9_16.top + 10, textAlign: 'right' }}>
+          {rightTag ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, color: rightWin ? accent : '#DCE4EE' }}>{rightTag.toUpperCase()}</div> : null}
+          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(rightTitle, 88, 44, 2, 420), color: rightWin ? accent : '#FFF', letterSpacing: -2.2, lineHeight: 0.94, marginTop: 8 }}>{rightTitle}</div>
         </div>
         {rightStat || rightNote ? (
-          <div style={{ position: 'absolute', left: 26, right: SAFE_9_16.right + 14, bottom: SAFE_9_16.bottom + 18, textAlign: 'right' }}>
+          <div style={{ position: 'absolute', left: 32, right: outerPad, bottom: SAFE_9_16.bottom + 20, textAlign: 'right' }}>
             {rightStat ? <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 64, lineHeight: 1, color: rightWin ? accent : '#FFF' }}>{rightStat}</div> : null}
-            {rightNote ? <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 38, lineHeight: 1.1, color: 'rgba(255,255,255,0.86)', marginTop: 4 }}>{rightNote}</div> : null}
+            {rightNote ? <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 38, lineHeight: 1.1, color: 'rgba(255,255,255,0.88)', marginTop: 4 }}>{rightNote}</div> : null}
           </div>
         ) : null}
       </div>
 
       <div style={{ position: 'absolute', left: 537, top: 0, width: 6, height: `${(p * 100).toFixed(1)}%`, background: '#FAF8F4' }} />
-      <div style={{ position: 'absolute', left: 486, top: 820, width: 108, height: 108, borderRadius: 99, background: '#FAF8F4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 34, color: '#0B0C0E', boxShadow: '0 14px 40px rgba(0,0,0,0.65)', transform: `scale(${pop.toFixed(3)})` }}>
+      <div style={{ position: 'absolute', left: 484, top: 820, width: 112, height: 112, borderRadius: 99, background: '#FAF8F4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 36, color: '#0B0C0E', boxShadow: '0 14px 40px rgba(0,0,0,0.65)', transform: `scale(${pop.toFixed(3)})` }}>
         {badgeText}
       </div>
     </div>
   );
 };
 
-/** Style 36 — MagnatesMedia 2.5D Archival Cutout (noir desk + angled sepia ledger + parallax cutouts). */
+/** Style 36 — MagnatesMedia 2.5D Archival Cutout (centered noir desk + full ledger + parallax cutouts). */
 export const MagnatesCutoutStage: React.FC<{
   ghostWord: string;
   ledgerKicker?: string;
@@ -400,42 +404,43 @@ export const MagnatesCutoutStage: React.FC<{
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#0B0908', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 80% 62% at 45% 44%, #3B281A 0%, #17120F 54%, #090807 100%)' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 84% 66% at 50% 45%, #3B281A 0%, #17120F 54%, #090807 100%)' }} />
       <PaperGrain opacity={0.09} dark />
-      <div style={{ position: 'absolute', left: -20, right: -20, top: SAFE_9_16.top + 30, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(ghostWord, 250, 90, 1, 1000, 0.6), letterSpacing: -8, color: accent, opacity: 0.22, transform: `scale(${(1 + push * 0.04).toFixed(4)}) translateY(${(push * -14).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', left: -20, right: -20, top: SAFE_9_16.top + 10, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(ghostWord, 250, 90, 1, 1000, 0.6), letterSpacing: -8, color: accent, opacity: 0.22, transform: `scale(${(1 + push * 0.04).toFixed(4)}) translateY(${(push * -14).toFixed(1)}px)` }}>
         {ghostWord.toUpperCase()}
       </div>
       <div
         style={{
           position: 'absolute',
-          left: SAFE_9_16.left + 4,
-          top: 405,
-          width: SAFE_9_16.width - 8,
-          height: 590,
+          left: SAFE_9_16.left,
+          right: SAFE_9_16.right,
+          top: 385,
+          height: 670,
           background: '#D9C7AE',
-          transform: `rotate(${(-4.2 + push * 1.2).toFixed(2)}deg) translateY(${((1 - enter) * 70).toFixed(1)}px) scale(${(0.96 + push * 0.05).toFixed(4)})`,
-          boxShadow: '0 36px 80px rgba(0,0,0,0.78)',
-          padding: '38px 42px',
+          transform: `rotate(${(-3.4 + push * 1.1).toFixed(2)}deg) translateY(${((1 - enter) * 70).toFixed(1)}px) scale(${(0.96 + push * 0.05).toFixed(4)})`,
+          boxShadow: '0 36px 84px rgba(0,0,0,0.78)',
+          padding: '44px 48px',
           color: '#2A2018',
           opacity: enter,
         }}
       >
         {ledgerKicker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 2.4, borderBottom: '3px solid #2A2018', paddingBottom: 10, marginBottom: 20 }}>{ledgerKicker.toUpperCase()}</div> : null}
-        <div style={{ fontFamily: 'NyuwanSerif', fontWeight: 700, fontSize: fitType(ledgerQuote, 120, 50, 3, secondaryImg ? 500 : 700, 0.47), lineHeight: 1.04, opacity: 0.92, maxWidth: secondaryImg ? 500 : 700 }}>
+        <div style={{ fontFamily: 'NyuwanSerif', fontWeight: 700, fontSize: fitType(ledgerQuote, 120, 52, 3, secondaryImg ? 560 : 780, 0.47), lineHeight: 1.04, opacity: 0.92, maxWidth: secondaryImg ? 560 : 780 }}>
           {ledgerQuote}
         </div>
-        {ledgerFooter ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, opacity: 0.66, position: 'absolute', left: primaryImg ? 470 : 42, right: 42, bottom: 38 }}>{ledgerFooter.toUpperCase()}</div> : null}
+        {ledgerFooter ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, opacity: 0.66, position: 'absolute', left: primaryImg && secondaryImg ? 470 : 48, right: 48, bottom: 38 }}>{ledgerFooter.toUpperCase()}</div> : null}
       </div>
       {primaryImg ? (
         <Img
           src={primaryImg}
           style={{
             position: 'absolute',
-            left: SAFE_9_16.left + 6,
+            left: secondaryImg ? SAFE_9_16.left + 8 : '50%',
+            marginLeft: secondaryImg ? 0 : -245,
             top: 760,
-            width: 440,
-            transform: `rotate(${(-7 + push * 2.2).toFixed(2)}deg) scale(${(0.96 + push * 0.08).toFixed(4)}) translateY(${((1 - enter) * 100).toFixed(1)}px)`,
-            filter: 'drop-shadow(0 34px 42px rgba(0,0,0,0.86)) brightness(0.94)',
+            width: 490,
+            transform: `rotate(${(-6 + push * 2.0).toFixed(2)}deg) scale(${(0.96 + push * 0.08).toFixed(4)}) translateY(${((1 - enter) * 100).toFixed(1)}px)`,
+            filter: 'drop-shadow(0 34px 42px rgba(0,0,0,0.86)) brightness(0.95)',
           }}
         />
       ) : null}
@@ -444,9 +449,9 @@ export const MagnatesCutoutStage: React.FC<{
           src={secondaryImg}
           style={{
             position: 'absolute',
-            right: SAFE_9_16.right - 26,
+            right: SAFE_9_16.right - 10,
             top: 560,
-            width: 330,
+            width: 380,
             transform: `rotate(${(12 - push * 2.8).toFixed(2)}deg) scale(${(0.94 + push * 0.1).toFixed(4)}) translateY(${((1 - enter) * -80).toFixed(1)}px)`,
             filter: 'drop-shadow(0 40px 48px rgba(0,0,0,0.88))',
           }}
@@ -454,7 +459,7 @@ export const MagnatesCutoutStage: React.FC<{
       ) : null}
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom, opacity: interpolate(f, [8, 22], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) }}>
         {kicker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div> : null}
-        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(verdict, 132, 72, 2), color: '#FAF4E8', letterSpacing: -4.5, lineHeight: 0.9, marginTop: 8, textShadow: '0 10px 30px rgba(0,0,0,0.85)' }}>
+        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(verdict, 132, 72, 2, SAFE_9_16.width), color: '#FAF4E8', letterSpacing: -4.5, lineHeight: 0.9, marginTop: 8, textShadow: '0 10px 30px rgba(0,0,0,0.85)' }}>
           {verdict.replace(/\.$/, '')}
           <span style={{ color: accent }}>.</span>
         </div>
@@ -463,14 +468,7 @@ export const MagnatesCutoutStage: React.FC<{
   );
 };
 
-/** Torn top and bottom edges in px, so the paper can grow with its text. */
-const TORN_EDGE = (() => {
-  const jag = [18, 6, 22, 8, 20, 4, 22, 6, 24, 10, 22, 4, 20, 8, 24, 10, 20];
-  const at = (i: number) => ((i / (jag.length - 1)) * 100).toFixed(1);
-  return `polygon(${jag.map((y, i) => `${at(i)}% ${y}px`).join(', ')}, ${jag.map((y, i) => `${at(jag.length - 1 - i)}% calc(100% - ${y}px)`).join(', ')})`;
-})();
-
-/** Style 37 — Vox Highlighter Tear-Out (taped ripped memo + animated yellow marker swipe + red underline). */
+/** Style 37 — Vox Highlighter Tear-Out (dense multi-layer Vox/Johnny Harris clipping, zero blank void, zero invented copy!). */
 export const VoxHighlighterTear: React.FC<{
   kicker?: string;
   docHeader?: string;
@@ -495,58 +493,167 @@ export const VoxHighlighterTear: React.FC<{
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const drop = spring({ frame: f, fps, config: SPRING_PRESETS.smooth });
-  const swipe = interpolate(f, [14, 34], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
-  const drawU = interpolate(f, [28, 44], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const zoom = interpolate(f, [0, 150], [1.0, 1.065], { extrapolateRight: 'clamp' });
+  const swipe = interpolate(f, [12, 32], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const drawU = interpolate(f, [26, 42], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const stampPop = spring({ frame: Math.max(0, f - 28), fps, config: SPRING_PRESETS.punchy });
+  const fullQuote = `${beforeText} ${highlightText} ${afterText} ${underlineWord ?? ''}`;
+  const quoteSize = fitType(fullQuote, 78, 48, 4, 730, 0.47);
+  const bgLinesTop = [92, 100, 74];
+  const bgLinesBotLeft = [96, 88, 92, 64];
+  const bgLinesBotRight = [84, 96, 78, 52];
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: '#DFD6C7', overflow: 'hidden' }}>
-      <PaperGrain opacity={0.09} />
-      <GentleDrift amp={0.3}>
-        <SafeColumn gap={40}>
-          {kicker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 30, letterSpacing: 2.6, color: '#5A4F42' }}>{kicker.toUpperCase()}</div> : null}
-          <div style={{ position: 'relative', transform: `rotate(-1.5deg) translateY(${((1 - drop) * 84).toFixed(1)}px) scale(${(0.94 + 0.06 * drop).toFixed(3)})`, filter: 'drop-shadow(0 28px 34px rgba(32,24,16,0.28))' }}>
-            <div style={{ position: 'absolute', left: 68, top: -20, width: 150, height: 44, background: 'rgba(248,236,196,0.82)', transform: 'rotate(-6deg)', zIndex: 4 }} />
-            <div style={{ position: 'absolute', right: 64, top: -18, width: 140, height: 42, background: 'rgba(248,236,196,0.82)', transform: 'rotate(8deg)', zIndex: 4 }} />
-            <div style={{ background: '#FBF8F1', color: '#1B1815', padding: '76px 54px 84px', clipPath: TORN_EDGE }}>
-              {docHeader ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 2, color: '#7D7265', borderBottom: '2px solid #D9D1C2', paddingBottom: 12, marginBottom: 34 }}>{docHeader.toUpperCase()}</div> : null}
-              <div style={{ fontFamily: 'NyuwanSerif', fontSize: fitType(`${beforeText} ${highlightText} ${afterText} ${underlineWord ?? ''}`, 112, 54, 5, 708, 0.47), lineHeight: 1.22 }}>
-              “{beforeText}{' '}
-              <span
-                style={{
-                  backgroundImage: `linear-gradient(104deg, ${markerColor} 0%, ${markerColor} 100%)`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundSize: `${(swipe * 100).toFixed(1)}% 86%`,
-                  backgroundPosition: '0 62%',
-                  padding: '2px 8px',
-                  fontWeight: 700,
-                }}
-              >
-                {highlightText}
-              </span>{' '}
-              {afterText}
-              {underlineWord ? (
-                <>
-                  {' '}
-                  <span style={{ position: 'relative', display: 'inline-block', fontStyle: 'italic' }}>
-                    {underlineWord}
-                    <svg viewBox="0 0 220 34" style={{ position: 'absolute', left: -8, right: -8, bottom: -14, width: '112%', height: 30 }}>
-                      <path d="M6,22 Q105,4 214,18" fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round" strokeDasharray={240} strokeDashoffset={240 * (1 - drawU)} />
-                    </svg>
-                  </span>
-                </>
-              ) : null}
-              ”
+    <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 85% 70% at 50% 45%, #D8CEBC 0%, #BFAEA0 64%, #9C8B7C 100%)', overflow: 'hidden' }}>
+      <PaperGrain opacity={0.12} />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: 'linear-gradient(rgba(34,26,18,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,26,18,0.06) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+          pointerEvents: 'none',
+        }}
+      />
+      <GentleDrift amp={0.28}>
+        {kicker ? (
+          <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2.8, color: '#3F352B', fontWeight: 700 }}>
+            ● {kicker.toUpperCase()}
+          </div>
+        ) : null}
+
+        <div
+          style={{
+            position: 'absolute',
+            left: SAFE_9_16.left,
+            right: SAFE_9_16.right,
+            top: 330,
+            height: 1045,
+            transform: `scale(${zoom.toFixed(4)}) translateY(${((1 - drop) * 76).toFixed(1)}px)`,
+          }}
+        >
+          {/* Under-sheet: second newsprint article peeking behind at +2.4deg */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: '14px -8px -10px 10px',
+              background: '#EAE0CC',
+              transform: 'rotate(2.4deg)',
+              boxShadow: '0 22px 46px rgba(24,18,12,0.28)',
+              border: '1.5px solid rgba(34,26,18,0.16)',
+              padding: '38px 44px',
+              opacity: 0.94,
+            }}
+          >
+            <div style={{ borderTop: '4px solid rgba(28,24,20,0.35)', borderBottom: '1.5px solid rgba(28,24,20,0.22)', height: 22 }} />
+          </div>
+
+          {/* Primary torn newsprint clipping */}
+          <div style={{ position: 'relative', width: '100%', height: '100%', transform: 'rotate(-1.2deg)', filter: 'drop-shadow(0 28px 38px rgba(24,18,12,0.34))' }}>
+            <div style={{ position: 'absolute', left: 74, top: -24, width: 176, height: 46, background: 'rgba(246,232,188,0.86)', transform: 'rotate(-6deg)', zIndex: 5, boxShadow: '0 3px 8px rgba(0,0,0,0.14)' }} />
+            <div style={{ position: 'absolute', right: 74, top: -20, width: 166, height: 44, background: 'rgba(246,232,188,0.86)', transform: 'rotate(7deg)', zIndex: 5, boxShadow: '0 3px 8px rgba(0,0,0,0.14)' }} />
+
+            <svg viewBox="0 0 904 1060" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}>
+              <path
+                d="M0,18 L38,6 L78,22 L126,8 L178,20 L236,4 L298,22 L362,6 L428,24 L496,10 L562,22 L630,4 L698,20 L768,8 L842,24 L878,10 L904,20 L904,1036 L854,1054 L796,1036 L732,1052 L668,1034 L602,1050 L530,1034 L460,1052 L388,1036 L318,1054 L246,1038 L178,1054 L112,1034 L54,1052 L0,1038 Z"
+                fill="#FBF7EE"
+              />
+            </svg>
+
+            <div style={{ position: 'absolute', inset: '58px 56px 64px', color: '#1A1714', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ borderTop: '6px solid #1A1714', borderBottom: '2px solid #1A1714', padding: '10px 0', minHeight: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  {docHeader ? <span style={{ fontFamily: 'NyuwanMono', fontWeight: 700, fontSize: 22, letterSpacing: 2.4, color: '#1A1714' }}>{docHeader.toUpperCase()}</span> : <span />}
+                  <span style={{ width: 54, height: 8, background: accent, display: 'inline-block' }} />
+                </div>
+
+                <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 12, opacity: 0.2 }}>
+                  {bgLinesTop.map((w, idx) => (
+                    <div key={idx} style={{ height: 14, width: `${w}%`, borderRadius: 2, background: '#1A1714' }} />
+                  ))}
+                </div>
               </div>
-              {marginNote ? <div style={{ marginTop: 40, textAlign: 'right', opacity: drawU, fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 50, color: accent, transform: 'rotate(-3deg)' }}>{marginNote}</div> : null}
+
+              <div style={{ position: 'relative', borderLeft: `6px solid ${accent}`, paddingLeft: 28, margin: '12px 0' }}>
+                <div style={{ position: 'absolute', right: 8, top: -64, fontFamily: 'NyuwanSerif', fontSize: 280, lineHeight: 0.8, color: '#1A1714', opacity: 0.055, pointerEvents: 'none', userSelect: 'none' }}>”</div>
+                <div style={{ fontFamily: 'NyuwanSerif', fontSize: quoteSize, lineHeight: 1.24, letterSpacing: -1, color: '#141210' }}>
+                  “{beforeText}{' '}
+                  <span
+                    style={{
+                      backgroundImage: `linear-gradient(104deg, ${markerColor} 0%, ${markerColor} 100%)`,
+                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: `${(swipe * 100).toFixed(1)}% 88%`,
+                      backgroundPosition: '0 64%',
+                      padding: '2px 8px',
+                      fontWeight: 700,
+                      boxDecorationBreak: 'clone',
+                      WebkitBoxDecorationBreak: 'clone',
+                    }}
+                  >
+                    {highlightText}
+                  </span>{' '}
+                  {afterText}
+                  {underlineWord ? (
+                    <>
+                      {' '}
+                      <span style={{ position: 'relative', display: 'inline-block', fontStyle: 'italic' }}>
+                        {underlineWord}
+                        <svg viewBox="0 0 220 34" style={{ position: 'absolute', left: -6, right: -6, bottom: -14, width: '108%', height: 32 }}>
+                          <path d="M6,22 Q105,4 214,18" fill="none" stroke={accent} strokeWidth="7" strokeLinecap="round" strokeDasharray={240} strokeDashoffset={240 * (1 - drawU)} />
+                        </svg>
+                      </span>
+                    </>
+                  ) : null}
+                  ”
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, opacity: 0.18, marginBottom: 26 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+                    {bgLinesBotLeft.map((w, idx) => (
+                      <div key={idx} style={{ height: 12, width: `${w}%`, borderRadius: 2, background: '#1A1714' }} />
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+                    {bgLinesBotRight.map((w, idx) => (
+                      <div key={idx} style={{ height: 12, width: `${w}%`, borderRadius: 2, background: '#1A1714' }} />
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ borderTop: '2.5px solid #1A1714', paddingTop: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 }}>
+                  <div style={{ width: 176, height: 50, background: 'repeating-linear-gradient(90deg, #1A1714 0 4px, transparent 4px 8px, #1A1714 8px 14px, transparent 14px 19px)' }} />
+                  {marginNote ? (
+                    <div
+                      style={{
+                        border: `4.5px solid ${accent}`,
+                        color: accent,
+                        padding: '8px 20px',
+                        fontFamily: 'NyuwanMono',
+                        fontWeight: 700,
+                        fontSize: 24,
+                        letterSpacing: 2.2,
+                        transform: `rotate(-4deg) scale(${(0.75 + 0.25 * stampPop).toFixed(3)})`,
+                        opacity: stampPop,
+                        background: `${accent}0E`,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {marginNote.replace(/^←\s*/, '').toUpperCase()}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
-        </SafeColumn>
+        </div>
       </GentleDrift>
     </div>
   );
 };
 
-/** Style 38 — NYT Frame-by-Frame Annotation (all copy & callouts strictly inside SAFE_9_16!). */
+/** Style 38 — NYT Frame-by-Frame Annotation (symmetric viewfinder & smart callouts over live footage). */
 export const NytFrameAnnotate: React.FC<{
   timecode?: string;
   targetX: number;
@@ -567,7 +674,6 @@ export const NytFrameAnnotate: React.FC<{
   calloutKicker,
   calloutTitle,
   calloutX = targetX > 540 ? SAFE_9_16.left : 470,
-  // Above the target when there is room: a point on the head must not drop its label over the face.
   calloutY = targetY > 900 ? targetY - 330 : targetY >= 460 ? SAFE_9_16.top : targetY + 200,
   secondaryX,
   secondaryY,
@@ -581,14 +687,15 @@ export const NytFrameAnnotate: React.FC<{
   const pulse = 1 + Math.sin(f * 0.22) * 0.06;
   const lineP = interpolate(f, [4, 20], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   const below = calloutY > targetY;
-  const safeCalloutX = Math.min(590, Math.max(SAFE_9_16.left, calloutX));
-  const safeSecLeft = secondaryX !== undefined ? Math.min(640, Math.max(SAFE_9_16.left, secondaryX + 70)) : 600;
+  const safeCalloutX = Math.min(640, Math.max(SAFE_9_16.left, calloutX));
+  const safeSecLeft = secondaryX !== undefined ? Math.min(720, Math.max(SAFE_9_16.left, secondaryX + 80)) : 660;
+  const rightEdge = 1080 - SAFE_9_16.right;
 
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,12,16,0.16)' }} />
       <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-        <path d={`M${SAFE_9_16.left},${SAFE_9_16.top + 38} L${SAFE_9_16.left},${SAFE_9_16.top - 10} L${SAFE_9_16.left + 44},${SAFE_9_16.top - 10} M${1080 - SAFE_9_16.right},${SAFE_9_16.top + 38} L${1080 - SAFE_9_16.right},${SAFE_9_16.top - 10} L${1080 - SAFE_9_16.right - 44},${SAFE_9_16.top - 10}`} fill="none" stroke="rgba(255,255,255,0.52)" strokeWidth="2.5" />
+        <path d={`M${SAFE_9_16.left},${SAFE_9_16.top + 38} L${SAFE_9_16.left},${SAFE_9_16.top - 10} L${SAFE_9_16.left + 44},${SAFE_9_16.top - 10} M${rightEdge},${SAFE_9_16.top + 38} L${rightEdge},${SAFE_9_16.top - 10} L${rightEdge - 44},${SAFE_9_16.top - 10}`} fill="none" stroke="rgba(255,255,255,0.52)" strokeWidth="2.5" />
         <circle cx={targetX} cy={targetY} r={74 * pulse} fill="none" stroke={accent} strokeWidth="3.5" strokeDasharray="10 8" opacity={p} />
         <circle cx={targetX} cy={targetY} r="7" fill={accent} opacity={p} />
         <polyline
@@ -602,7 +709,7 @@ export const NytFrameAnnotate: React.FC<{
         {secondaryX !== undefined && secondaryY !== undefined && secondaryLabel ? (
           <>
             <polyline
-              points={`${secondaryX},${secondaryY} ${secondaryX + 38},${secondaryY - 122} ${safeSecLeft},${secondaryY - 122}`}
+              points={`${secondaryX},${secondaryY} ${secondaryX + 46},${secondaryY - 122} ${safeSecLeft},${secondaryY - 122}`}
               fill="none"
               stroke="rgba(255,255,255,0.75)"
               strokeWidth="2.5"
@@ -615,27 +722,27 @@ export const NytFrameAnnotate: React.FC<{
 
       {timecode ? <div style={{ position: 'absolute', left: SAFE_9_16.left, top: SAFE_9_16.top + 10, fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 2, color: accent, fontWeight: 700, opacity: p }}>● {timecode}</div> : null}
 
-      <div style={{ position: 'absolute', left: safeCalloutX + 4, top: calloutY, background: 'rgba(10,12,14,0.84)', borderLeft: `4px solid ${accent}`, padding: '14px 22px', maxWidth: 1080 - SAFE_9_16.right - safeCalloutX - 4, opacity: lineP, transform: `translateX(${((1 - lineP) * -18).toFixed(1)}px)` }}>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, color: accent, letterSpacing: 2 }}>{calloutKicker.toUpperCase()}</div>
-        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: 50, lineHeight: 1.05, color: '#FFF' }}>{calloutTitle}</div>
+      <div style={{ position: 'absolute', left: safeCalloutX + 4, top: calloutY, background: 'rgba(10,12,14,0.84)', borderLeft: `4px solid ${accent}`, padding: '14px 22px', maxWidth: rightEdge - safeCalloutX - 4, opacity: lineP, transform: `translateX(${((1 - lineP) * -18).toFixed(1)}px)` }}>
+        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent, letterSpacing: 2 }}>{calloutKicker.toUpperCase()}</div>
+        <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: 48, lineHeight: 1.05, color: '#FFF' }}>{calloutTitle}</div>
       </div>
 
       {secondaryX !== undefined && secondaryY !== undefined && secondaryLabel ? (
-        <div style={{ position: 'absolute', left: safeSecLeft, top: secondaryY - 146, fontFamily: 'NyuwanMono', fontSize: 28, color: '#FFF', background: 'rgba(10,12,14,0.84)', border: '1px solid rgba(255,255,255,0.35)', padding: '8px 12px', opacity: lineP, maxWidth: 235 }}>
+        <div style={{ position: 'absolute', left: safeSecLeft, top: secondaryY - 146, fontFamily: 'NyuwanMono', fontSize: 26, color: '#FFF', background: 'rgba(10,12,14,0.84)', border: '1px solid rgba(255,255,255,0.35)', padding: '8px 14px', opacity: lineP, maxWidth: 260 }}>
           {secondaryLabel.toUpperCase()}
         </div>
       ) : null}
 
       {summary ? (
-        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom + 8, borderTop: '2px solid rgba(255,255,255,0.72)', paddingTop: 14, opacity: p }}>
-          <div style={{ fontFamily: 'NyuwanSerif', fontSize: 50, color: '#FFF', lineHeight: 1.12, textShadow: '0 4px 16px rgba(0,0,0,0.85)' }}>{summary}</div>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom + 10, borderTop: '2px solid rgba(255,255,255,0.72)', paddingTop: 14, opacity: p }}>
+          <div style={{ fontFamily: 'NyuwanSerif', fontSize: 48, color: '#FFF', lineHeight: 1.14, textShadow: '0 4px 16px rgba(0,0,0,0.85)' }}>{summary}</div>
         </div>
       ) : null}
     </div>
   );
 };
 
-/** Style 39 — Neo-Brutalist Swiss Poster (zero radius, high contrast, all copy inside SAFE_9_16!). */
+/** Style 39 — Neo-Brutalist Swiss Poster (centered, full-width bold impact across top..bottom!). */
 export const BrutalistSwissPoster: React.FC<{
   kicker?: string;
   tag?: string;
@@ -652,7 +759,6 @@ export const BrutalistSwissPoster: React.FC<{
   const slam1 = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
   const slam2 = spring({ frame: Math.max(0, f - 6), fps, config: SPRING_PRESETS.snappy });
   const slab = spring({ frame: Math.max(0, f - 14), fps, config: SPRING_PRESETS.snappy });
-  // Each line fills the width on its own, so a short word gets as loud as the space allows.
   const size = lines.map((l) => fitType(l, 380, 90, 1, SAFE_9_16.width, 0.58));
 
   return (
@@ -671,9 +777,9 @@ export const BrutalistSwissPoster: React.FC<{
         <div style={{ margin: `0 -${SAFE_9_16.right + 30}px 0 -${SAFE_9_16.left + 30}px`, background: '#0B0B0B', padding: `24px ${SAFE_9_16.right + 30}px 24px ${SAFE_9_16.left + 30}px`, transform: `rotate(-3.5deg) scaleX(${slam2.toFixed(3)})`, fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(ribbonText, 84, 48, 1, SAFE_9_16.width, 0.66), color: bgColor, letterSpacing: -1.8, textAlign: 'center', whiteSpace: 'nowrap' }}>
           {ribbonText.toUpperCase()}
         </div>
-        <div style={{ marginRight: 16, marginBottom: 20, border: '6px solid #0B0B0B', background: '#FAF8F4', padding: '30px 32px', boxShadow: '16px 16px 0px #0B0B0B', transform: `translateY(${((1 - slab) * 100).toFixed(1)}px)`, opacity: slab, color: '#0B0B0B' }}>
+        <div style={{ marginRight: 16, marginBottom: 16, border: '6px solid #0B0B0B', background: '#FAF8F4', padding: '30px 34px', boxShadow: '16px 16px 0px #0B0B0B', transform: `translateY(${((1 - slab) * 100).toFixed(1)}px)`, opacity: slab, color: '#0B0B0B' }}>
           {verdictLabel ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, letterSpacing: 3, fontWeight: 700, marginBottom: 8 }}>{verdictLabel.toUpperCase()}</div> : null}
-          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(verdict, 140, 64, 2, 724, 0.64), letterSpacing: -3.5, lineHeight: 0.92 }}>{verdict.toUpperCase()}</div>
+          <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(verdict, 140, 64, 2, SAFE_9_16.width - 92, 0.64), letterSpacing: -3.5, lineHeight: 0.92 }}>{verdict.toUpperCase()}</div>
           {footLeft || footRight ? (
             <div style={{ fontFamily: 'NyuwanMono', fontSize: 28, marginTop: 18, borderTop: '4px solid #0B0B0B', paddingTop: 14, display: 'flex', justifyContent: 'space-between' }}>
               <span>{footLeft?.toUpperCase()}</span>
