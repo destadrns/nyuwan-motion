@@ -18,7 +18,7 @@ class CleanPrevious(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         for name in (
             f"raw/{NEW}/source.mp4", f"raw/{OLD}/source.mp4", f"projects/{NEW}/plan.json", f"projects/{OLD}/plan.json",
-            f"projects/{OLD}/render-work/a/x.mp4", f"projects/{SLUG}/plan.json", "projects/motion-memory.json",
+            f"projects/{OLD}/render-work/a/x.mp4", f"projects/{OLD}/art.tsx", f"projects/{OLD}/render-work/cut.py", f"projects/{SLUG}/plan.json", "projects/motion-memory.json",
             f"public/media/{NEW}/a.mp4", f"public/media/{OLD}/a.mp4", "public/media/broll.mp4",
             f"output/{NEW}/a.mp4", f"output/{OLD}/a.mp4", f"output/{OLD}/note.txt", "shared/font.ttf",
         ):
@@ -52,6 +52,8 @@ class CleanPrevious(unittest.TestCase):
             self.assertTrue((self.root / area / NEW).exists(), area)
         for name in (f"projects/{SLUG}/plan.json", "projects/motion-memory.json", "public/media/broll.mp4", "shared/font.ttf"):
             self.assertTrue((self.root / name).is_file(), name)
+        for name in ("art.tsx", "render-work/cut.py"):
+            self.assertTrue((self.root / "projects/arsip-gaya" / OLD / name).is_file(), name)
         self.run_it("-IncludeFinal", "-Apply")
 
 

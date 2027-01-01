@@ -40,6 +40,14 @@ export const SAFE_9_16 = {
   width: 816,
 } as const;
 
+/** Largest size at which `text` fits `lines` lines of `width`, and its longest word fits one line. */
+export const fitType = (text: string, max: number, min = 40, lines = 2, width: number = SAFE_9_16.width, ratio = 0.56): number => {
+  const longest = Math.max(1, ...text.split(/\s+/).map((w) => w.length));
+  // Wrapping rarely fills a line, so several lines hold about 85% of their width.
+  const room = (width * lines * (lines > 1 ? 0.85 : 1)) / (Math.max(1, text.length) * ratio);
+  return Math.round(Math.max(min, Math.min(max, room, width / (longest * ratio))));
+};
+
 /** Dual-surface WCAG-readable editorial palettes auto-matched to video topic (mirrors scripts/adaptive_palette.py). */
 export const ADAPTIVE_PALETTES: Record<string, AdaptivePalette> = {
   'finansial-editorial': { name: 'finansial-editorial', lightBg: '#F4F1EA', darkBg: '#0B1612', surface: '#13221D', inkOnLight: '#111A16', inkOnDark: '#F5F2EB', accent: '#0E8A63', accentBright: '#27C492', accent2: '#D9A441' },

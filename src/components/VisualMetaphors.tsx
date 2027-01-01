@@ -57,15 +57,13 @@ const BreathFrame: React.FC<{ amp?: number; children: React.ReactNode }> = ({ am
   );
 };
 
-const TopRule: React.FC<{ kicker: string; rightTag: string; accent: string; light?: boolean }> = ({
+const TopRule: React.FC<{ kicker?: string; accent: string; light?: boolean }> = ({
   kicker,
-  rightTag,
   accent,
   light = false,
 }) => (
-  <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, borderTop: `3px solid ${accent}`, paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, color: light ? '#4B463F' : 'rgba(244,241,234,0.72)' }}>
-    <span style={{ color: accent, fontWeight: 700 }}>{kicker.toUpperCase()}</span>
-    <span>{rightTag.toUpperCase()}</span>
+  <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, borderTop: `3px solid ${accent}`, paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2.5, color: light ? '#4B463F' : 'rgba(244,241,234,0.72)' }}>
+    <span style={{ color: accent, fontWeight: 700 }}>{kicker?.toUpperCase()}</span>
   </div>
 );
 
@@ -83,7 +81,7 @@ export const BalanceScaleMetaphor: React.FC<{
   tiltDeg = 11,
   accent = '#27C492',
   secondary = '#E85A34',
-  kicker = 'PERBANDINGAN',
+  kicker,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -98,7 +96,6 @@ export const BalanceScaleMetaphor: React.FC<{
   const rx = cx + Math.cos(rad) * arm;
   const ry = cy + Math.sin(rad) * arm;
   const leftHeavy = tiltDeg < 0;
-  const winner = leftHeavy ? leftLabel : rightLabel;
   const winCol = leftHeavy ? secondary : accent;
   const leftWeight = leftHeavy ? 72 : 34;
   const rightWeight = leftHeavy ? 34 : 72;
@@ -107,10 +104,9 @@ export const BalanceScaleMetaphor: React.FC<{
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       <StudioBackdrop accent={accent} secondary={secondary} />
       <BreathFrame>
-        <TopRule kicker={kicker} rightTag="OPSI A VS B" accent={accent} />
+        <TopRule kicker={kicker} accent={accent} />
 
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 292, textAlign: 'center', opacity: enter, transform: `translateY(${((1 - enter) * 20).toFixed(1)}px)` }}>
-          <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 44, color: 'rgba(244,241,234,0.82)' }}>lebih berat ke mana?</div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 78, color: '#FAF8F4', letterSpacing: -2.2, lineHeight: 0.98, marginTop: 6 }}>
             <span style={{ color: secondary }}>{leftLabel}</span>
             <span style={{ fontFamily: 'NyuwanMono', fontSize: 28, color: 'rgba(255,255,255,0.42)', margin: '0 22px', verticalAlign: 'middle' }}>VS</span>
@@ -171,17 +167,6 @@ export const BalanceScaleMetaphor: React.FC<{
           <circle cx={cx} cy={cy} r="10" fill={winCol} />
         </svg>
 
-        {/* Bottom editorial comparison strip */}
-        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 1126, background: 'rgba(19,25,34,0.88)', backdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,0.14)', borderRadius: 24, padding: '24px 30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 24px 54px rgba(0,0,0,0.48)' }}>
-          <div>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, letterSpacing: 2.5, color: 'rgba(255,255,255,0.55)' }}>BOBOT DOMINAN</div>
-            <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 44, color: winCol, letterSpacing: -1.2, marginTop: 4 }}>{winner}</div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, letterSpacing: 2, color: 'rgba(255,255,255,0.55)' }}>KEMIRINGAN</div>
-            <div style={{ fontFamily: 'NyuwanMono', fontWeight: 700, fontSize: 36, color: '#FAF8F4', fontVariantNumeric: 'tabular-nums', marginTop: 4 }}>{Math.abs(Math.round(swing))}°</div>
-          </div>
-        </div>
       </BreathFrame>
     </div>
   );
@@ -189,24 +174,26 @@ export const BalanceScaleMetaphor: React.FC<{
 
 /** Editorial capital / energy / time leakage conduit (zero cartoon plumbing!). */
 export const LeakyPipeMetaphor: React.FC<{
-  sourceLabel?: string;
-  leakLabel?: string;
+  sourceLabel: string;
+  leakLabel: string;
+  /** Share lost, as said in the dialogue. */
+  lossPct: number;
   accent?: string;
   leakColor?: string;
-}> = ({ sourceLabel = 'ALIRAN', leakLabel = 'BOCOR', accent = '#3B82F6', leakColor = '#EF4444' }) => {
+}> = ({ sourceLabel, leakLabel, lossPct: lossTarget, accent = '#3B82F6', leakColor = '#EF4444' }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame: f, fps, config: SPRING_PRESETS.smooth });
-  const lossPct = Math.round(interpolate(f, [6, 48], [18, 52], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) }));
+  const lossPct = Math.round(interpolate(f, [6, 48], [0, lossTarget], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) }));
   const keepPct = 100 - lossPct;
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       <StudioBackdrop accent={leakColor} secondary={accent} />
       <BreathFrame>
-        <TopRule kicker="ARUS & RISIKO" rightTag="KEBOCORAN" accent={leakColor} />
+        <TopRule accent={leakColor} />
 
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 300, opacity: enter, transform: `translateY(${((1 - enter) * 20).toFixed(1)}px)` }}>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 3, color: accent }}>{sourceLabel.toUpperCase()}</div>
+          <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent }}>{sourceLabel.toUpperCase()}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 22, marginTop: 6 }}>
             <span style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 112, color: leakColor, letterSpacing: -4, lineHeight: 0.9, fontVariantNumeric: 'tabular-nums' }}>-{lossPct}%</span>
             <span style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 48, color: 'rgba(255,255,255,0.88)' }}>{leakLabel.toLowerCase()}</span>
@@ -257,21 +244,16 @@ export const LeakyPipeMetaphor: React.FC<{
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 992, background: 'rgba(18,22,30,0.9)', backdropFilter: 'blur(20px)', border: `1.5px solid ${leakColor}55`, borderRadius: 28, padding: '28px 34px', boxShadow: '0 26px 56px rgba(0,0,0,0.5)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
             <div>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: accent, letterSpacing: 2 }}>TERSISA AMAN</div>
               <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 56, color: '#FAF8F4', fontVariantNumeric: 'tabular-nums' }}>{keepPct}%</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: leakColor, letterSpacing: 2 }}>{leakLabel.toUpperCase()}</div>
+              <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: leakColor, letterSpacing: 2 }}>{leakLabel.toUpperCase()}</div>
               <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 56, color: leakColor, fontVariantNumeric: 'tabular-nums' }}>{lossPct}%</div>
             </div>
           </div>
           <div style={{ height: 18, borderRadius: 99, background: 'rgba(255,255,255,0.1)', overflow: 'hidden', display: 'flex' }}>
             <div style={{ width: `${keepPct}%`, height: '100%', background: accent }} />
             <div style={{ width: `${lossPct}%`, height: '100%', background: leakColor }} />
-          </div>
-          <div style={{ marginTop: 18, fontFamily: 'NyuwanMono', fontSize: 18, letterSpacing: 1.8, color: 'rgba(255,255,255,0.6)', display: 'flex', justifyContent: 'space-between' }}>
-            <span>INPUT 100%</span>
-            <span style={{ color: leakColor }}>● PERLU DITAHAN</span>
           </div>
         </div>
       </BreathFrame>
@@ -281,10 +263,10 @@ export const LeakyPipeMetaphor: React.FC<{
 
 /** Grounded architectural cause-effect domino sequence with contact shadows & shockwaves. */
 export const DominoChainMetaphor: React.FC<{
-  label?: string;
+  label: string;
   accent?: string;
   count?: number;
-}> = ({ label = 'EFEK BERANTAI', accent = '#F0B429', count = 5 }) => {
+}> = ({ label, accent = '#F0B429', count = 5 }) => {
   const f = useCurrentFrame();
   const safeCount = Math.max(3, Math.min(6, count));
   const startX = 148;
@@ -295,10 +277,9 @@ export const DominoChainMetaphor: React.FC<{
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       <StudioBackdrop accent={accent} secondary="#E85A34" light />
       <BreathFrame>
-        <TopRule kicker={label} rightTag={`0${activeStep} / 0${safeCount}`} accent="#C8282B" light />
+        <TopRule accent="#C8282B" light />
 
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 300 }}>
-          <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 48, color: '#3F3A34' }}>satu pemicu memicu sisanya</div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 82, color: '#141311', letterSpacing: -2.8, lineHeight: 0.96, marginTop: 6 }}>{label.toUpperCase()}</div>
         </div>
 
@@ -345,7 +326,7 @@ export const DominoChainMetaphor: React.FC<{
             return (
               <div key={i} style={{ flex: 1 }}>
                 <div style={{ height: 10, borderRadius: 99, background: lit ? (i === 0 ? '#C8282B' : i === safeCount - 1 ? accent : '#141311') : 'rgba(20,19,17,0.16)' }} />
-                <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: lit ? '#141311' : 'rgba(20,19,17,0.42)', marginTop: 10 }}>0{i + 1}</div>
+                <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: lit ? '#141311' : 'rgba(20,19,17,0.42)', marginTop: 10 }}>0{i + 1}</div>
               </div>
             );
           })}
@@ -357,10 +338,10 @@ export const DominoChainMetaphor: React.FC<{
 
 /** Precision Swiss radial + calibrated bar gauge instrument (zero wobbly rectangles!). */
 export const FillGaugeMetaphor: React.FC<{
-  targetPct?: number;
-  label?: string;
+  targetPct: number;
+  label: string;
   accent?: string;
-}> = ({ targetPct = 86, label = 'KAPASITAS PENUH', accent = '#27C492' }) => {
+}> = ({ targetPct, label, accent = '#27C492' }) => {
   const f = useCurrentFrame();
   const clamped = Math.max(0, Math.min(100, targetPct));
   const lvl = interpolate(f, [2, 34], [0, clamped], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
@@ -370,13 +351,12 @@ export const FillGaugeMetaphor: React.FC<{
   const offset = dash * (1 - lvl / 100);
   const segs = 20;
   const litSegs = Math.round((lvl / 100) * segs);
-  const status = clamped <= 15 ? 'KONSERVATIF' : clamped <= 50 ? 'TERUKUR' : 'TINGGI';
 
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       <StudioBackdrop accent={accent} secondary={clamped >= 75 ? '#EF4444' : '#3B82F6'} />
       <BreathFrame>
-        <TopRule kicker="UKURAN ALOKASI" rightTag={`STATUS · ${status}`} accent={accent} />
+        <TopRule accent={accent} />
 
         {/* Central radial precision dial */}
         <div style={{ position: 'absolute', left: 0, right: 0, top: 270, height: 640, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -404,9 +384,6 @@ export const FillGaugeMetaphor: React.FC<{
             <text x="320" y="346" textAnchor="middle" fill="#FAF8F4" fontFamily="NyuwanDisplay" fontWeight="800" fontSize="148" letterSpacing="-6">
               {Math.round(lvl)}%
             </text>
-            <text x="320" y="406" textAnchor="middle" fill={accent} fontFamily="NyuwanMono" fontSize="22" letterSpacing="4">
-              {clamped}% / 100%
-            </text>
           </svg>
         </div>
 
@@ -414,17 +391,11 @@ export const FillGaugeMetaphor: React.FC<{
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: 960, background: 'rgba(18,24,33,0.9)', backdropFilter: 'blur(20px)', border: '1.5px solid rgba(255,255,255,0.15)', borderRadius: 28, padding: '28px 32px', boxShadow: '0 24px 54px rgba(0,0,0,0.48)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
             <span style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 38, color: '#FAF8F4', letterSpacing: -0.8 }}>{label.toUpperCase()}</span>
-            <span style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: accent, border: `1.5px solid ${accent}88`, borderRadius: 99, padding: '6px 16px' }}>{status}</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${segs}, 1fr)`, gap: 6, height: 34 }}>
             {Array.from({ length: segs }).map((_, i) => (
               <div key={i} style={{ borderRadius: 6, background: i < litSegs ? accent : 'rgba(255,255,255,0.1)', opacity: i < litSegs ? 0.55 + (i / segs) * 0.45 : 1 }} />
             ))}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 17, color: 'rgba(255,255,255,0.5)', marginTop: 12 }}>
-            <span>0% AMAN</span>
-            <span>50% SEDANG</span>
-            <span>100% PENUH</span>
           </div>
         </div>
       </BreathFrame>

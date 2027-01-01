@@ -202,6 +202,13 @@ COMPONENT_TO_STYLE: dict[str, str] = {
 
 STYLE_FORM: dict[str, str] = {k: form for _, k, _, _, _, form, _, _ in STYLES}
 STYLE_LAYER: dict[str, str] = {k: lm for _, k, _, lm, _, _, _, _ in STYLES}
+# Components that fill the frame and hide the speaker.
+FACE_HIDING: set[str] = {
+    c for c, k in COMPONENT_TO_STYLE.items() if STYLE_LAYER.get(k) == "full-scene" or k.startswith("metaphor:")
+} | {"PaperCollageScene", "ShapeMorphScene", "ParallaxDioramaScene", "ZoomOutChartScene", "MinimalBreathScene"}
+FACE_HIDDEN_MAX = 0.35  # share of a clip; approved clips stayed below this
+FACE_HIDDEN_RUN = 8.0  # seconds in a row
+FULL_CARDS_MAX = 2  # ready-made full-screen cards per clip
 STYLE_OPENERS = {"chapter-card", "magazine-cover", "micro-accent", "talk-show-hud"}
 SHARED_ASSET_ALLOW = ("sfx/", "watermark", "bd-watermark", "prop_crumpled.png", "prop_stamp.png")
 BANNED_SFX = ("whip_zoom.wav",)
@@ -471,10 +478,21 @@ def recommend_batch(
             alt = [p for p in pool if p["layerMode"] == want and p["key"] not in {x["key"] for x in picks}]
             if alt:
                 picks[-1] = alt[0]
+        # Keep the face on screen: one full-screen style per clip, the rest move around the speaker
+        seen_full = False
+        for i, p in enumerate(picks):
+            if p["layerMode"] != "full-scene":
+                continue
+            if seen_full:
+                live = next((c for c in pool if c["layerMode"] != "full-scene" and c["key"] not in {x["key"] for x in picks}), None)
+                if live:
+                    picks[i] = live
+            seen_full = True
         # Guarantee each clip brings fresh styles when available in pool
         for i, p in enumerate(picks):
             if batch_used.get(p["key"], 0) >= 1 and len(pool) > len(picks):
-                fresh = next((c for c in pool if c["key"] not in {x["key"] for x in picks} and batch_used.get(c["key"], 0) == 0 and c["hits"] > 0), None)
+                fresh = next((c for c in pool if c["key"] not in {x["key"] for x in picks} and batch_used.get(c["key"], 0) == 0 and c["hits"] > 0
+                              and (c["layerMode"] == p["layerMode"] or c["layerMode"] != "full-scene")), None)
                 if fresh:
                     picks[i] = fresh
         for p in picks:
@@ -520,6 +538,46 @@ def _find_matching_seq_end(body: str, open_end: int) -> int:
     return len(body)
 
 
+def _own_full_scenes(batch: Path) -> set[str]:
+    """Scenes drawn for this batch in art.tsx that fill the frame through its <Scene> wrapper."""
+    art = batch.parent / "art.tsx"
+    if not art.is_file():
+        return set()
+    blocks = re.finditer(r"^export const (\w+)\b.*?(?=^export const |\Z)", art.read_text(encoding="utf-8"), re.M | re.S)
+    return {"Scene"} | {m[1] for m in blocks if re.search(r"<Scene\b", m[0])}
+
+
+def _clip_seconds(source: str, cname: str, body: str, fps: float) -> float | None:
+    m = re.search(r"\bend=\{([\d.]+)\}", body)
+    if m:
+        return float(m[1])
+    comp = next((t for t in re.findall(r"<Composition\b[^>]*>", source) if re.search(rf"component=\{{{cname}\}}", t)), "")
+    m = re.search(r"durationInFrames=\{(?:fAt\(([\d.]+)\)|(\d+))\}", comp)
+    return (float(m[1]) if m[1] else int(m[2]) / fps) if m else None
+
+
+def _face_hidden(body: str, fps: float, hiding: set[str]) -> tuple[list[tuple[float, float]], int]:
+    """Merged time ranges without the speaker, and how many ready-made cards caused them."""
+    spans: list[tuple[float, float]] = []
+    cards = 0
+    for m in re.finditer(r"<Sequence\s+from=\{(?:fAt\(([\d.]+)\)|(\d+))\}\s+durationInFrames=\{(?:fAt\(([\d.]+)\)|(\d+))\}>", body):
+        seg = body[m.end():_find_matching_seq_end(body, m.end())]
+        names = set(re.findall(r"<(?:\w+\.)?([A-Z]\w+)", seg))
+        if not names & hiding or names & {"MattedSpeaker", "Fg", "Sequence"}:
+            continue
+        cards += bool(names & FACE_HIDING)
+        a = float(m[1]) if m[1] else int(m[2]) / fps
+        b = a + (float(m[3]) if m[3] else int(m[4]) / fps)
+        spans.append((a, b))
+    merged: list[tuple[float, float]] = []
+    for a, b in sorted(spans):
+        if merged and a <= merged[-1][1] + 0.05:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return merged, cards
+
+
 def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
     """Hard pre-render linter for Remotion batch compositions."""
     source = path.read_text(encoding="utf-8")
@@ -554,6 +612,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
     if re.search(r"<Audio\b[^>]*\*\s*30\b", source):
         errors.append({"clip": "BATCH", "code": "hardcoded-30fps-audio", "detail": "Raw <Audio> hardcodes * 30; use RealSfxTrack (useVideoConfig().fps)."})
 
+    hiding = FACE_HIDING | _own_full_scenes(path)
     no_mark = re.search(r"//\s*tanpa watermark\s*:\s*\S", source, re.I)
 
     for cname, body in clips:
@@ -579,6 +638,18 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
                             "clip": cname, "code": "hidesubs-abuse",
                             "detail": f"hideSubs:true spans {rt - rf:.1f}s ({rf}..{rt}s) outside intro without // source-baked-box or // verdict.",
                         })
+
+        # Speaker's face must carry the clip
+        hidden, cards = _face_hidden(body, fps, hiding)
+        length = _clip_seconds(source, cname, body, fps)
+        total = sum(b - a for a, b in hidden)
+        if length and total > length * FACE_HIDDEN_MAX:
+            errors.append({"clip": cname, "code": "face-hidden", "detail": f"Full-screen scenes hide the speaker {total:.1f}s of {length:.1f}s ({total / length:.0%}, max {FACE_HIDDEN_MAX:.0%}); move some onto the footage."})
+        for a, b in hidden:
+            if b - a > FACE_HIDDEN_RUN:
+                errors.append({"clip": cname, "code": "face-hidden-run", "detail": f"Speaker gone for {b - a:.1f}s in a row ({a:.1f}..{b:.1f}s, max {FACE_HIDDEN_RUN:.0f}s); return to the face in between."})
+        if cards > FULL_CARDS_MAX:
+            errors.append({"clip": cname, "code": "full-card-spam", "detail": f"{cards} full-screen cards in one clip (max {FULL_CARDS_MAX}); use overlays around the speaker."})
 
         # 2) Styles used + metaphor anti-spam + palette + speaker-tone + MarketWave honesty checks
         clip_metaphors: list[str] = []
@@ -870,6 +941,7 @@ def _self_check() -> None:
         "formula 1 balap statistik race youtube",
         "surat terakhir ayah di hari nikah fokus passion",
     ], speakers=2, per_clip=4)
+    assert all(sum(p["layerMode"] == "full-scene" for p in c) <= 2 for c in b["clips"].values()), b["clips"]
     assert b["meetsDiversityTarget"] and b["uniqueCount"] >= 11, f"Low batch diversity: {b}"
 
     # Regression: metaphors are retired from default suggestions + speaker-tone routing works
@@ -906,6 +978,7 @@ export const C1: React.FC = () => {
       <Sequence from={fAt(20.0)} durationInFrames={fAt(4.0)}><MarketWave value="1,4 M" subtitle="Naik tajam, bisa jebol juga" /></Sequence>
       <Sequence from={fAt(25.0)} durationInFrames={fAt(7.0)}><ChatBanter leftSpeaker="A" leftText="x" rightSpeaker="B" rightText="y" /></Sequence>
       <Sequence from={fAt(33.0)} durationInFrames={fAt(3.0)}><BalanceScaleMetaphor leftLabel="A" rightLabel="B" /><FillGaugeMetaphor targetPct={5} /></Sequence>
+      <Sequence from={fAt(36.0)} durationInFrames={fAt(6.0)}><ThermalReceipt /></Sequence>
     </>
   );
 };
@@ -924,6 +997,7 @@ export const C3: React.FC = () => {
   const pal = resolvePal('senja-bara');
   return <Sequence from={fAt(5.0)} durationInFrames={fAt(3.0)}><LeakyPipeMetaphor /></Sequence>;
 };
+<Composition id="a" component={C1} durationInFrames={fAt(45)} />
 """, encoding="utf-8")
         res_bad = audit_tsx_batch(bad, history_paths=[str(hist)])
         codes = {e["code"] for e in res_bad["errors"]}
@@ -932,7 +1006,7 @@ export const C3: React.FC = () => {
             "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight",
             "duplicate-chyron-headline", "asset-dup", "low-style-diversity", "missing-watermark",
             "metaphor-spam", "cross-batch-metaphor-spam", "market-wave-direction-mismatch",
-            "palette-monotony", "speaker-tone-mismatch",
+            "palette-monotony", "speaker-tone-mismatch", "face-hidden", "face-hidden-run", "full-card-spam",
         ):
             assert need in codes, f"Missing audit code {need}, got {codes}"
         assert any(w["code"] == "deprecated-metaphor" for w in res_bad["warnings"]), f"Missing deprecated-metaphor warning: {res_bad['warnings']}"

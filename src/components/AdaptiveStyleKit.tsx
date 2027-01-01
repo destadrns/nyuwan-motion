@@ -194,7 +194,7 @@ export const TalkShowHud: React.FC<{ name: string; role: string; accent?: string
       </div>
       <div>
         <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 38, color: '#FFF', lineHeight: 1.0, textShadow: '0 4px 18px rgba(0,0,0,0.85)' }}>{name}</div>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 19, color: accent, letterSpacing: 2.5, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{role.toUpperCase()}</div>
+        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent, letterSpacing: 2.5, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{role.toUpperCase()}</div>
       </div>
     </div>
   );
@@ -208,7 +208,7 @@ export const VersusScoreboard: React.FC<{
   centerTag?: string;
   leftColor?: string;
   rightColor?: string;
-}> = ({ leftLabel, rightLabel, leftScore, rightScore, centerTag = 'DEBAT', leftColor = '#E63B2E', rightColor = '#27C492' }) => {
+}> = ({ leftLabel, rightLabel, leftScore, rightScore, centerTag, leftColor = '#E63B2E', rightColor = '#27C492' }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame: f, fps, config: SPRING_PRESETS.punchy });
@@ -219,14 +219,14 @@ export const VersusScoreboard: React.FC<{
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, transform: `translateY(${((1 - p) * -36).toFixed(1)}px)` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 2, color: leftColor, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{leftLabel.toUpperCase()}</div>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, color: leftColor, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{leftLabel.toUpperCase()}</div>
             <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 84, color: '#FFF', lineHeight: 0.88, letterSpacing: -3, textShadow: '0 6px 26px rgba(0,0,0,0.75)' }}>{String(leftScore).padStart(2, '0')}</div>
           </div>
           <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 42, color: '#FFF', paddingBottom: 14, transform: `rotate(${pendulumDeg(f / fps, 6, 8, 3).toFixed(2)}deg)`, textShadow: '0 4px 18px rgba(0,0,0,0.85)' }}>
-            {centerTag.toLowerCase()}
+            {centerTag?.toLowerCase()}
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 2, color: rightColor, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{rightLabel.toUpperCase()}</div>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, color: rightColor, textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}>{rightLabel.toUpperCase()}</div>
             <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 84, color: '#FFF', lineHeight: 0.88, letterSpacing: -3, textShadow: '0 6px 26px rgba(0,0,0,0.75)' }}>{String(rightScore).padStart(2, '0')}</div>
           </div>
         </div>
@@ -249,7 +249,7 @@ export const MicroAccent: React.FC<{ index: string; kicker: string; headline: st
   const line = interpolate(f, [2, 24], [0, 290], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   return (
     <div style={{ position: 'absolute', left: SAFE_9_16.left, top: SAFE_9_16.top, maxWidth: 480, transform: `translateY(${Math.sin(f * 0.06) * 4}px)` }}>
-      <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 3, color: accent }}>
+      <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent }}>
         {index} <span style={{ color: '#FFF' }}>{kicker}</span>
       </div>
       <MaskedWords words={[headline]} frame={f} fps={fps} startFrame={4} fontSize={74} color="#FFF" letterSpacing={-2} textShadow="0 6px 24px rgba(0,0,0,0.48)" />
@@ -276,7 +276,7 @@ export const ChatBanter: React.FC<{
       <div style={{ alignSelf: 'flex-start', maxWidth: 680 }}>
         <Card3D id="chat-l" frame={f} fps={fps} delay={0} fromY={46} restRotateY={3} restRotateX={1}>
           <div style={{ background: 'rgba(12,14,18,0.84)', backdropFilter: 'blur(20px)', border: '1.5px solid rgba(255,255,255,0.24)', borderRadius: '26px 26px 26px 8px', padding: '20px 26px', transform: `rotate(-0.7deg) translateY(${bob.toFixed(1)}px)`, boxShadow: '0 22px 48px rgba(0,0,0,0.42)' }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: accent, marginBottom: 6 }}>{leftSpeaker.toUpperCase()}</div>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent, marginBottom: 6 }}>{leftSpeaker.toUpperCase()}</div>
             <div style={{ fontFamily: 'NyuwanSans', fontWeight: 600, fontSize: 36, color: '#FFF', lineHeight: 1.22, textWrap: 'balance' }}>{leftText}</div>
           </div>
         </Card3D>
@@ -284,7 +284,7 @@ export const ChatBanter: React.FC<{
       <div style={{ alignSelf: 'flex-end', maxWidth: 680, paddingRight: 6 }}>
         <Card3D id="chat-r" frame={f} fps={fps} delay={16} fromY={46} restRotateY={-3} restRotateX={1}>
           <div style={{ background: accent, borderRadius: '26px 26px 8px 26px', padding: '20px 26px', transform: `rotate(0.7deg) translateY(${(-bob).toFixed(1)}px)`, boxShadow: '0 24px 52px rgba(0,0,0,0.36)', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: '#111214', marginBottom: 6 }}>{rightSpeaker.toUpperCase()}</div>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: '#111214', marginBottom: 6 }}>{rightSpeaker.toUpperCase()}</div>
             <div style={{ fontFamily: 'NyuwanSans', fontWeight: 700, fontSize: 36, color: '#111214', lineHeight: 1.22, textWrap: 'balance' }}>{rightText}</div>
             <LightSweep frame={f} startFrame={22} durationFrames={18} opacity={0.28} />
           </div>
@@ -326,7 +326,7 @@ export const DepthWashQuote: React.FC<{
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: bottomOffset, transform: `translateY(${(Math.sin(f * 0.055) * 4).toFixed(1)}px)` }}>
         <MaskedWords words={top.split(' ')} frame={f} fps={fps} startFrame={2} fontSize={82} fontFamily="NyuwanSerif" color="#FAF6EE" letterSpacing={-1} textShadow="0 4px 24px rgba(0,0,0,0.65)" />
         <MaskedWords words={[accentWord]} frame={f} fps={fps} startFrame={11} fontSize={90} color={accent} letterSpacing={-3} textShadow="0 6px 28px rgba(0,0,0,0.65)" />
-        {bottom ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 24, letterSpacing: 3, color: '#EAE5DA', marginTop: 18 }}>{bottom}</div> : null}
+        {bottom ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: '#EAE5DA', marginTop: 18 }}>{bottom}</div> : null}
         <svg width={360} height={20} style={{ marginTop: 12, overflow: 'visible' }}>
           <path d={`M0,10 Q${(line * 0.5).toFixed(1)},2 ${line.toFixed(1)},9`} fill="none" stroke={secondary} strokeWidth={8} strokeLinecap="round" />
         </svg>
@@ -338,7 +338,7 @@ export const DepthWashQuote: React.FC<{
 /** Style 14 — Translucent reactive audio-waveform quote overlay over live speaker. */
 export const MoodWaveform: React.FC<{ quote: string; speaker?: string; accent?: string; durF?: number; bottom?: number }> = ({
   quote,
-  speaker = 'PENGAKUAN',
+  speaker,
   accent = '#D47A53',
   durF = 120,
   bottom = SAFE_9_16.overlayBottom,
@@ -350,7 +350,7 @@ export const MoodWaveform: React.FC<{ quote: string; speaker?: string; accent?: 
     <OverlayFade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,16,14,0.18) 0%, rgba(10,16,14,0.52) 54%, rgba(8,12,10,0.92) 100%)' }} />
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom }}>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 3, color: accent, marginBottom: 14 }}>{speaker.toUpperCase()}</div>
+        {speaker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent, marginBottom: 14 }}>{speaker.toUpperCase()}</div> : null}
         <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 56, lineHeight: 1.16, color: '#F6F2EA', maxWidth: 900, textWrap: 'balance', opacity: p, transform: `translateY(${((1 - p) * 24).toFixed(1)}px)`, textShadow: '0 4px 20px rgba(0,0,0,0.72)' }}>
           “{quote}”
         </div>
@@ -364,7 +364,7 @@ export const MoodWaveform: React.FC<{ quote: string; speaker?: string; accent?: 
   );
 };
 
-/** Style 22 — Tactile tilted frosted poll overlay over live speaker with animated vote fill. */
+/** Style 22 — Tactile tilted frosted poll overlay over live speaker whose chosen option fills in (no vote share: nobody voted). */
 export const QuizPoll: React.FC<{
   kicker?: string;
   question: string;
@@ -372,7 +372,7 @@ export const QuizPoll: React.FC<{
   accent?: string;
   durF?: number;
   bottom?: number;
-}> = ({ kicker = 'TANPA SCRIPT', question, options, accent = '#F0C429', durF = 160, bottom = SAFE_9_16.overlayBottom }) => {
+}> = ({ kicker, question, options, accent = '#F0C429', durF = 160, bottom = SAFE_9_16.overlayBottom }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const picked = f > Math.round(durF * 0.42);
@@ -381,18 +381,16 @@ export const QuizPoll: React.FC<{
     <OverlayFade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(12,14,18,0.14) 0%, rgba(12,14,18,0.44) 48%, rgba(12,14,18,0.92) 86%)' }} />
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom }}>
-        <div style={{ display: 'inline-block', background: accent, color: '#111214', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, padding: '6px 16px', borderRadius: 99, marginBottom: 14, transform: 'rotate(-1.8deg)' }}>
-          {kicker.toUpperCase()}
-        </div>
+        {kicker ? <div style={{ display: 'inline-block', background: accent, color: '#111214', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, padding: '6px 18px', borderRadius: 99, marginBottom: 14, transform: 'rotate(-1.8deg)' }}>{kicker.toUpperCase()}</div> : null}
         <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 60, color: '#FFF', lineHeight: 1.05, marginBottom: 26, textShadow: '0 4px 20px rgba(0,0,0,0.62)' }}>
           {question}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
           {options.map(([k, txt, win], i) => {
-            const fillPct = picked ? (win ? 82 * pickProg : 18 * pickProg) : 0;
+            const fillPct = win ? 100 * pickProg : 0;
             const enter = spring({ frame: Math.max(0, f - i * 7), fps, config: SPRING_PRESETS.snappy });
             return (
-              <div key={k} style={{ opacity: enter, transform: `translateX(${((1 - enter) * -36).toFixed(1)}px)` }}>
+              <div key={k} style={{ opacity: win ? enter : enter * (1 - 0.5 * pickProg), transform: `translateX(${((1 - enter) * -36).toFixed(1)}px)` }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                     <span style={{ width: 52, height: 52, borderRadius: 99, background: picked && win ? accent : 'rgba(255,255,255,0.16)', color: picked && win ? '#111214' : '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanMono', fontSize: 26, fontWeight: 700, border: `2px solid ${picked && win ? accent : 'rgba(255,255,255,0.4)'}` }}>
@@ -402,12 +400,9 @@ export const QuizPoll: React.FC<{
                       {txt}
                     </span>
                   </div>
-                  <span style={{ fontFamily: 'NyuwanMono', fontSize: 32, fontWeight: 700, color: win && picked ? accent : 'rgba(255,255,255,0.85)', textShadow: '0 2px 14px rgba(0,0,0,0.8)' }}>
-                    {picked ? `${Math.round(fillPct)}%` : ''}
-                  </span>
                 </div>
                 <div style={{ height: 10, borderRadius: 99, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
-                  <div style={{ width: `${fillPct}%`, height: '100%', background: win ? accent : 'rgba(255,255,255,0.62)', borderRadius: 99 }} />
+                  <div style={{ width: `${fillPct}%`, height: '100%', background: accent, borderRadius: 99 }} />
                 </div>
               </div>
             );
@@ -486,6 +481,8 @@ export const KineticIndex: React.FC<{
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const bgShift = Math.sin(f * 0.04) * 20;
+  // Without an illustration the items share the whole safe height and grow into it.
+  const listFill: React.CSSProperties = illustration ? {} : { height: 1040 / 1.14, justifyContent: 'space-evenly', zoom: 1.14 };
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: variant === 'offset-poster' ? '#121318' : bg, backgroundImage: variant === 'offset-poster' ? 'radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px)' : HALFTONE_BG, backgroundSize: '20px 20px', overflow: 'hidden' }}>
@@ -517,10 +514,10 @@ export const KineticIndex: React.FC<{
       <BreathLayer amp={0.75}>
         {variant === 'stacked-cards' ? (
           <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px`, display: 'flex', flexDirection: 'column', minHeight: 1380 }}>
-            <div style={{ alignSelf: 'flex-start', display: 'inline-block', background: accent, color: '#FFF', fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 2.5, padding: '8px 20px', borderRadius: 99, transform: 'rotate(-1deg)', marginBottom: 34 }}>
+            <div style={{ alignSelf: 'flex-start', display: 'inline-block', background: accent, color: '#FFF', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2.5, padding: '8px 20px', borderRadius: 99, transform: 'rotate(-1deg)', marginBottom: 34 }}>
               {kicker.toUpperCase()}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 30, ...listFill }}>
               {items.map(([num, label, sub], i) => {
                 const rot = i % 2 === 0 ? -0.9 : 0.9;
                 const ml = i % 2 === 0 ? 0 : 18;
@@ -556,26 +553,12 @@ export const KineticIndex: React.FC<{
                 );
               })}
             </div>
-            <div style={{ marginTop: 68, marginRight: 10, transform: 'rotate(-0.6deg)' }}>
-              {illustration ?? (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: ink, color: '#FFFDF8', borderRadius: 26, padding: '28px 34px', boxShadow: `10px 10px 0 ${accent}` }}>
-                  <div>
-                    <div style={{ fontFamily: 'NyuwanMono', fontSize: 19, color: accent, letterSpacing: 2 }}>INTISARI</div>
-                    <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 42, lineHeight: 1.08, marginTop: 4 }}>{items.length} langkah saling mengunci</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    {items.map(([n], k) => (
-                      <span key={n} style={{ width: 46, height: 46, borderRadius: 99, background: k === items.length - 1 ? accent : 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanMono', fontSize: 20, fontWeight: 700 }}>{n}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {illustration ? <div style={{ marginTop: 68, marginRight: 10, transform: 'rotate(-0.6deg)' }}>{illustration}</div> : null}
           </div>
         ) : variant === 'offset-poster' ? (
           <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 4, color: accent, marginBottom: 32 }}>{kicker.toUpperCase()}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 54, marginBottom: 70 }}>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: accent, marginBottom: 32 }}>{kicker.toUpperCase()}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 54, ...listFill }}>
               {items.map(([num, label, sub], i) => {
                 const p = spring({ frame: Math.max(0, f - i * 8), fps, config: SPRING_PRESETS.punchy });
                 return (
@@ -589,24 +572,12 @@ export const KineticIndex: React.FC<{
                 );
               })}
             </div>
-            <div style={{ marginTop: 18 }}>
-              {illustration ?? (
-                <div style={{ borderTop: '2px solid rgba(255,255,255,0.18)', paddingTop: 34 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 }}>
-                    <span style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 48, color: accent, letterSpacing: -1.5 }}>{items.length} POIN · SIAP JALAN</span>
-                    <span style={{ fontFamily: 'NyuwanMono', fontSize: 24, color: 'rgba(255,255,255,0.68)' }}>100%</span>
-                  </div>
-                  <div style={{ height: 18, borderRadius: 99, background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.min(100, Math.round(interpolate(f, [6, 38], [15, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })))}%`, height: '100%', background: `linear-gradient(90deg, ${accent}, #A3E635)`, borderRadius: 99 }} />
-                  </div>
-                </div>
-              )}
-            </div>
+            {illustration ? <div style={{ marginTop: 18 }}>{illustration}</div> : null}
           </div>
         ) : (
           <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-            <div style={{ fontFamily: 'NyuwanMono', fontSize: 24, letterSpacing: 3, color: accent, marginBottom: 38 }}>{kicker.toUpperCase()}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 46 }}>
+            <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent, marginBottom: 38 }}>{kicker.toUpperCase()}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 46, ...listFill }}>
               {items.map(([num, label, sub], i) => {
                 const p = spring({ frame: Math.max(0, f - i * 8), fps, config: SPRING_PRESETS.snappy });
                 return (
@@ -632,26 +603,7 @@ export const KineticIndex: React.FC<{
                 );
               })}
             </div>
-            <div style={{ marginTop: 84, transform: 'rotate(-0.8deg)' }}>
-              {illustration ?? (
-                <div style={{ borderTop: `3px solid ${ink}`, paddingTop: 30 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    {items.map(([n], k) => (
-                      <React.Fragment key={n}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <span style={{ width: 20, height: 20, borderRadius: 99, background: k === 0 ? accent : ink }} />
-                          <span style={{ fontFamily: 'NyuwanMono', fontSize: 24, color: ink, fontWeight: 700 }}>TAHAP {n}</span>
-                        </div>
-                        {k < items.length - 1 ? <div style={{ flex: 1, height: 3, background: `${ink}38`, margin: '0 16px' }} /> : null}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                  <svg viewBox="0 0 880 78" style={{ width: '100%', height: 78, marginTop: 22, filter: 'url(#idx-ed-boil)' }}>
-                    <path d="M0,60 Q220,10 440,42 T880,18" fill="none" stroke={accent} strokeWidth="9" strokeLinecap="round" strokeDasharray="960" strokeDashoffset={960 * (1 - interpolate(f, [8, 40], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) }))} />
-                  </svg>
-                </div>
-              )}
-            </div>
+            {illustration ? <div style={{ marginTop: 84, transform: 'rotate(-0.8deg)' }}>{illustration}</div> : null}
           </div>
         )}
       </BreathLayer>
@@ -670,7 +622,7 @@ export const StudioSpecSheet: React.FC<{
   footerRight?: string;
   illustration?: React.ReactNode;
 }> = ({
-  kicker = 'DATA LAPANGAN',
+  kicker,
   title,
   rows,
   accent = '#27C492',
@@ -685,18 +637,18 @@ export const StudioSpecSheet: React.FC<{
       <AmbientBlob color={`${accent}30`} size={560} x="520px" y="180px" />
       <BreathLayer amp={0.7}>
         <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 3, color: accent, marginBottom: 14 }}>{kicker.toUpperCase()}</div>
+          {kicker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent, marginBottom: 14 }}>{kicker.toUpperCase()}</div> : null}
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 88, color: '#FFF', lineHeight: 0.94, marginBottom: 42, letterSpacing: -3 }}>{title}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 26, ...(illustration ? {} : { height: 800, justifyContent: 'space-evenly' }) }}>
             {rows.map(([label, pct, col, note], idx) => {
               const fill = interpolate(f, [6 + idx * 8, 34 + idx * 8], [0, pct], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
               return (
                 <Card3D id={`spec-${idx}`} key={label} frame={f} fps={fps} delay={idx * 6} fromY={34} restRotateY={idx % 2 === 0 ? 3 : -3}>
-                  <div style={{ background: 'rgba(255,255,255,0.07)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 26, padding: '26px 32px', transform: `rotate(${(idx % 2 === 0 ? -0.7 : 0.7).toFixed(1)}deg)`, boxShadow: '0 18px 42px rgba(0,0,0,0.34)', position: 'relative', overflow: 'hidden' }}>
+                  <div style={{ background: 'rgba(255,255,255,0.07)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 26, padding: illustration ? '26px 32px' : '44px 32px', transform: `rotate(${(idx % 2 === 0 ? -0.7 : 0.7).toFixed(1)}deg)`, boxShadow: '0 18px 42px rgba(0,0,0,0.34)', position: 'relative', overflow: 'hidden' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
                       <div>
                         <span style={{ fontFamily: 'NyuwanSans', fontWeight: 600, fontSize: 34, color: '#F5F2EB' }}>{label}</span>
-                        {note ? <span style={{ fontFamily: 'NyuwanMono', fontSize: 21, color: 'rgba(255,255,255,0.74)', marginLeft: 14 }}>{note}</span> : null}
+                        {note ? <span style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: 'rgba(255,255,255,0.74)', marginLeft: 14 }}>{note}</span> : null}
                       </div>
                       <span style={{ fontFamily: 'NyuwanMono', fontSize: 32, color: col }}>{Math.round(fill)}%</span>
                     </div>
@@ -711,24 +663,7 @@ export const StudioSpecSheet: React.FC<{
               );
             })}
           </div>
-          <div style={{ marginTop: 42, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 24, padding: '22px 26px', transform: 'rotate(-0.6deg)' }}>
-            {illustration ?? (
-              <svg viewBox="0 0 600 100" style={{ width: '100%', height: 100 }}>
-                <polyline
-                  fill="none"
-                  stroke={accent}
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={Array.from({ length: 30 }).map((_, i) => {
-                    const x = (i / 29) * 600;
-                    const y = 50 + Math.sin(i * 0.6 + f * 0.25) * (18 + (i % 4) * 6);
-                    return `${x.toFixed(1)},${y.toFixed(1)}`;
-                  }).join(' ')}
-                />
-              </svg>
-            )}
-          </div>
+          {illustration ? <div style={{ marginTop: 42, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 24, padding: '22px 26px', transform: 'rotate(-0.6deg)' }}>{illustration}</div> : null}
         </div>
       </BreathLayer>
     </div>
@@ -747,8 +682,14 @@ export const AtlasRouteMap: React.FC<{
   const { fps } = useVideoConfig();
   const draw = interpolate(f, [6, 36], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
   const p = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
-  const [x1, y1] = ASIA_MAP.jkt;
-  const [x2, y2] = ASIA_MAP.tyo;
+  // ponytail: two cities on the map; add coordinates to asiaMapData.ts for other routes.
+  const spot = (code: string) => {
+    if (/^(JKT|CGK|HLP)$/i.test(code)) return ASIA_MAP.jkt;
+    if (/^(TYO|HND|NRT)$/i.test(code)) return ASIA_MAP.tyo;
+    throw new Error(`AtlasRouteMap: peta hanya punya Jakarta dan Tokyo, bukan ${code}`);
+  };
+  const [x1, y1] = spot(fromCode);
+  const [x2, y2] = spot(toCode);
   const cx = (x1 + x2) / 2 - 72;
   const cy = (y1 + y2) / 2 - 42;
   const arc = `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`;
@@ -770,17 +711,17 @@ export const AtlasRouteMap: React.FC<{
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, background: '#FFFFFF', borderRadius: 28, padding: '24px 30px', boxShadow: '0 22px 60px rgba(15,23,42,0.14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transform: `translateY(${((1 - p) * -28).toFixed(1)}px)` }}>
         <div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 52, color: '#0F172A' }}>{fromCode}</div>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: '#64748B' }}>{fromCity.toUpperCase()}</div>
+          <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: '#64748B' }}>{fromCity.toUpperCase()}</div>
         </div>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 24, color: accent }}>{Math.round(distanceKm * draw).toLocaleString('id-ID')} KM</div>
+        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent }}>{Math.round(distanceKm * draw).toLocaleString('id-ID')} KM</div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 52, color: '#0F172A' }}>{toCode}</div>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: '#64748B' }}>{toCity.toUpperCase()}</div>
+          <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: '#64748B' }}>{toCity.toUpperCase()}</div>
         </div>
       </div>
-      <div style={{ position: 'absolute', left: SAFE_9_16.left, bottom: SAFE_9_16.bottom, display: 'inline-flex', alignItems: 'center', gap: 12, background: '#0F172A', color: '#FFF', borderRadius: 99, padding: '14px 26px', fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 1.5, boxShadow: '0 16px 38px rgba(15,23,42,0.28)' }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, bottom: SAFE_9_16.bottom, display: 'inline-flex', alignItems: 'center', gap: 12, background: '#0F172A', color: '#FFF', borderRadius: 99, padding: '14px 26px', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 1.5, boxShadow: '0 16px 38px rgba(15,23,42,0.28)' }}>
         <span style={{ width: 12, height: 12, borderRadius: 99, background: accent }} />
-        <span>RUTE AKTIF · {fromCode} ▸ {toCode}</span>
+        <span>{fromCity} ▸ {toCity}</span>
       </div>
     </div>
   );
@@ -800,8 +741,8 @@ export const ArchivalPressFrame: React.FC<{
   headline,
   caption,
   photoHeight = 560,
-  edition = 'DOKUMEN ARSIP',
-  columnNote = 'Catatan tersimpan sebagai bagian dari cerita utama tanpa pengubahan konteks.',
+  edition,
+  columnNote,
   children,
 }) => {
   const f = useCurrentFrame();
@@ -828,10 +769,7 @@ export const ArchivalPressFrame: React.FC<{
         >
           {/* Masking tape accent */}
           <div style={{ position: 'absolute', top: -18, left: '38%', width: 170, height: 38, background: 'rgba(218,200,160,0.78)', transform: 'rotate(-2.5deg)', boxShadow: '0 4px 10px rgba(0,0,0,0.08)' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 16, letterSpacing: 2, marginBottom: 8, opacity: 0.68 }}>
-            <span>{edition}</span>
-            <span>EDISI KHUSUS</span>
-          </div>
+          {edition ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, marginBottom: 8, opacity: 0.68 }}>{edition}</div> : null}
           <div style={{ borderTop: '7px solid #171512', borderBottom: '2.5px solid #171512', padding: '10px 0', textAlign: 'center', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 60 }}>
             {masthead}
           </div>
@@ -844,10 +782,7 @@ export const ArchivalPressFrame: React.FC<{
           <div style={{ marginTop: 28, background: '#171512', color: '#F4EFE3', padding: '26px 30px', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 42, lineHeight: 1.14, transform: 'rotate(0.6deg)' }}>
             {caption}
           </div>
-          <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, borderTop: '2px solid rgba(23,21,18,0.28)', paddingTop: 18 }}>
-            <div style={{ fontFamily: 'NyuwanSans', fontSize: 21, lineHeight: 1.35, color: 'rgba(23,21,18,0.78)' }}>{columnNote}</div>
-            <div style={{ height: 58, alignSelf: 'center', background: 'repeating-linear-gradient(90deg, rgba(23,21,18,0.85) 0 4px, transparent 4px 9px, rgba(23,21,18,0.85) 9px 15px, transparent 15px 20px)' }} />
-          </div>
+          {columnNote ? <div style={{ marginTop: 24, borderTop: '2px solid rgba(23,21,18,0.28)', paddingTop: 18, fontFamily: 'NyuwanSans', fontSize: 32, lineHeight: 1.3, color: 'rgba(23,21,18,0.78)' }}>{columnNote}</div> : null}
         </div>
       </BreathLayer>
     </div>
@@ -873,7 +808,7 @@ export const BreakingChyron: React.FC<{
   const x = (1 - enter) * -120 + exit * -140;
   return (
     <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom: SAFE_9_16.bottom, opacity: 1 - exit, transform: `translateX(${x.toFixed(1)}px)` }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: accent, color: '#FFF', padding: '8px 18px', fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2, borderRadius: '12px 12px 0 0' }}>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: accent, color: '#FFF', padding: '8px 18px', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2, borderRadius: '12px 12px 0 0' }}>
         {dot ? <span style={{ width: 9, height: 9, borderRadius: 99, background: '#FFF' }} /> : null}
         {kicker.toUpperCase()}
       </div>

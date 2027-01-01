@@ -86,6 +86,17 @@ $files = @(
         }
     }
 )
+# Hand-drawn scenes outlive their podcast: they feed the scene catalogue.
+if ($Apply -and $folders) {
+    foreach ($id in $ids) {
+        $from = "$root\projects\$id"
+        if (!(Test-Path -LiteralPath "$from\art.tsx")) { continue }
+        $to = "$root\projects\arsip-gaya\$id"
+        $null = New-Item -ItemType Directory -Force -Path "$to\render-work"
+        Get-ChildItem -LiteralPath $from -File | Where-Object { $_.Extension -in '.tsx','.py','.txt' -or $_.Name -eq 'tsconfig.json' } | Copy-Item -Destination $to -Force
+        Get-ChildItem -LiteralPath "$from\render-work" -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.py','.sh' -or $_.Name -eq 'candidates.json' } | Copy-Item -Destination "$to\render-work" -Force
+    }
+}
 $bytes = 0
 foreach ($file in $files) {
     if (!$file.FullName.StartsWith("$root\",[StringComparison]::OrdinalIgnoreCase)) { throw 'Outside repository' }

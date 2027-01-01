@@ -266,8 +266,8 @@ export const PaperCollageBackdrop: React.FC<{
   blockRotateDeg = -1.2,
   blockColor = COLLAGE_PALETTE.crimson,
   paperColor = COLLAGE_PALETTE.paper,
-  docLabel = 'DOC · 01',
-  ghostWord = 'EDITORIAL',
+  docLabel,
+  ghostWord,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -292,18 +292,13 @@ export const PaperCollageBackdrop: React.FC<{
           boxShadow: '0 28px 60px rgba(14,14,16,0.18), 0 4px 0 rgba(14,14,16,0.08)',
         }}
       />
-      {/* Subtle registration crosshairs & lower archival print detail (zero empty void!) */}
-      <div style={{ position: 'absolute', left: 54, right: 54, top: 148, display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 17, letterSpacing: 2.5, color: 'rgba(14,14,16,0.42)' }}>
-        <span>+ ED.01</span>
-        <span>ARSIP VISUAL</span>
-      </div>
+      {/* Lower archival print detail */}
       <div style={{ position: 'absolute', left: -20, right: -20, bottom: -36, textAlign: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 230, letterSpacing: -10, lineHeight: 0.85, color: 'rgba(14,14,16,0.048)', pointerEvents: 'none', userSelect: 'none' }}>
         {ghostWord}
       </div>
       <div style={{ position: 'absolute', left: 58, right: 58, bottom: 132, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '2px solid rgba(14,14,16,0.12)', paddingTop: 14, fontFamily: 'NyuwanMono', fontSize: 16, letterSpacing: 2.2, color: 'rgba(14,14,16,0.34)' }}>
         <span>{docLabel}</span>
         <span style={{ display: 'inline-block', width: 120, height: 18, background: 'repeating-linear-gradient(90deg, rgba(14,14,16,0.28) 0 3px, transparent 3px 7px, rgba(14,14,16,0.28) 7px 11px, transparent 11px 16px)' }} />
-        <span>{Math.round(fps)} FPS</span>
       </div>
       <div style={{ position: 'absolute', inset: 0, boxShadow: 'inset 0 0 110px rgba(24,20,16,0.14)', pointerEvents: 'none' }} />
     </div>

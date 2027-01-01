@@ -10,8 +10,7 @@ import {
   SceneTexture,
   cameraBreath,
   pendulumDeg,
-  posterizeFrame,
-} from './KineticMotionKit';
+  posterizeFrame, fitType } from './KineticMotionKit';
 
 const HALFTONE_LIGHT = 'radial-gradient(rgba(17,18,20,0.085) 1.5px, transparent 1.5px)';
 const DOT_DARK = 'radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px)';
@@ -53,7 +52,7 @@ export const EvidencePip: React.FC<{
   tag?: string;
   accent?: string;
   pip?: React.ReactNode;
-}> = ({ source, quote, highlight, tag = 'ARSIP BUKTI', accent = '#F0B429', pip }) => {
+}> = ({ source, quote, highlight, tag, accent = '#F0B429', pip }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sf = f;
@@ -66,11 +65,11 @@ export const EvidencePip: React.FC<{
       <Glow color={`${accent}34`} size={540} left="420px" top="840px" />
       <Breath amp={0.65}>
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
-          <div style={{ display: 'inline-block', background: '#111214', color: accent, fontFamily: 'NyuwanMono', fontSize: 19, letterSpacing: 2.5, padding: '8px 18px', borderRadius: 99, transform: 'rotate(-2deg)', marginBottom: 24 }}>{tag}</div>
+          {tag ? <div style={{ display: 'inline-block', background: '#111214', color: accent, fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2.5, padding: '8px 18px', borderRadius: 99, transform: 'rotate(-2deg)', marginBottom: 24 }}>{tag}</div> : null}
           <Card3D id="ev-card" frame={f} fps={fps} delay={0} fromY={40} restRotateY={3} restRotateX={2}>
             <div style={{ background: '#FFFDF8', border: '4px solid #111214', borderRadius: 28, padding: '40px 38px', transform: 'rotate(-1.2deg)', boxShadow: '12px 12px 0 #111214', position: 'relative', overflow: 'hidden' }}>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 19, color: '#64748B', letterSpacing: 2, marginBottom: 20 }}>{source.toUpperCase()}</div>
-              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: 54, lineHeight: 1.18, color: '#111214' }}>
+              <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: '#64748B', letterSpacing: 2, marginBottom: 20 }}>{source.toUpperCase()}</div>
+              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: fitType(quote, 104, 50, pip ? 4 : 6, 730), lineHeight: 1.12, color: '#111214' }}>
                 {parts[0]}
                 <span style={{ background: `linear-gradient(transparent 14%, ${accent} ${(hi * 100).toFixed(0)}%, transparent ${(hi * 100 + 2).toFixed(0)}%)`, padding: '0 8px' }}>{highlight}</span>
                 {parts.slice(1).join(highlight)}
@@ -78,29 +77,11 @@ export const EvidencePip: React.FC<{
               <LightSweep frame={f} startFrame={16} durationFrames={20} opacity={0.22} />
             </div>
           </Card3D>
-          <div style={{ marginTop: 48, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 32 }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 48, lineHeight: 1.12, color: 'rgba(17,18,20,0.82)', transform: 'rotate(0.8deg)' }}>
-                “Konteks asli tetap dijaga utuh.”
-              </div>
-              <div style={{ marginTop: 28, display: 'inline-flex', alignItems: 'center', gap: 12, background: '#111214', color: '#FFF', padding: '10px 22px', borderRadius: 99, fontFamily: 'NyuwanMono', fontSize: 20, letterSpacing: 1.5 }}>
-                <span style={{ width: 10, height: 10, borderRadius: 99, background: accent }} />
-                <span>TERVERIFIKASI</span>
-              </div>
+          {pip ? (
+            <div style={{ margin: '44px 24px 0 auto', width: 430, height: 520, borderRadius: 24, border: '6px solid #111214', overflow: 'hidden', transform: `rotate(${pendulumDeg(sf / fps, 4, 6, 2.2).toFixed(2)}deg)`, boxShadow: '12px 12px 0 #111214', filter: 'url(#ev-boil)' }}>
+              {pip}
             </div>
-            {pip ? (
-              <div style={{ width: 340, height: 420, borderRadius: 24, border: '6px solid #111214', overflow: 'hidden', transform: `rotate(${pendulumDeg(sf / fps, 4, 6, 2.2).toFixed(2)}deg)`, boxShadow: '12px 12px 0 #111214', flexShrink: 0, filter: 'url(#ev-boil)' }}>
-                {pip}
-              </div>
-            ) : null}
-          </div>
-          <div style={{ marginTop: 54, borderTop: '3px dashed rgba(17,18,20,0.34)', paddingTop: 26, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 }}>
-            <div>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 19, color: '#475569', letterSpacing: 2 }}>DOKUMEN SUMBER</div>
-              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: 32, color: '#111214' }}>Potongan Asli Tanpa Rekayasa</div>
-            </div>
-            <div style={{ width: 176, height: 54, flexShrink: 0, background: 'repeating-linear-gradient(90deg, #111214 0 5px, transparent 5px 10px, #111214 10px 17px, transparent 17px 22px)' }} />
-          </div>
+          ) : null}
         </div>
       </Breath>
     </div>
@@ -138,12 +119,9 @@ export const StoryInsert: React.FC<{
             </div>
           </Card3D>
         </div>
-        <div style={{ position: 'absolute', left: SAFE_9_16.left, top: 615, background: '#FFFDF8', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#E63B2E', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-4 + pendulumDeg(sf / fps, 4, 7, 2.5)).toFixed(1)}deg) scale(${pop(8)})` }}>{stickers[0]}</div>
-        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 580, background: '#F0B429', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#111214', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(3.5 + pendulumDeg(sf / fps, 3, 6, 2.4)).toFixed(1)}deg) scale(${pop(14)})` }}>{stickers[1]}</div>
-        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 1060, background: accent, border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 22, color: '#FFF', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-2.5 + pendulumDeg(sf / fps, 3, 6, 2.3)).toFixed(1)}deg) scale(${pop(20)})` }}>{stickers[2]}</div>
-        <div style={{ position: 'absolute', left: SAFE_9_16.left, bottom: SAFE_9_16.bottom, right: SAFE_9_16.right, display: 'flex', justifyContent: 'center' }}>
-          <div style={{ background: '#111214', color: '#FFFDF8', borderRadius: 99, padding: '14px 32px', fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 2, boxShadow: `0 12px 28px rgba(17,18,20,0.24)` }}>♥ 42K · ↻ 8.1K</div>
-        </div>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, top: 615, background: '#FFFDF8', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 26, color: '#E63B2E', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-4 + pendulumDeg(sf / fps, 4, 7, 2.5)).toFixed(1)}deg) scale(${pop(8)})` }}>{stickers[0]}</div>
+        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 580, background: '#F0B429', border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 26, color: '#111214', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(3.5 + pendulumDeg(sf / fps, 3, 6, 2.4)).toFixed(1)}deg) scale(${pop(14)})` }}>{stickers[1]}</div>
+        <div style={{ position: 'absolute', right: SAFE_9_16.right, top: 1060, background: accent, border: '4px solid #111214', padding: '12px 22px', borderRadius: 20, fontFamily: 'NyuwanMono', fontSize: 26, color: '#FFF', boxShadow: '5px 5px 0 #111214', transform: `rotate(${(-2.5 + pendulumDeg(sf / fps, 3, 6, 2.3)).toFixed(1)}deg) scale(${pop(20)})` }}>{stickers[2]}</div>
       </Breath>
     </div>
   );
@@ -213,7 +191,8 @@ export const PolaroidMemory: React.FC<{
   caption2: string;
   photo1: React.ReactNode;
   photo2: React.ReactNode;
-}> = ({ caption1, caption2, photo1, photo2 }) => {
+  note?: string;
+}> = ({ caption1, caption2, photo1, photo2, note }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sf = f;
@@ -243,10 +222,7 @@ export const PolaroidMemory: React.FC<{
             </div>
           </Card3D>
         </div>
-        <div style={{ position: 'absolute', left: 108, top: 1055, background: '#1B1410', color: '#F5EDE1', padding: '16px 26px', borderRadius: 18, transform: 'rotate(-1.8deg)', boxShadow: '0 16px 36px rgba(0,0,0,0.22)' }}>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 18, color: '#D47A53', letterSpacing: 2 }}>ALBUM KENANGAN</div>
-          <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 38, marginTop: 2 }}>Dulu vs Sekarang</div>
-        </div>
+        {note ? <div style={{ position: 'absolute', left: 84, top: 1030, maxWidth: 360, background: '#1B1410', color: '#F5EDE1', padding: '18px 26px', borderRadius: 18, transform: 'rotate(-1.8deg)', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 42, lineHeight: 1.08 }}>{note}</div> : null}
       </Breath>
     </div>
   );
@@ -261,7 +237,7 @@ export const MarketWave: React.FC<{
   variant?: 'rally' | 'volatile' | 'drop';
   kicker?: string;
   bottom?: number;
-}> = ({ value, subtitle, accent = '#27C492', durF = 90, variant, kicker = 'PERGERAKAN NILAI', bottom = SAFE_9_16.overlayBottom }) => {
+}> = ({ value, subtitle, accent = '#27C492', durF = 90, variant, kicker, bottom = SAFE_9_16.overlayBottom }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame: f, fps, config: SPRING_PRESETS.snappy });
@@ -273,7 +249,7 @@ export const MarketWave: React.FC<{
       : 'rally'
   );
   const strokeCol = mode === 'drop' ? '#EF4444' : mode === 'volatile' ? '#F59E0B' : accent;
-  const badgeText = mode === 'drop' ? '▼ TURUN' : mode === 'volatile' ? '▲▼ VOLATIL' : '▲ NAIK';
+  const badgeText = mode === 'drop' ? '▼ TURUN' : mode === 'volatile' ? '▲▼ NAIK TURUN' : '▲ NAIK';
   const linePath = mode === 'drop'
     ? 'M20,38 C130,44 210,72 300,96 C380,118 465,152 570,178 C675,204 755,212 860,224'
     : mode === 'volatile'
@@ -299,11 +275,11 @@ export const MarketWave: React.FC<{
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 10 }}>
             <div>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 17, letterSpacing: 2.5, color: 'rgba(255,255,255,0.58)' }}>{kicker.toUpperCase()}</div>
+              {kicker ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 2.5, color: 'rgba(255,255,255,0.58)' }}>{kicker.toUpperCase()}</div> : null}
               <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 66, color: '#FAF8F4', letterSpacing: -2.8, lineHeight: 0.96, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
               <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 32, color: strokeCol, marginTop: 4 }}>{subtitle}</div>
             </div>
-            <div style={{ background: `${strokeCol}22`, border: `1.5px solid ${strokeCol}AA`, color: strokeCol, fontFamily: 'NyuwanMono', fontSize: 18, fontWeight: 700, letterSpacing: 1.5, padding: '8px 16px', borderRadius: 99, whiteSpace: 'nowrap', marginTop: 4 }}>
+            <div style={{ background: `${strokeCol}22`, border: `1.5px solid ${strokeCol}AA`, color: strokeCol, fontFamily: 'NyuwanMono', fontSize: 26, fontWeight: 700, letterSpacing: 1.5, padding: '8px 16px', borderRadius: 99, whiteSpace: 'nowrap', marginTop: 4 }}>
               {badgeText}
             </div>
           </div>
@@ -334,11 +310,6 @@ export const MarketWave: React.FC<{
               </>
             ) : null}
           </svg>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 16, letterSpacing: 1.8, color: 'rgba(255,255,255,0.46)', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10 }}>
-            <span>AWAL</span>
-            <span>{mode === 'volatile' ? 'PUNCAK · RISIKO KOREKSI' : mode === 'drop' ? 'TEKANAN TURUN' : 'TREN NAIK'}</span>
-            <span>AKHIR</span>
-          </div>
           <LightSweep frame={f} startFrame={12} durationFrames={20} opacity={0.14} />
         </div>
       </div>
@@ -363,7 +334,7 @@ export const SocialThread: React.FC<{
             <div style={{ background: 'rgba(255,255,255,0.94)', color: '#111214', borderRadius: 26, padding: '24px 28px', transform: 'rotate(-0.7deg)', boxShadow: '0 22px 48px rgba(0,0,0,0.4)', display: 'flex', gap: 18, alignItems: 'flex-start' }}>
               <div style={{ width: 52, height: 52, borderRadius: 99, background: '#111214', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 26, flexShrink: 0 }}>{handle1.replace('@', '').charAt(0).toUpperCase()}</div>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontFamily: 'NyuwanMono', fontSize: 21, color: accent, marginBottom: 6 }}>{handle1}</div>
+                <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent, marginBottom: 6 }}>{handle1}</div>
                 <div style={{ fontFamily: 'NyuwanSans', fontWeight: 600, fontSize: 33, lineHeight: 1.24, textWrap: 'balance' }}>“{text1}”</div>
               </div>
             </div>
@@ -374,7 +345,7 @@ export const SocialThread: React.FC<{
             <div style={{ background: 'rgba(18,24,38,0.9)', backdropFilter: 'blur(18px)', border: `2px solid ${accent}88`, color: '#FFF', borderRadius: 26, padding: '24px 28px', transform: 'rotate(0.7deg)', boxShadow: '0 22px 48px rgba(0,0,0,0.45)', display: 'flex', gap: 18, alignItems: 'flex-start' }}>
               <div style={{ width: 52, height: 52, borderRadius: 99, background: accent, color: '#0B1018', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 26, flexShrink: 0 }}>{handle2.replace('@', '').charAt(0).toUpperCase()}</div>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontFamily: 'NyuwanMono', fontSize: 21, color: accent, marginBottom: 6 }}>{handle2}</div>
+                <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: accent, marginBottom: 6 }}>{handle2}</div>
                 <div style={{ fontFamily: 'NyuwanSans', fontWeight: 600, fontSize: 33, lineHeight: 1.24, textWrap: 'balance' }}>“{text2}”</div>
               </div>
             </div>
@@ -389,7 +360,7 @@ export const SocialThread: React.FC<{
 export const MatchStat: React.FC<{
   homeScore: string; awayScore: string; homeLabel?: string; awayLabel?: string;
   stats: Array<[string, number, string, string]>; accent?: string;
-}> = ({ homeScore, awayScore, homeLabel = 'TIM A', awayLabel = 'TIM B', stats, accent = '#A3E635' }) => {
+}> = ({ homeScore, awayScore, homeLabel, awayLabel, stats, accent = '#A3E635' }) => {
   const f = useCurrentFrame();
   const grow = interpolate(f, [6, 36], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   return (
@@ -397,48 +368,31 @@ export const MatchStat: React.FC<{
       <SceneTexture kind="pitch-turf" frame={f} accent={accent} />
       <Glow color={`${accent}34`} size={640} left="160px" top="260px" />
       <Breath amp={0.7}>
-        <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 70 }}>
+        <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, bottom: SAFE_9_16.bottom, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 210, color: accent, lineHeight: 0.85, transform: 'rotate(-2deg)' }}>{homeScore}</div>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(255,255,255,0.68)', marginTop: 12 }}>{homeLabel}</div>
+              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(homeScore.length > awayScore.length ? homeScore : awayScore, 300, 110, 1, 340, 0.6), color: accent, lineHeight: 0.85, transform: 'rotate(-2deg)' }}>{homeScore}</div>
+              <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: 'rgba(255,255,255,0.68)', marginTop: 12 }}>{homeLabel}</div>
             </div>
             <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: 'rgba(255,255,255,0.52)' }}>VS</div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 210, color: '#FFF', lineHeight: 0.85, transform: 'rotate(2deg)' }}>{awayScore}</div>
-              <div style={{ fontFamily: 'NyuwanMono', fontSize: 20, color: 'rgba(255,255,255,0.68)', marginTop: 12 }}>{awayLabel}</div>
+              <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: fitType(homeScore.length > awayScore.length ? homeScore : awayScore, 300, 110, 1, 340, 0.6), color: '#FFF', lineHeight: 0.85, transform: 'rotate(2deg)' }}>{awayScore}</div>
+              <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, color: 'rgba(255,255,255,0.68)', marginTop: 12 }}>{awayLabel}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 50 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 64 }}>
             {stats.map(([label, pct, lVal, rVal]) => (
               <div key={label}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 28, color: '#FFF', marginBottom: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 38, color: '#FFF', marginBottom: 18 }}>
                   <span style={{ color: accent }}>{lVal}</span>
-                  <span style={{ fontSize: 22, letterSpacing: 3, color: 'rgba(255,255,255,0.68)' }}>{label}</span>
+                  <span style={{ fontSize: 30, letterSpacing: 2, color: 'rgba(255,255,255,0.68)' }}>{label}</span>
                   <span>{rVal}</span>
                 </div>
-                <div style={{ height: 18, borderRadius: 99, background: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
+                <div style={{ height: 28, borderRadius: 99, background: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
                   <div style={{ width: `${(pct * grow).toFixed(1)}%`, height: '100%', background: accent, borderRadius: 99 }} />
                 </div>
               </div>
             ))}
-          </div>
-          <div style={{ marginTop: 72, borderRadius: 28, background: 'rgba(255,255,255,0.05)', border: '1.5px solid rgba(255,255,255,0.14)', padding: '30px 32px', transform: 'rotate(-0.8deg)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 20, color: accent, letterSpacing: 2, marginBottom: 22 }}>
-              <span>MOMENTUM LAGA</span>
-              <span>90&apos;</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 112 }}>
-              {Array.from({ length: 18 }).map((_, i) => {
-                const up = i % 3 !== 1;
-                const h = (26 + ((i * 19) % 58)) * grow;
-                return (
-                  <div key={i} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                    <div style={{ width: '100%', height: Math.max(8, h), borderRadius: 6, background: up ? accent : 'rgba(255,255,255,0.52)', transform: `translateY(${(up ? -h * 0.28 : h * 0.28).toFixed(1)}px)` }} />
-                  </div>
-                );
-              })}
-            </div>
           </div>
         </div>
       </Breath>
@@ -460,23 +414,20 @@ export const ThermalReceipt: React.FC<{
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top }}>
           <Card3D id="rcpt" frame={f} fps={fps} delay={0} fromY={-60} restRotateY={1.5}>
             <div style={{ background: '#FFFDF8', color: '#1A1815', padding: '48px 44px 46px', boxShadow: '0 34px 72px rgba(0,0,0,0.22)', transform: 'rotate(-0.9deg)', fontFamily: 'NyuwanMono', borderTop: '8px dashed #1A1815', borderBottom: '8px dashed #1A1815', position: 'relative', overflow: 'hidden' }}>
-              <div style={{ textAlign: 'center', fontSize: 19, letterSpacing: 3, color: '#64748B', marginBottom: 10 }}>NO. 0418 · ARSIP BIAYA</div>
-              <div style={{ textAlign: 'center', fontSize: 34, letterSpacing: 4, marginBottom: 34, borderBottom: '4px solid #1A1815', paddingBottom: 22 }}>{header.toUpperCase()}</div>
+                            <div style={{ textAlign: 'center', fontSize: 46, letterSpacing: 3, marginBottom: 34, borderBottom: '4px solid #1A1815', paddingBottom: 22 }}>{header.toUpperCase()}</div>
               {items.map(([k, v], i) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 32, padding: '20px 0', borderBottom: '1.5px dotted rgba(26,24,21,0.28)', opacity: f > i * 6 ? 1 : 0 }}>
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 42, padding: '24px 0', borderBottom: '1.5px dotted rgba(26,24,21,0.28)', opacity: f > i * 6 ? 1 : 0 }}>
                   <span>{k}</span><span>{v}</span>
                 </div>
               ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 44, fontWeight: 700, borderTop: '4px double #1A1815', marginTop: 28, paddingTop: 24 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 58, fontWeight: 700, borderTop: '4px double #1A1815', marginTop: 28, paddingTop: 24 }}>
                 <span>TOTAL</span><span>{total}</span>
               </div>
-              <div style={{ marginTop: 34, background: '#1A1815', color: accent, padding: '22px 24px', textAlign: 'center', fontSize: 32, transform: 'rotate(0.8deg)' }}>{multiplyNote}</div>
+              <div style={{ marginTop: 34, background: '#1A1815', color: accent, padding: '24px 24px', textAlign: 'center', fontSize: 42, lineHeight: 1.15, transform: 'rotate(0.8deg)' }}>{multiplyNote}</div>
               <div style={{ marginTop: 42, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 28 }}>
-                <div style={{ border: `5px solid ${accent}`, color: accent, fontSize: 28, fontWeight: 700, padding: '8px 20px', letterSpacing: 3, transform: 'rotate(-8deg)', opacity: 0.9 }}>TERCATAT</div>
-                <div style={{ flex: 1, height: 74, background: 'repeating-linear-gradient(90deg, #1A1815 0 5px, transparent 5px 10px, #1A1815 10px 18px, transparent 18px 24px)' }} />
+                                <div style={{ flex: 1, height: 74, background: 'repeating-linear-gradient(90deg, #1A1815 0 5px, transparent 5px 10px, #1A1815 10px 18px, transparent 18px 24px)' }} />
               </div>
-              <div style={{ textAlign: 'center', fontSize: 18, letterSpacing: 3, color: '#64748B', marginTop: 22 }}>SIMPAN STRUK SEBAGAI REFERENSI</div>
-              <LightSweep frame={f} startFrame={18} durationFrames={20} opacity={0.22} />
+                            <LightSweep frame={f} startFrame={18} durationFrames={20} opacity={0.22} />
             </div>
           </Card3D>
         </div>
@@ -487,7 +438,7 @@ export const ThermalReceipt: React.FC<{
 
 /** Style 21 — Magazine Cover (transparent bold editorial masthead + italic pull quote over live portrait). */
 export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: string; accent?: string; durF?: number; bottom?: number }> = ({
-  masthead, quote, issue = 'EDISI SPESIAL', accent = '#F0B429', durF = 90, bottom = SAFE_9_16.overlayBottom,
+  masthead, quote, issue, accent = '#F0B429', durF = 90, bottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -496,7 +447,7 @@ export const MagazineCover: React.FC<{ masthead: string; quote: string; issue?: 
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(8,10,12,0.52) 0%, rgba(8,10,12,0) 34%, rgba(8,10,12,0.06) 62%, rgba(8,10,12,0.84) 100%)' }} />
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top, textAlign: 'center', transform: `scale(${(0.95 + p * 0.05).toFixed(3)})` }}>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 21, letterSpacing: 4, color: accent, marginBottom: 10 }}>{issue}</div>
+        {issue ? <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: accent, marginBottom: 10 }}>{issue}</div> : null}
         <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: masthead.length > 9 ? 96 : 118, color: '#FFF', letterSpacing: -4, lineHeight: 0.88, textShadow: '0 8px 28px rgba(0,0,0,0.45)' }}>{masthead}</div>
       </div>
       <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, bottom, textAlign: 'center', fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 52, color: '#FFF', lineHeight: 1.12, textWrap: 'balance', textShadow: '0 4px 20px rgba(0,0,0,0.78)' }}>
@@ -516,7 +467,7 @@ export const ChapterCard: React.FC<{ label: string; title: string; accent?: stri
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(6,8,10,0.12) 0%, rgba(6,8,10,0.08) 46%, rgba(6,8,10,0.88) 84%, rgba(6,8,10,0.96) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: `0 ${SAFE_9_16.right}px ${paddingBottom}px ${SAFE_9_16.left}px` }}>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 24, letterSpacing: 6, color: accent, marginBottom: 14 }}>{label.toUpperCase()}</div>
+        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 6, color: accent, marginBottom: 14 }}>{label.toUpperCase()}</div>
         <div style={{ fontFamily: 'NyuwanSerif', fontStyle: 'italic', fontSize: 118, color: '#FFF', lineHeight: 0.96, textAlign: 'center', transform: `translateY(${((1 - p) * 26).toFixed(1)}px)`, textShadow: '0 8px 34px rgba(0,0,0,0.75)' }}>{title}</div>
       </div>
     </Fade>
@@ -525,14 +476,14 @@ export const ChapterCard: React.FC<{ label: string; title: string; accent?: stri
 
 /** Style 24 — Phone Call UI (translucent glowing active call overlay over live speaker). */
 export const PhoneCallUi: React.FC<{ caller: string; quote: string; timer?: string; accent?: string; durF?: number; paddingBottom?: number }> = ({
-  caller, quote, timer = '00:13', accent = '#27C492', durF = 90, paddingBottom = SAFE_9_16.overlayBottom,
+  caller, quote, timer, accent = '#27C492', durF = 90, paddingBottom = SAFE_9_16.overlayBottom,
 }) => {
   const f = useCurrentFrame();
   const pulse = 1 + 0.08 * Math.sin(f * 0.25);
   return (
     <Fade durF={durF}>
       <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(8,10,14,0.06) 0%, rgba(8,10,14,0.12) 45%, ${accent}22 68%, rgba(8,10,14,0.92) 90%)`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', padding: `0 ${SAFE_9_16.right}px ${paddingBottom}px ${SAFE_9_16.left}px` }}>
-        <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 4, color: accent, marginBottom: 22, textShadow: '0 2px 14px rgba(0,0,0,0.95)', background: 'rgba(8,10,14,0.52)', padding: '6px 18px', borderRadius: 99 }}>● PANGGILAN AKTIF · {timer}</div>
+        <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, color: accent, marginBottom: 22, textShadow: '0 2px 14px rgba(0,0,0,0.95)', background: 'rgba(8,10,14,0.52)', padding: '6px 18px', borderRadius: 99 }}>● PANGGILAN{timer ? ` · ${timer}` : ''}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 30, width: '100%' }}>
           <div style={{ position: 'relative', width: 124, height: 124, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <div style={{ position: 'absolute', inset: -16, borderRadius: '50%', border: `3px solid ${accent}`, opacity: 0.45, transform: `scale(${(0.95 + 0.16 * Math.sin(f * 0.25)).toFixed(3)})` }} />
@@ -549,18 +500,18 @@ export const PhoneCallUi: React.FC<{ caller: string; quote: string; timer?: stri
 };
 
 /** Style 25 — Habit Heatmap (breathing dark streak grid filling organically with glow). */
-export const HabitHeatmap: React.FC<{ kicker: string; headline: string; totalCells?: number; accent?: string; accent2?: string }> = ({
-  kicker, headline, totalCells = 30, accent = '#27C492', accent2 = '#F0B429',
+export const HabitHeatmap: React.FC<{ kicker: string; headline: string; /** Days done, as said in the dialogue. */ filledCells: number; totalCells?: number; accent?: string; accent2?: string }> = ({
+  kicker, headline, filledCells, totalCells = 30, accent = '#27C492', accent2 = '#F0B429',
 }) => {
   const f = useCurrentFrame();
-  const filled = Math.round(interpolate(f, [4, 42], [2, Math.min(26, totalCells)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+  const filled = Math.round(interpolate(f, [4, 42], [0, Math.min(filledCells, totalCells)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       <SceneTexture kind="scanlines" frame={f} accent={accent} />
       <Glow color={`${accent}34`} size={620} left="420px" top="760px" />
       <Breath amp={0.7}>
         <div style={{ padding: `${SAFE_9_16.top}px ${SAFE_9_16.right}px 0 ${SAFE_9_16.left}px` }}>
-          <div style={{ fontFamily: 'NyuwanMono', fontSize: 22, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div>
+          <div style={{ fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 3, color: accent }}>{kicker.toUpperCase()}</div>
           <div style={{ fontFamily: 'NyuwanDisplay', fontWeight: 800, fontSize: 88, color: '#FFF', lineHeight: 0.96, margin: '14px 0 46px', letterSpacing: -3 }}>
             {filled} {headline}
           </div>
@@ -580,9 +531,8 @@ export const HabitHeatmap: React.FC<{ kicker: string; headline: string; totalCel
             ))}
           </div>
           <div style={{ marginTop: 52, background: 'rgba(255,255,255,0.06)', border: '1.5px solid rgba(255,255,255,0.14)', borderRadius: 24, padding: '26px 32px', transform: 'rotate(0.7deg)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 21, color: '#FFF', marginBottom: 16 }}>
-              <span style={{ color: accent }}>TARGET {totalCells} HARI</span>
-              <span>{Math.round((filled / totalCells) * 100)}%</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'NyuwanMono', fontSize: 26, color: '#FFF', marginBottom: 16 }}>
+              <span>{filled} / {totalCells}</span>
             </div>
             <div style={{ height: 14, borderRadius: 99, background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
               <div style={{ width: `${Math.round((filled / totalCells) * 100)}%`, height: '100%', background: `linear-gradient(90deg, ${accent}, ${accent2})`, borderRadius: 99 }} />
@@ -596,7 +546,7 @@ export const HabitHeatmap: React.FC<{ kicker: string; headline: string; totalCel
 
 /** Style 28 — Ticket / Pass (tilted tactile boarding pass with sweeping barcode scan beam). */
 export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat: string; time: string; tier?: string; accent?: string }> = ({
-  from, to, gate, seat, time, tier = 'VIP 01', accent = '#E85A34',
+  from, to, gate, seat, time, tier, accent = '#E85A34',
 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -609,7 +559,7 @@ export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat
         <div style={{ position: 'absolute', left: SAFE_9_16.left, right: SAFE_9_16.right, top: SAFE_9_16.top + 8 }}>
           <Card3D id="tkt" frame={f} fps={fps} delay={0} fromY={80} restRotateY={-2} restRotateX={1}>
             <div style={{ borderRadius: 38, overflow: 'hidden', background: '#F7F1E6', color: '#1A1412', transform: 'rotate(-1.1deg)', boxShadow: '0 34px 72px rgba(0,0,0,0.48)' }}>
-              <div style={{ background: accent, color: '#FFF', padding: '32px 42px', fontFamily: 'NyuwanMono', fontSize: 25, letterSpacing: 4, display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ background: accent, color: '#FFF', padding: '32px 42px', fontFamily: 'NyuwanMono', fontSize: 26, letterSpacing: 4, display: 'flex', justifyContent: 'space-between' }}>
                 <span>BOARDING PASS</span><span>{tier}</span>
               </div>
               <div style={{ padding: '44px 44px 48px' }}>
@@ -628,10 +578,6 @@ export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat
             </div>
           </Card3D>
           <div style={{ marginTop: 40, background: '#1F1A17', border: `2px dashed ${accent}AA`, borderRadius: 32, padding: '34px 40px', transform: 'rotate(1.0deg)', boxShadow: '0 24px 52px rgba(0,0,0,0.42)', color: '#F7F1E6' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanMono', fontSize: 20, color: accent, letterSpacing: 2.5, marginBottom: 16 }}>
-              <span>TEAR-OFF STUB</span>
-              <span>● SIAP NAIK</span>
-            </div>
             <svg viewBox="0 0 600 96" style={{ width: '100%', height: 96 }}>
               <path d="M24,72 Q300,-12 576,72" fill="none" stroke="rgba(247,241,230,0.28)" strokeWidth="5" strokeDasharray="12 10" />
               <path d="M24,72 Q300,-12 576,72" fill="none" stroke={accent} strokeWidth="6" strokeDasharray="620" strokeDashoffset={620 * (1 - scan / 100)} strokeLinecap="round" />
@@ -639,7 +585,7 @@ export const TicketPass: React.FC<{ from: string; to: string; gate: string; seat
               <circle cx="576" cy="72" r="10" fill={accent} />
             </svg>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'NyuwanDisplay', fontWeight: 700, fontSize: 34 }}>
-              <span>{from} · BERANGKAT</span>
+              <span>{from} ▸ {to}</span>
               <span style={{ color: accent }}>{time}</span>
             </div>
           </div>
