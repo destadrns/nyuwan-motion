@@ -115,11 +115,11 @@ Simpan satu folder hasil per sumber, `output/<id>/`, hanya MP4 final terbaru. Re
 
 Saat diminta judul atau hashtag, setelah render final, dan setelah revisi final, tampilkan langsung di chat **satu blok kode `text` per klip** kecuali pengguna meminta format lain. Tulis nomor dan topik singkat dengan huruf tebal di luar blok. Saat mengirim video final, jadikan topik tersebut tautan MP4.
 
-Isi blok persis tiga baris. Baris pertama berisi judul menarik sesuai isi klip, maksimal 60 karakter, dengan emoji bila cocok. Kosongkan baris kedua. Baris ketiga berisi 5–7 hashtag dipisahkan spasi. Pilih nama tokoh, acara dan topik yang relevan dengan kapitalisasi yang mudah dibaca. Tambahkan hashtag nama kanal pengguna hanya jika pengguna sudah menyebutkan nama kanalnya; jangan pernah mematenkan nama kanal tertentu atau contoh pihak lain.
+Isi blok persis tiga baris. Baris pertama berisi judul menarik sesuai isi klip, maksimal 60 karakter, dengan emoji bila cocok. Tulis judul seperti kalimat biasa: huruf kapital hanya di awal kalimat (awal judul, sesudah titik, tanda tanya atau tanda seru), nama diri dan singkatan seperti IGD. Kosongkan baris kedua. Baris ketiga berisi 5–7 hashtag dipisahkan spasi. Pilih nama tokoh, acara dan topik yang relevan dengan kapitalisasi yang mudah dibaca. Tambahkan hashtag nama kanal pengguna hanya jika pengguna sudah menyebutkan nama kanalnya; jangan pernah mematenkan nama kanal tertentu atau contoh pihak lain.
 
 **2. Mi Instan**
 ```text
-Sebulan Makan Mi Instan demi Gaya Hidup? “Ora Masuk!” 💀
+Sebulan makan mi instan demi gaya hidup? “Ora masuk!” 💀
 
 #drTirta #SuaraTirta #MiInstan #GayaHidup #PodcastIndonesia
 ```
