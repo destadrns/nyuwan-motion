@@ -84,7 +84,7 @@ Gambar pertama adalah sampul, jadi pasang pembuka di detik 0 pada frame dengan w
 | Pembuka | Cocok untuk |
 |---|---|
 | `PunchOpen` | kalimat pertama yang mengejutkan; `words` diisi dari baris subtitle |
-| `RewindOpen` | reaksi lucu di tengah atau akhir; isi `teaser` 1–2 detik di `clips.json` dan samakan `teaserFrames`, subtitle tetap tampil selama cuplikan |
+| `RewindOpen` | reaksi lucu di tengah atau akhir; isi `teaser` 1–2 detik di `clips.json` dan samakan `teaserFrames`, subtitle tetap tampil selama cuplikan; taruh sesudah `</Base>`, kalau tidak judulnya ikut digelapkan |
 | `NoteOpen` | cerita santai |
 | `CircleOpen` | orangnya yang menarik: pengakuan, sifat, kebiasaan; `x`, `y`, `rx`, `ry` pas di kepala |
 | `AskOpen` | pertanyaan yang dijawab klip; `answer` memakai ucapan pembicara |

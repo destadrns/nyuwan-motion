@@ -150,7 +150,7 @@ export const AskOpen: React.FC<{ question: string; label: string; answer?: strin
 export const TornOpen: React.FC<{ topic: string; accent: string; paper?: string; durationInFrames: number }> = ({ topic, accent, paper = '#F6EFDD', durationInFrames }) => {
   const f = useCurrentFrame();
   const rip = interpolate(f, [durationInFrames - 10, durationInFrames], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
-  const size = fitType(topic, 104, 54, 3, 820, 0.54);
+  const size = fitType(topic, 104, 54, 3, 680, 0.54);
   const H = 400;
   const edge = (y: number, seed: string, amp: number) => Array.from({ length: 41 }, (_, i) => `${(i * 28 - 20).toFixed(0)}px ${(y + (random(`${seed}${i}`) - 0.5) * amp).toFixed(1)}px`);
   const shape = (pad: number) => `polygon(${[...edge(26 - pad, 'a', 30), ...edge(H - 26 + pad, 'b', 34).reverse()].join(', ')})`;
@@ -159,7 +159,7 @@ export const TornOpen: React.FC<{ topic: string; accent: string; paper?: string;
     <>
       <div style={{ position: 'absolute', inset: 0, background: '#FFFFFF', clipPath: shape(9) }} />
       <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(0,0,0,0.05), transparent 30%, rgba(0,0,0,0.07)), ${paper}`, clipPath: shape(0), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ ...DISPLAY, width: 860, textAlign: 'center', color: '#15131A', fontSize: size, lineHeight: 1.02, letterSpacing: -2 }}>
+        <div style={{ ...DISPLAY, width: 680, textAlign: 'center', color: '#15131A', fontSize: size, lineHeight: 1.02, letterSpacing: -2 }}>
           <Unbroken text={topic} />
           <div style={{ height: 12, width: 240, margin: '22px auto 0', background: accent, transform: 'rotate(-1deg)' }} />
         </div>
