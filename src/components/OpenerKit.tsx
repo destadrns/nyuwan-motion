@@ -18,14 +18,16 @@ export const PunchOpen: React.FC<{
   durationInFrames: number;
   /** Words drawn in the accent colour. */
   strong?: string[];
-}> = ({ topic, words, accent, durationInFrames, strong = [] }) => {
+  /** Shrinks the whole block toward the lower left when a tall title would reach the mouth. */
+  scale?: number;
+}> = ({ topic, words, accent, durationInFrames, strong = [], scale = 1 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const size = fitType(words.map((w) => w.text).join(' '), 128, 60, 3, SAFE_9_16.width, 0.52);
   const out = interpolate(f, [durationInFrames - 7, durationInFrames], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, transparent 44%, rgba(5,7,10,${(0.58 * (1 - out)).toFixed(3)}) 72%)` }}>
-      <div style={{ position: 'absolute', left: SAFE_9_16.left, width: SAFE_9_16.width, bottom: SAFE_9_16.bottom, opacity: 1 - out, transform: `translateY(${(out * 60).toFixed(1)}px)` }}>
+      <div style={{ position: 'absolute', left: SAFE_9_16.left, width: SAFE_9_16.width, bottom: SAFE_9_16.bottom, opacity: 1 - out, transformOrigin: 'left bottom', transform: `translateY(${(out * 60).toFixed(1)}px) scale(${scale})` }}>
         <div style={{ marginBottom: 24, textWrap: 'balance', transformOrigin: 'left bottom', transform: `scale(${(1 + 0.05 * coverBump(f)).toFixed(3)})` }}>
           <span style={{ ...DISPLAY, background: accent, color: '#0B0D10', fontSize: fitType(topic, 92, 54, 2, SAFE_9_16.width - 40, 0.52), lineHeight: 1.22, letterSpacing: -1, padding: '2px 20px', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}><Unbroken text={topic} /></span>
         </div>
@@ -35,7 +37,7 @@ export const PunchOpen: React.FC<{
             const hit = spring({ frame: f - at, fps, config: { damping: 13, stiffness: 260, mass: 0.6 } });
             const tilt = (random(`${w.text}${i}`) - 0.5) * 9;
             return (
-              <span key={i} style={{ display: 'inline-block', opacity: f >= at ? 1 : 0, color: strong.includes(w.text) ? accent : '#FFF', textShadow: '0 6px 26px rgba(0,0,0,0.55)', transform: `scale(${(1.7 - 0.7 * hit).toFixed(3)}) rotate(${((1 - hit) * tilt).toFixed(2)}deg)` }}>{w.text}</span>
+              <span key={i} style={{ display: 'inline-block', opacity: f >= at ? 1 : 0, color: strong.includes(w.text) ? accent : '#FFF', textShadow: '0 6px 26px rgba(0,0,0,0.55)', transformOrigin: i ? undefined : 'left top', transform: `scale(${(1.7 - 0.7 * hit).toFixed(3)}) rotate(${((1 - hit) * tilt).toFixed(2)}deg)` }}>{w.text}</span>
             );
           })}
         </div>
@@ -91,6 +93,83 @@ export const NoteOpen: React.FC<{ topic: string; paper?: string; ink?: string; d
         <div style={{ position: 'absolute', left: 250, top: -24, width: 190, height: 50, background: 'rgba(255,255,255,0.5)', transform: 'rotate(2deg)', boxShadow: '0 2px 6px rgba(0,0,0,0.14)' }} />
         <div style={{ ...DISPLAY, color: ink, fontSize: size, lineHeight: 1.04, letterSpacing: -1 }}><Unbroken text={topic} /></div>
       </div>
+    </div>
+  );
+};
+
+/** A marker rings the speaker's face and an arrow ties it to the topic. x, y, rx and ry fit the head on the opening shot. */
+export const CircleOpen: React.FC<{ topic: string; accent: string; x: number; y: number; rx?: number; ry?: number; durationInFrames: number }> = ({ topic, accent, x, y, rx = 270, ry = 350, durationInFrames }) => {
+  const f = useCurrentFrame();
+  const out = interpolate(f, [durationInFrames - 7, durationInFrames], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const size = fitType(topic, 100, 56, 3, SAFE_9_16.width, 0.52);
+  const bump = coverBump(f);
+  // The line is redrawn a few times a second, like ink on moving film.
+  const wob = (i: number) => (random(`${Math.floor(f / 4)}${i}`) - 0.5) * 9;
+  const ring = Array.from({ length: 25 }, (_, i) => {
+    const a = -2.2 + (i / 22) * Math.PI * 2;
+    const r = 1 + (i / 24) * 0.07;
+    return [x + Math.cos(a) * rx * r + wob(i), y + Math.sin(a) * ry * r + wob(i + 40)];
+  }).map(([px, py], i, all) => {
+    const [nx, ny] = all[i + 1] ?? [px, py];
+    return `${i ? 'Q' : 'M'}${px.toFixed(1)},${py.toFixed(1)}${i ? ` ${((px + nx) / 2).toFixed(1)},${((py + ny) / 2).toFixed(1)}` : ''}`;
+  }).join(' ');
+  const [sx, sy] = [SAFE_9_16.left + 60, 1920 - SAFE_9_16.bottom - size * 2.5];
+  const [ex, ey] = [x - rx * 0.86, y + ry * 0.66];
+  const pen = { fill: 'none', stroke: accent, strokeWidth: 15, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  return (
+    <AbsoluteFill style={{ opacity: 1 - out, background: 'linear-gradient(180deg, transparent 48%, rgba(5,7,10,0.62) 72%)' }}>
+      <svg viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.45))' }}>
+        <path d={ring} {...pen} transform={`translate(${x} ${y}) scale(${(1 + 0.05 * bump).toFixed(3)}) translate(${-x} ${-y})`} />
+        <path d={`M${sx},${sy} Q${sx - 46 + wob(80)},${(sy + ey) / 2} ${ex - 26},${ey + 30}`} {...pen} />
+        <path d={`M${ex - 84},${ey + 40} L${ex - 20},${ey + 24} L${ex - 30},${ey + 92}`} {...pen} />
+      </svg>
+      <div style={{ ...DISPLAY, position: 'absolute', left: SAFE_9_16.left, width: SAFE_9_16.width, bottom: SAFE_9_16.bottom, fontSize: size, lineHeight: 1.02, letterSpacing: -2, color: '#FFF', textShadow: '0 5px 24px rgba(0,0,0,0.8)' }}><Unbroken text={topic} /></div>
+    </AbsoluteFill>
+  );
+};
+
+/** The viewer's question on a story sticker. answer is typed in from answerAt, in seconds, in the words the speaker uses. */
+export const AskOpen: React.FC<{ question: string; label: string; answer?: string; answerAt?: number; accent: string; durationInFrames: number }> = ({ question, label, answer, answerAt = 1, accent, durationInFrames }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const out = interpolate(f, [durationInFrames - 8, durationInFrames], [0, 1], { ...clamp, easing: Easing.in(Easing.back(1.6)) });
+  const typed = answer ? answer.slice(0, Math.max(0, Math.round((f / fps - answerAt) * 26))) : '';
+  const blink = Math.floor(f / 9) % 2 === 0;
+  return (
+    <div style={{ position: 'absolute', left: SAFE_9_16.left + 52, width: 800, bottom: SAFE_9_16.bottom, transformOrigin: '50% 100%', opacity: 1 - out, transform: `rotate(${(-1.6 + Math.sin(f / 19) * 0.5).toFixed(2)}deg) scale(${((1 + 0.05 * coverBump(f)) * (1 - 0.35 * out)).toFixed(3)})`, borderRadius: 42, overflow: 'hidden', boxShadow: '0 26px 60px rgba(0,0,0,0.45)' }}>
+      <div style={{ ...DISPLAY, background: accent, color: '#0B0D10', padding: '20px 40px', fontSize: 40, textAlign: 'center' }}>{label}</div>
+      <div style={{ background: '#FFF', padding: '30px 40px 36px', textAlign: 'center' }}>
+        <div style={{ ...DISPLAY, color: '#15131A', fontSize: fitType(question, 84, 50, 3, 720, 0.54), lineHeight: 1.04, letterSpacing: -1 }}><Unbroken text={question} /></div>
+        {answer ? <div style={{ marginTop: 26, background: '#ECEDF1', borderRadius: 20, padding: '16px 26px', fontFamily: 'NyuwanSans', fontWeight: 650, fontSize: fitType(answer, 50, 34, 1, 660, 0.54), color: '#15131A', textAlign: 'left', whiteSpace: 'pre' }}>{typed}<span style={{ opacity: blink ? 1 : 0, color: accent }}>|</span></div> : null}
+      </div>
+    </div>
+  );
+};
+
+/** A strip ripped out of a newspaper page. It is torn away in two halves when the talk takes over. */
+export const TornOpen: React.FC<{ topic: string; accent: string; paper?: string; durationInFrames: number }> = ({ topic, accent, paper = '#F6EFDD', durationInFrames }) => {
+  const f = useCurrentFrame();
+  const rip = interpolate(f, [durationInFrames - 10, durationInFrames], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const size = fitType(topic, 104, 54, 3, 820, 0.54);
+  const H = 400;
+  const edge = (y: number, seed: string, amp: number) => Array.from({ length: 41 }, (_, i) => `${(i * 28 - 20).toFixed(0)}px ${(y + (random(`${seed}${i}`) - 0.5) * amp).toFixed(1)}px`);
+  const shape = (pad: number) => `polygon(${[...edge(26 - pad, 'a', 30), ...edge(H - 26 + pad, 'b', 34).reverse()].join(', ')})`;
+  const seam = Array.from({ length: 15 }, (_, i) => `${(540 + (random(`s${i}`) - 0.5) * 66).toFixed(0)}px ${(i * (H / 14)).toFixed(0)}px`);
+  const strip = (
+    <>
+      <div style={{ position: 'absolute', inset: 0, background: '#FFFFFF', clipPath: shape(9) }} />
+      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(0,0,0,0.05), transparent 30%, rgba(0,0,0,0.07)), ${paper}`, clipPath: shape(0), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ ...DISPLAY, width: 860, textAlign: 'center', color: '#15131A', fontSize: size, lineHeight: 1.02, letterSpacing: -2 }}>
+          <Unbroken text={topic} />
+          <div style={{ height: 12, width: 240, margin: '22px auto 0', background: accent, transform: 'rotate(-1deg)' }} />
+        </div>
+      </div>
+    </>
+  );
+  return (
+    <div style={{ position: 'absolute', left: 0, width: 1080, height: H, bottom: SAFE_9_16.bottom - 10, transform: `rotate(-2deg) scale(${(1 + 0.05 * coverBump(f)).toFixed(3)})`, filter: 'drop-shadow(0 16px 22px rgba(0,0,0,0.5))' }}>
+      <div style={{ position: 'absolute', inset: 0, clipPath: rip > 0 ? `polygon(-40px 0px, ${seam.join(', ')}, -40px ${H}px)` : undefined, transform: `translate(${(-rip * 760).toFixed(0)}px, ${(rip * 90).toFixed(0)}px) rotate(${(-rip * 16).toFixed(1)}deg)` }}>{strip}</div>
+      {rip > 0 ? <div style={{ position: 'absolute', inset: 0, clipPath: `polygon(1120px 0px, ${seam.join(', ')}, 1120px ${H}px)`, transform: `translate(${(rip * 760).toFixed(0)}px, ${(rip * 130).toFixed(0)}px) rotate(${(rip * 18).toFixed(1)}deg)` }}>{strip}</div> : null}
     </div>
   );
 };

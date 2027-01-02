@@ -26,16 +26,11 @@ from pathlib import Path
 # Tuple: (id, key, speakerMode, layerMode, surface, form, include_regex, exclude_regex)
 # form: "card" | "open" | "diagram" | "analog" | "collage"
 STYLES: list[tuple[int, str, str, str, str, str, str, str]] = [
-    (1, "liquid-glass", "any", "overlay-transparent", "live", "card", r"\b(hook|angka|rupiah|profit|omset|modal|gaji|teknologi|finansial|juta|miliar|rating|skor|margin|markup|vendor|mahal|murah|apparel)\b", r""),
-    (2, "halftone-riso", "any", "full-scene", "light", "card", r"\b(opini|budaya|studi kasus|esai|kritik|ironis|kontras|realita|toilet|mitos|fenomena|tren|budaya pop)\b", r""),
     (3, "cinema-mono", "any", "overlay-transparent", "dark", "open", r"\b(klimaks|refleksi|jujur|intinya|verdict|akhirnya|kualat|terkabul|syukur|prinsip|kesimpulan|pelajaran)\b", r""),
     (4, "talk-show-hud", "multi", "overlay-transparent", "live", "open", r"\b(podcast|host|tamu|obrolan|interview|bintang|aktor|aktris|narator|narasumber|dokter|coach)\b", r""),
     (5, "chat-banter", "multi", "overlay-transparent", "live", "card", r"\b(lucu|ngakak|canda|balas|kode|chat|dm|wa|miskom|telefon|telepon|ngobrol|risih|kocak|lawak|daster)\b", r""),
-    (6, "evidence-pip", "multi", "full-scene", "light", "analog", r"\b(bukti|repost|postingan|tweet|screenshot|kutipan|fakta|kontrak|riset|penelitian|terbukti|studi kasus)\b", r""),
     (7, "versus-scoreboard", "multi", "overlay-transparent", "live", "open", r"\b(versus|vs|kubu|debat|memilih|pilih siapa|banding|dibanding|setuju|lawan|tim a|tim b|mending|daripada)\b", r""),
     (8, "micro-accent", "any", "overlay-transparent", "live", "open", r"\b(poin|singkat|tips|taktik|art|nyambung|pelafalan|bacanya|kunci|fungsi|manfaat|efek|rahasia)\b", r""),
-    (9, "story-insert", "any", "full-scene", "light", "analog", r"\b(viral|fyp|trending|ngetren|beranda|sosmed|instagram|tiktok|youtube|channel|konten|populer|hits)\b", r""),
-    (10, "atlas-route-map", "any", "full-scene", "light", "diagram", r"\b(kota|negara|jakarta|tokyo|bali|surabaya|papua|penang|new york|china|cina|portugal|eropa|korea|jepang|rute|terbang|jarak|peta|perjalanan|ekspedisi|helikopter|impor)\b", r""),
     (11, "timeline-reel", "any", "overlay-transparent", "live", "diagram", r"\b(tahun|sejak|awal|fase|kronologi|sejarah|14 tahun|19\d{2}|20\d{2}|jam \d+|5\.5\.5|05\.55|minggu|zaman|era)\b", r""),
     (12, "studio-spec-sheet", "any", "full-scene", "dark", "diagram", r"\b(proses|sistem|cara kerja|input|output|tahap|metrik|filter|adrenalin|jurang|level|persiapan|drill|risiko|cedera|shin splint|plantar|otot|lutut|betis|paha|karbon|bahan)\b", r""),
     (13, "terminal-stream", "any", "overlay-transparent", "dark", "card", r"\b(kode|coding|ai|software|server|developer|python|algoritma|bug|log|script|program|sensor|teknis|fitur)\b", r""),
@@ -61,10 +56,13 @@ STYLES: list[tuple[int, str, str, str, str, str, str, str]] = [
     (33, "unit-waffle-grid", "any", "full-scene", "light", "diagram", r"\b(\d+\s*%|persen|proporsi|alokasi|porsi|dari\s+100|rasio|kuota|mayoritas|minoritas|sebagian kecil|batas risiko)\b", r""),
     (34, "depth-behind-type", "any", "overlay-transparent", "live", "open", r"\b(miliar|triliun|juta|puncak|angka besar|klimaks|rekor|wow|gila|fantastis|1,\d+\s*m|all[- ]in|viral|utama)\b", r""),
     (35, "split-photo-duel", "any", "full-scene", "dark", "collage", r"\b(kereta|taksi|ekonomi|bisnis|hotel|versus|vs|mending|pilih mana|banding|dibanding|kubu|pilihan|opsi a|opsi b)\b", r""),
-    (36, "magnates-25d", "any", "full-scene", "dark", "collage", r"\b(sejarah|arsip|skandal|bahaya|all[- ]in|emas|logam mulia|dollar|dolar|konglomerat|bangkrut|krisis|uang terakhir|konspirasi|monopoli|kasus lama)\b", r""),
     (37, "vox-highlighter", "any", "full-scene", "light", "analog", r"\b(kutipan|aturan|prinsip|pasal|dokumen|riset|catatan|artikel|kontrak|syarat|kalimat kunci|intisari|hukum|wajib)\b", r""),
     (38, "nyt-annotate", "any", "overlay-transparent", "live", "open", r"\b(perhatikan|lihat|gestur|tangan|ekspresi|tunjuk|detail|bedah|frame|bukti visual|posisi|gerakan|teknik|form|reaksi)\b", r""),
     (39, "brutalist-poster", "any", "full-scene", "dark", "open", r"\b(bahaya|warning|stop|jangan|all[- ]in|taruhan|brutal|pedas|tampar|keras|realita pahit|bantai|hancur|fatal|shock|hot take)\b", r""),
+    (40, "live-sticker", "any", "overlay-transparent", "live", "collage", r"\b(bayangin|bayangkan|seolah|pura-pura|cosplay|tiba-tiba|pindah|di sana|di tengah|kabur|lari)\b", r""),
+    (41, "comic-balloon", "any", "overlay-transparent", "live", "open", r"\b(teriak|marah|ngamuk|kaget|bentak|ngomel|katanya|bilang|jawab|woi|hei|astaga|lah)\b", r""),
+    (42, "street-banner", "any", "overlay-transparent", "live", "analog", r"\b(warung|jualan|dagang|pecel|bakso|sate|kaki lima|pasar|spanduk|promo|gerobak|lesehan|kuliner)\b", r""),
+    (43, "tunnel-vision", "any", "overlay-transparent", "live", "open", r"\b(pusing|pingsan|gelap|buram|mabuk|sesak|fokus banget|nggak dengar|enggak dengar|blank|ngantuk|trauma)\b", r""),
 ]
 
 METAPHORS: list[tuple[str, str]] = [
@@ -78,23 +76,23 @@ METAPHORS: list[tuple[str, str]] = [
 SPEAKER_TONES: dict[str, dict] = {
     "finansial-serius": {
         "cue": r"\b(uang|duit|saham|kripto|bitcoin|investasi|portofolio|pensiun|gaji|modal|omset|margin|profit|rugi|utang|pinjol|pajak|inflasi|aset|valas|emas|rupiah)\b",
-        "prefer": {"ft-salmon-chart", "unit-waffle-grid", "magnates-25d", "vox-highlighter", "split-photo-duel", "depth-behind-type", "liquid-glass", "thermal-receipt", "studio-spec-sheet", "editorial-collage", "archival-press", "kinetic-index", "cinema-mono"},
-        "penalize": {"polaroid-memory", "story-insert", "match-stat"},
+        "prefer": {"ft-salmon-chart", "unit-waffle-grid", "vox-highlighter", "split-photo-duel", "depth-behind-type", "thermal-receipt", "studio-spec-sheet", "editorial-collage", "archival-press", "kinetic-index", "cinema-mono"},
+        "penalize": {"polaroid-memory", "match-stat"},
         "soft_penalize": {"chat-banter"},
-        "sub_prefer": ["ZoomOutChartScene", "PaperCollageScene"],
+        "sub_prefer": [],
         "sub_ban": ["DoodleBoilOverlay"],
     },
     "edukasi-dokter-analis": {
         "cue": r"\b(dokter|dr\.|medis|kesehatan|cedera|otot|lutut|riset|penelitian|data|fakta|studi|analisis|edukasi|penjelasan|mekanisme|sistem|cara kerja|biomekanika|hukum|akademis)\b",
-        "prefer": {"nyt-annotate", "vox-highlighter", "unit-waffle-grid", "ft-salmon-chart", "studio-spec-sheet", "kinetic-index", "editorial-collage", "archival-press", "liquid-glass", "evidence-pip", "breaking-chyron", "timeline-reel", "micro-accent"},
+        "prefer": {"nyt-annotate", "vox-highlighter", "unit-waffle-grid", "ft-salmon-chart", "studio-spec-sheet", "kinetic-index", "editorial-collage", "archival-press", "breaking-chyron", "timeline-reel", "micro-accent"},
         "penalize": {"chat-banter", "social-thread", "polaroid-memory"},
         "soft_penalize": {"quiz-poll"},
-        "sub_prefer": ["ZoomOutChartScene", "PaperCollageScene"],
+        "sub_prefer": [],
         "sub_ban": ["DoodleBoilOverlay"],
     },
     "komedi-obrolan": {
         "cue": r"\b(lucu|ngakak|kocak|lawak|canda|becanda|roasting|stand ?up|komedian|gokil|absurd|daster|boker|iseng|ngobrol|santai)\b",
-        "prefer": {"brutalist-poster", "split-photo-duel", "depth-behind-type", "chat-banter", "talk-show-hud", "quiz-poll", "social-thread", "versus-scoreboard", "phone-call-ui", "story-insert", "micro-accent"},
+        "prefer": {"brutalist-poster", "split-photo-duel", "depth-behind-type", "chat-banter", "talk-show-hud", "quiz-poll", "social-thread", "versus-scoreboard", "phone-call-ui", "micro-accent"},
         "penalize": {"studio-spec-sheet", "archival-press", "market-wave", "terminal-stream"},
         "soft_penalize": set(),
         "sub_prefer": ["DoodleBoilOverlay", "ShapeMorphScene"],
@@ -105,23 +103,23 @@ SPEAKER_TONES: dict[str, dict] = {
         "prefer": {"vox-highlighter", "depth-behind-type", "cinema-mono", "mood-waveform", "depth-wash-quote", "polaroid-memory", "chapter-card", "magazine-cover", "archival-press"},
         "penalize": {"market-wave", "terminal-stream", "quiz-poll", "versus-scoreboard", "match-stat"},
         "soft_penalize": {"chat-banter"},
-        "sub_prefer": ["MinimalBreathScene", "AnalogFilmOverlay"],
+        "sub_prefer": ["AnalogFilmOverlay"],
         "sub_ban": ["DoodleBoilOverlay"],
     },
     "tech-karir-builder": {
         "cue": r"\b(coding|kode|ai|software|startup|founder|karir|karier|resign|kantor|hrd|cv|lamaran|interview|developer|produk|aplikasi|server|algoritma|engineer|build)\b",
-        "prefer": {"unit-waffle-grid", "ft-salmon-chart", "brutalist-poster", "nyt-annotate", "terminal-stream", "liquid-glass", "studio-spec-sheet", "kinetic-index", "editorial-collage", "timeline-reel", "kinetic-fork", "evidence-pip"},
+        "prefer": {"unit-waffle-grid", "ft-salmon-chart", "brutalist-poster", "nyt-annotate", "terminal-stream", "studio-spec-sheet", "kinetic-index", "editorial-collage", "timeline-reel", "kinetic-fork"},
         "penalize": {"polaroid-memory", "match-stat"},
         "soft_penalize": {"chat-banter"},
-        "sub_prefer": ["ShapeMorphScene", "ZoomOutChartScene"],
+        "sub_prefer": ["ShapeMorphScene"],
         "sub_ban": ["DoodleBoilOverlay"],
     },
     "travel-olahraga-aksi": {
         "cue": r"\b(travel|liburan|hotel|pesawat|kereta|kota|negara|jepang|korea|eropa|gunung|hiking|lari|marathon|sepak ?bola|gol|balap|f1|atlet|sepatu|pace|lomba)\b",
-        "prefer": {"split-photo-duel", "depth-behind-type", "nyt-annotate", "atlas-route-map", "ticket-pass", "match-stat", "habit-heatmap", "timeline-reel", "magazine-cover", "halftone-riso", "kinetic-fork"},
+        "prefer": {"split-photo-duel", "depth-behind-type", "nyt-annotate", "ticket-pass", "match-stat", "habit-heatmap", "timeline-reel", "magazine-cover", "kinetic-fork"},
         "penalize": {"terminal-stream", "thermal-receipt"},
         "soft_penalize": set(),
-        "sub_prefer": ["ParallaxDioramaScene", "PaperCollageScene"],
+        "sub_prefer": [],
         "sub_ban": [],
     },
 }
@@ -135,27 +133,30 @@ DEPTH_CLIMAX_RE = re.compile(r"\b(juta|miliar|triliun|rp\.?\s*\d|1,\d+\s*m|\d+\s
 METAPHOR_COMPS = ("BalanceScaleMetaphor", "LeakyPipeMetaphor", "DominoChainMetaphor", "FillGaugeMetaphor")
 
 SUB_MOGRAPH: list[tuple[str, str]] = [
-    ("PaperCollageScene", r"\b(arsip|foto|cerita|asal|sejarah|kain|produk|dokumen)\b"),
     ("ShapeMorphScene", r"\b(ubah|berubah|transformasi|beda|evolusi|transisi|geser|bentuk)\b"),
     ("DoodleBoilOverlay", r"\b(lucu|canda|ngakak|daster|jeans|komedi|absurd|nyeleneh|kocak)\b"),
-    ("ParallaxDioramaScene", r"\b(dunia|kota|tempat|eropa|gunung|track|stadion|panggung|kantor)\b"),
-    ("ZoomOutChartScene", r"\b(persen|%|data|risiko|grafik|margin|profit|markup|statistik|angka)\b"),
     ("AnalogFilmOverlay", r"\b(dulu|kenangan|klasik|era|zaman|nostalgia|rekaman|lama)\b"),
-    ("MinimalBreathScene", r"\b(diam|jujur|tenang|refleksi|hening|santai|intinya|fokus)\b"),
 ]
 
-# Maps React component names -> canonical style key (all 31 + 4 metaphors + 7 sub-mograph)
+# Looked at on real footage and dropped. The components stay so that old projects still render.
+RETIRED_COMPS: dict[str, str] = {
+    "EvidencePip": "it shrinks the speaker into a corner",
+    "StoryInsert": "it shrinks the speaker into a phone",
+    "AtlasRouteMap": "its map knows Jakarta and Tokyo only",
+    "ZoomOutChartScene": "it draws a rising line nobody mentioned",
+    "MinimalBreathScene": "a dark card that fits any sentence",
+    "ParallaxDioramaScene": "a dark card that fits any sentence",
+    "MagnatesCutoutStage": "its paper card hides its own big word",
+    "PaperCollageScene": "it leaves half the picture empty",
+}
+
+# Maps React component names -> canonical style key
 COMPONENT_TO_STYLE: dict[str, str] = {
-    "LiquidGlass": "liquid-glass",
-    "HalftoneRiso": "halftone-riso",
     "CinemaVerdictOverlay": "cinema-mono",
     "TalkShowHud": "talk-show-hud",
     "ChatBanter": "chat-banter",
-    "EvidencePip": "evidence-pip",
     "VersusScoreboard": "versus-scoreboard",
     "MicroAccent": "micro-accent",
-    "StoryInsert": "story-insert",
-    "AtlasRouteMap": "atlas-route-map",
     "TimelineReel": "timeline-reel",
     "StudioSpecSheet": "studio-spec-sheet",
     "TerminalStream": "terminal-stream",
@@ -183,21 +184,21 @@ COMPONENT_TO_STYLE: dict[str, str] = {
     "UnitWaffleGrid": "unit-waffle-grid",
     "DepthBehindType": "depth-behind-type",
     "SplitPhotoDuel": "split-photo-duel",
-    "MagnatesCutoutStage": "magnates-25d",
     "VoxHighlighterTear": "vox-highlighter",
     "NytFrameAnnotate": "nyt-annotate",
     "BrutalistSwissPoster": "brutalist-poster",
+    "LiveSticker": "live-sticker",
+    "ComicBalloon": "comic-balloon",
+    "ShockLines": "comic-balloon",
+    "Spanduk": "street-banner",
+    "TunnelVision": "tunnel-vision",
     "BalanceScaleMetaphor": "metaphor:balance-scale",
     "LeakyPipeMetaphor": "metaphor:leaky-pipe",
     "DominoChainMetaphor": "metaphor:domino-chain",
     "FillGaugeMetaphor": "metaphor:fill-gauge",
-    "PaperCollageScene": "sub:paper-collage",
     "ShapeMorphScene": "sub:shape-morph",
     "DoodleBoilOverlay": "sub:doodle-boil",
-    "ParallaxDioramaScene": "sub:parallax-diorama",
-    "ZoomOutChartScene": "sub:zoom-out-chart",
     "AnalogFilmOverlay": "sub:analog-film",
-    "MinimalBreathScene": "sub:minimal-breath",
 }
 
 STYLE_FORM: dict[str, str] = {k: form for _, k, _, _, _, form, _, _ in STYLES}
@@ -205,15 +206,17 @@ STYLE_LAYER: dict[str, str] = {k: lm for _, k, _, lm, _, _, _, _ in STYLES}
 # Components that fill the frame and hide the speaker.
 FACE_HIDING: set[str] = {
     c for c, k in COMPONENT_TO_STYLE.items() if STYLE_LAYER.get(k) == "full-scene" or k.startswith("metaphor:")
-} | {"PaperCollageScene", "ShapeMorphScene", "ParallaxDioramaScene", "ZoomOutChartScene", "MinimalBreathScene"}
+} | {"ShapeMorphScene", *RETIRED_COMPS}
 # Components that open a clip and name its topic while the speaker stays visible.
-TOPIC_OPENERS = {"BreakingChyron": "headline", "PunchOpen": "topic", "RewindOpen": "topic", "NoteOpen": "topic"}
+TOPIC_OPENERS = {"BreakingChyron": "headline", "PunchOpen": "topic", "RewindOpen": "topic", "NoteOpen": "topic", "CircleOpen": "topic", "AskOpen": "question", "TornOpen": "topic"}
 FACE_HIDDEN_MAX = 0.35  # share of a clip; approved clips stayed below this
 FACE_HIDDEN_RUN = 8.0  # seconds in a row
 FULL_CARDS_MAX = 2  # ready-made full-screen cards per clip
 STYLE_OPENERS = {"chapter-card", "magazine-cover", "micro-accent", "talk-show-hud"}
 SHARED_ASSET_ALLOW = ("sfx/", "watermark", "bd-watermark", "prop_crumpled.png", "prop_stamp.png")
 BANNED_SFX = ("whip_zoom.wav",)
+QUIET_MAX = 8.0  # seconds of bare footage; viewers of longer stretches swipe on
+SFX_DIR = Path(__file__).resolve().parents[1] / "public" / "sfx" / "real"
 ANIM_HINT_RE = re.compile(r"\b(spring|interpolate|CameraDrift|LightSweep|CollageWhipStage|MaskReveal|OverlayFade|BreathLayer)\b")
 
 
@@ -258,7 +261,7 @@ def infer_speaker_tone(text: str, speaker_hint: str = "") -> str:
 
 def build_production_profile(picks: list[dict], text: str, speaker_tone: str = "auto") -> dict:
     """Return anti-slop production contract tailored to the selected styles, topic, and speaker tone."""
-    has_collage = any(p.get("key") in ("editorial-collage", "magnates-25d", "split-photo-duel") for p in picks)
+    has_collage = any(p.get("key") in ("editorial-collage", "split-photo-duel") for p in picks)
     has_depth = any(p.get("key") == "depth-behind-type" for p in picks)
     low = (text or "").lower()
     depth_cue = bool(DEPTH_CLIMAX_RE.search(low))
@@ -531,6 +534,37 @@ def _split_tsx_clips(source: str) -> list[tuple[str, str]]:
     return clips
 
 
+def _sounds(body: str) -> list[str]:
+    block = re.search(r"const\s+cues\b[\s\S]*?=\s*\[([\s\S]*?)\];", body)
+    return re.findall(r"src\s*:\s*['\"](?:[^'\"]*/)?([^'\"/]+)\.wav", block[1]) if block else []
+
+
+def _plain_stretches(body: str, fps: float, length: float | None) -> list[tuple[float, float]]:
+    """Footage without a drawn beat or camera move for QUIET_MAX seconds or longer. // tenang 31.5-44: <why> allows one."""
+    busy = [(float(a), float(b)) for a, b in re.findall(r"//\s*tenang\s+([\d.]+)\s*-\s*([\d.]+)\s*:\s*\S", body)]
+    for m in re.finditer(r"from=\{(?:fAt\(([\d.]+)\)|(\d+))\}\s+durationInFrames=\{(?:fAt\(([\d.]+)\)|(\d+))\}", body):
+        a = float(m[1]) if m[1] else int(m[2]) / fps
+        busy.append((a, a + (float(m[3]) if m[3] else int(m[4]) / fps)))
+    for a, b in re.findall(r"from\s*:\s*([\d.]+)\s*,\s*to\s*:\s*([\d.]+)\s*,\s*kind\s*:", body):
+        busy.append((float(a), min(float(b), float(a) + QUIET_MAX)))  # one endless zoom is not a beat
+    out, last = [], 0.0
+    for a, b in [*sorted(busy), *([(length, length)] if length else [])]:
+        if a - last >= QUIET_MAX:
+            out.append((last, a))
+        last = max(last, b)
+    return out
+
+
+def recent_batches(path: Path, keep: int = 2) -> list[str]:
+    """Batches of the last podcasts in the archive, newest first."""
+    found: dict[Path, list[Path]] = {}
+    for p in (Path(__file__).resolve().parents[1] / "projects" / "arsip-gaya").glob("*/Batch*.tsx"):
+        if p.parent.name != path.resolve().parent.name:
+            found.setdefault(p.parent, []).append(p)
+    newest = sorted(found.values(), key=lambda ps: max(p.stat().st_mtime for p in ps), reverse=True)
+    return [str(p) for ps in newest[:keep] for p in ps]
+
+
 def _find_matching_seq_end(body: str, open_end: int) -> int:
     depth = 1
     for m in re.finditer(r"<Sequence\b|</Sequence>", body[open_end:]):
@@ -540,13 +574,18 @@ def _find_matching_seq_end(body: str, open_end: int) -> int:
     return len(body)
 
 
-def _own_full_scenes(batch: Path) -> set[str]:
-    """Scenes drawn for this batch in art.tsx that fill the frame through its <Scene> wrapper."""
+def _own_scenes(batch: Path) -> dict[str, str]:
+    """Source of every scene drawn for this batch in art.tsx."""
     art = batch.parent / "art.tsx"
     if not art.is_file():
-        return set()
+        return {}
     blocks = re.finditer(r"^export const (\w+)\b.*?(?=^export const |\Z)", art.read_text(encoding="utf-8"), re.M | re.S)
-    return {"Scene"} | {m[1] for m in blocks if re.search(r"<Scene\b", m[0])}
+    return {m[1]: m[0] for m in blocks}
+
+
+def _own_full_scenes(batch: Path) -> set[str]:
+    """Those that fill the frame through the <Scene> wrapper."""
+    return {"Scene"} | {name for name, code in _own_scenes(batch).items() if re.search(r"<Scene\b", code)}
 
 
 def _clip_seconds(source: str, cname: str, body: str, fps: float) -> float | None:
@@ -602,6 +641,8 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
     palette_call_count = 0
     total_full_beats = 0
     history_metaphors: set[str] = set()
+    worn: dict[str, int] = {}
+    past_clips = 0
     for raw_h in history_paths or []:
         hp = Path(raw_h)
         if hp.is_file():
@@ -609,6 +650,11 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
             for mc in METAPHOR_COMPS:
                 if re.search(rf"<{mc}\b", htxt):
                     history_metaphors.add(mc)
+            for _, old in _split_tsx_clips(htxt):
+                heard = set(_sounds(old))
+                past_clips += bool(heard)
+                for name in heard:
+                    worn[name] = worn.get(name, 0) + 1
 
     # Global SFX checks
     if any(b in source for b in BANNED_SFX):
@@ -617,6 +663,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         errors.append({"clip": "BATCH", "code": "hardcoded-30fps-audio", "detail": "Raw <Audio> hardcodes * 30; use RealSfxTrack (useVideoConfig().fps)."})
 
     hiding = FACE_HIDING | _own_full_scenes(path)
+    drawn = _own_scenes(path)
     no_mark = re.search(r"//\s*tanpa watermark\s*:\s*\S", source, re.I)
 
     for cname, body in clips:
@@ -643,6 +690,12 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
                             "detail": f"hideSubs:true spans {rt - rf:.1f}s ({rf}..{rt}s) outside intro without // source-baked-box or // verdict.",
                         })
 
+        inside = body + "".join(code for name, code in drawn.items() if re.search(rf"<(?:\w+\.)?{name}\b", body))
+        batch_styles |= {key for comp, key in COMPONENT_TO_STYLE.items() if re.search(rf"<{comp}\b", inside)}
+        for comp, why in RETIRED_COMPS.items():
+            if re.search(rf"<{comp}\b", inside):
+                errors.append({"clip": cname, "code": "retired-style", "detail": f"{comp} is retired: {why}."})
+
         # Speaker's face must carry the clip
         hidden, cards = _face_hidden(body, fps, hiding)
         length = _clip_seconds(source, cname, body, fps)
@@ -652,6 +705,8 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         for a, b in hidden:
             if b - a > FACE_HIDDEN_RUN:
                 errors.append({"clip": cname, "code": "face-hidden-run", "detail": f"Speaker gone for {b - a:.1f}s in a row ({a:.1f}..{b:.1f}s, max {FACE_HIDDEN_RUN:.0f}s); return to the face in between."})
+        for a, b in _plain_stretches(body, fps, length):
+            errors.append({"clip": cname, "code": "quiet-stretch", "detail": f"Nothing moves for {b - a:.1f}s ({a:.1f}..{b:.1f}s, max {QUIET_MAX:.0f}s); add a small move to <Base moves> or a beat from the words said there, or '// tenang {a:.1f}-{b:.1f}: <why>' for a serious moment."})
         if cards > FULL_CARDS_MAX:
             errors.append({"clip": cname, "code": "full-card-spam", "detail": f"{cards} full-screen cards in one clip (max {FULL_CARDS_MAX}); use overlays around the speaker."})
 
@@ -665,7 +720,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         if clip_metaphors and not re.search(r"//\s*allow-legacy-metaphor", body, re.I):
             warnings.append({
                 "clip": cname, "code": "deprecated-metaphor",
-                "detail": f"Legacy VisualMetaphors {clip_metaphors} retired from default rotation; prefer EditorialDataKit (FtSalmonChart, UnitWaffleGrid, DepthBehindType, SplitPhotoDuel, MagnatesCutoutStage, VoxHighlighterTear, NytFrameAnnotate, BrutalistSwissPoster).",
+                "detail": f"Legacy VisualMetaphors {clip_metaphors} retired from default rotation; prefer EditorialDataKit (FtSalmonChart, UnitWaffleGrid, DepthBehindType, SplitPhotoDuel, VoxHighlighterTear, NytFrameAnnotate, BrutalistSwissPoster).",
             })
         if len(clip_metaphors) > 1:
             errors.append({
@@ -807,7 +862,7 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
         cblock = re.search(r"const\s+cues\b[\s\S]*?=\s*\[([\s\S]*?)\];", body)
         if cblock:
             cues = [(float(m.group(1)), float(m.group(2))) for m in re.finditer(r"at\s*:\s*([\d.]+)[^}]*?vol\s*:\s*([\d.]+)", cblock.group(1))]
-            names = re.findall(r"src\s*:\s*['\"](?:[^'\"]*/)?([^'\"/]+)\.wav", cblock.group(1))
+            names = _sounds(body)
             for name in names:
                 sfx_uses[name] = sfx_uses.get(name, 0) + 1
             for name in sorted({n for n in names if names.count(n) > 2}):
@@ -893,6 +948,14 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
                 "clip": "BATCH", "code": "sfx-repeat",
                 "detail": f"{name} plays {count} of {total_sfx} sounds in this batch; pick sounds that match each action.",
             })
+    fresh = sorted((p.stem for p in SFX_DIR.glob("*.wav") if p.stem not in sfx_uses and p.name not in BANNED_SFX), key=lambda n: (worn.get(n, 0), n))
+    for name in sorted(sfx_uses):
+        here = sum(name in _sounds(body) for _, body in clips)
+        if worn.get(name, 0) * 2 >= past_clips > 2 and here >= 2:
+            errors.append({
+                "clip": "BATCH", "code": "sfx-worn",
+                "detail": f"{name} was in {worn[name]} of the last {past_clips} clips and is in {here} here; keep it in one and take others, such as {', '.join(fresh[:10])}.",
+            })
     max_opener = max(1, int(n_clips * 0.4)) if n_clips >= 2 else 1
     for comp, count in opener_counts.items():
         if count > max_opener:
@@ -930,12 +993,13 @@ def audit_tsx_batch(path: Path, history_paths: list[str] | None = None) -> dict:
 
 
 def _self_check() -> None:
-    assert len(STYLES) == 39
-    assert len({s[1] for s in STYLES}) == 39
+    assert len(STYLES) == 37
+    assert len({s[1] for s in STYLES}) == 37
+    assert not {c for c in RETIRED_COMPS if c in COMPONENT_TO_STYLE}
     assert all(s[5] in ("card", "open", "diagram", "analog", "collage") for s in STYLES)
     card_count = sum(1 for s in STYLES if s[5] == "card")
     assert card_count <= 8, f"Too many card styles left: {card_count}"
-    assert recommend("terbang dari jakarta ke tokyo jarak jauh")[0]["key"] == "atlas-route-map"
+    assert recommend("ayahnya marah terus teriak")[0]["key"] == "comic-balloon"
     assert recommend("kopi susu 28 ribu ongkir total pengeluaran")[0]["key"] == "thermal-receipt"
     assert recommend("arsip kasus lama dokumen surat diprint")[0]["key"] == "archival-press"
     assert recommend("topik pembuka klarifikasi isu viral", speakers=2)[0]["key"] == "breaking-chyron"
@@ -981,7 +1045,7 @@ def _self_check() -> None:
     assert infer_speaker_tone("bitcoin portofolio pensiun margin profit") == "finansial-serius"
     assert infer_speaker_tone("ngakak kocak lawak roasting santai") == "komedi-obrolan"
     fin_picks = [r["key"] for r in recommend("bahas saham investasi rugi profit tapi ada canda dikit", speakers=2, limit=6, speaker_tone="finansial-serius")]
-    assert "liquid-glass" in fin_picks or "market-wave" in fin_picks, fin_picks
+    assert {"ft-salmon-chart", "market-wave"} & set(fin_picks), fin_picks
     fin_prof = build_production_profile([], "bahas saham investasi", speaker_tone="finansial-serius")
     assert "DoodleBoilOverlay" in fin_prof["bannedSubMograph"] and "DoodleBoilOverlay" not in fin_prof["subMographSuggestions"]
 
@@ -1009,7 +1073,7 @@ export const C1: React.FC = () => {
       <Sequence from={fAt(20.0)} durationInFrames={fAt(4.0)}><MarketWave value="1,4 M" subtitle="Naik tajam, bisa jebol juga" /></Sequence>
       <Sequence from={fAt(25.0)} durationInFrames={fAt(7.0)}><ChatBanter leftSpeaker="A" leftText="x" rightSpeaker="B" rightText="y" /></Sequence>
       <Sequence from={fAt(33.0)} durationInFrames={fAt(3.0)}><BalanceScaleMetaphor leftLabel="A" rightLabel="B" /><FillGaugeMetaphor targetPct={5} /></Sequence>
-      <Sequence from={fAt(36.0)} durationInFrames={fAt(6.0)}><ThermalReceipt /></Sequence>
+      <Sequence from={fAt(36.0)} durationInFrames={fAt(6.0)}><ThermalReceipt /><EvidencePip /></Sequence>
     </>
   );
 };
@@ -1020,7 +1084,7 @@ export const C2: React.FC = () => {
     <>
       <Sequence from={0} durationInFrames={fAt(3.1)}><BreakingChyron kicker="A" headline="B" /></Sequence>
       <Img src={staticFile('assets/foo/public/same.jpg')} />
-      <Sequence from={fAt(5.0)} durationInFrames={fAt(3.0)}><DoodleBoilOverlay note="bahas investasi" /></Sequence>
+      <Sequence from={fAt(12.0)} durationInFrames={fAt(3.0)}><DoodleBoilOverlay note="bahas investasi" /></Sequence>
     </>
   );
 };
@@ -1037,7 +1101,7 @@ export const C3: React.FC = () => {
             "stagnant-collage-hold", "raw-static-overlay", "sfx-too-loud", "sfx-gap-too-tight",
             "duplicate-chyron-headline", "asset-dup", "low-style-diversity", "missing-watermark",
             "metaphor-spam", "cross-batch-metaphor-spam", "market-wave-direction-mismatch",
-            "palette-monotony", "speaker-tone-mismatch", "face-hidden", "face-hidden-run", "full-card-spam",
+            "palette-monotony", "speaker-tone-mismatch", "face-hidden", "face-hidden-run", "full-card-spam", "quiet-stretch", "retired-style",
         ):
             assert need in codes, f"Missing audit code {need}, got {codes}"
         assert any(w["code"] == "deprecated-metaphor" for w in res_bad["warnings"]), f"Missing deprecated-metaphor warning: {res_bad['warnings']}"
@@ -1081,6 +1145,18 @@ export const C2: React.FC = () => {
         res_good = audit_tsx_batch(good)
         assert res_good["ok"] and not res_good["warnings"], f"Clean fixture failed: {res_good}"
 
+        # Plain stretches: a beat, a camera move or a stated reason fills them
+        long = "const moves = [{ from: 12, to: 15, kind: 'push' }, { from: 23, to: 60, kind: 'push' }];\n// tenang 31-44: kabar duka\n"
+        assert _plain_stretches("<Sequence from={0} durationInFrames={fAt(3.1)}>", 30, 11) == []
+        assert _plain_stretches("<Sequence from={0} durationInFrames={fAt(3)}>", 30, 12) == [(3.0, 12)]
+        assert _plain_stretches(long, 30, 60) == [(0.0, 12.0), (15.0, 23.0), (44.0, 60)]
+        # A sound worn out by the last podcasts may return in one clip, not in two
+        cue = "export const {n}: React.FC = () => {{ const cues = [{{ at: 1, src: 'sfx/real/thud.wav', vol: 0.2 }}]; return null; }};\n"
+        hist.write_text("".join(cue.format(n=f"H{i}") for i in range(3)), encoding="utf-8")
+        for many in (1, 2):
+            bad.write_text("".join(cue.format(n=f"N{i}") for i in range(many)), encoding="utf-8")
+            assert ("sfx-worn" in {e["code"] for e in audit_tsx_batch(bad, [str(hist)])["errors"]}) == (many == 2)
+
         # Openers and sounds: the same one everywhere fails, a mix passes
         def openers(*tags: str) -> set[str]:
             same = Path(tmp) / "Openers.tsx"
@@ -1091,7 +1167,7 @@ export const C2: React.FC = () => {
             return {e["code"] for e in audit_tsx_batch(same)["errors"]}
         assert {"same-opener", "sfx-repeat"} <= openers(*["BreakingChyron headline"] * 5)
         assert "same-opener" not in openers(*["BreakingChyron headline"] * 3, "PunchOpen topic", "NoteOpen topic")
-    print(f"OK style_router self-check (39 styles, 8 EditorialDataKit, retired metaphors, 7 sub-mograph, 6 tones, cards={card_count}, batch unique={b['uniqueCount']}, audit-tsx OK)")
+    print(f"OK style_router self-check ({len(STYLES)} styles, {len(SUB_MOGRAPH)} sub-mograph, 6 tones, cards={card_count}, batch unique={b['uniqueCount']}, audit-tsx OK)")
 
 
 def main() -> None:
@@ -1101,7 +1177,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=5)
     ap.add_argument("--batch", action="store_true", help="Diversify across multiple clips together")
     ap.add_argument("--speaker-tone", default="auto", choices=["auto", *SPEAKER_TONES.keys()], help="Match visual language to speaker persona + topic tone")
-    ap.add_argument("--history", nargs="*", default=[], help="Prior batch JSON or .tsx files to avoid repeating styles")
+    ap.add_argument("--history", nargs="*", default=[], help="Prior batch JSON or .tsx files to avoid repeating styles (default: the last two podcasts in the archive)")
     ap.add_argument("--audit-tsx", help="Lint a Remotion batch .tsx before bundle/render (exits 2 on FAIL)")
     ap.add_argument("--self-check", action="store_true")
     args = ap.parse_args()
@@ -1109,11 +1185,12 @@ def main() -> None:
         _self_check()
         return
     if args.audit_tsx:
-        report = audit_tsx_batch(Path(args.audit_tsx), history_paths=args.history)
+        report = audit_tsx_batch(Path(args.audit_tsx), history_paths=args.history or recent_batches(Path(args.audit_tsx)))
         print(json.dumps(report, indent=2, ensure_ascii=False))
         sys.exit(0 if report["ok"] else 2)
     if not args.inputs:
         ap.error("Provide input(s), --audit-tsx, or --self-check")
+    args.history = args.history or recent_batches(Path("."))
     if args.batch:
         print(json.dumps(recommend_batch(args.inputs, speakers=args.speakers, per_clip=args.limit, history_paths=args.history, speaker_tone=args.speaker_tone), indent=2, ensure_ascii=False))
         return

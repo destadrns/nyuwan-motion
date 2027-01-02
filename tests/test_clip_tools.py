@@ -94,23 +94,64 @@ class Smoke(unittest.TestCase):
 
 
 class Kit(unittest.TestCase):
-    def test_render_notices_files_changed_after_the_preview(self):
-        import os
+    def test_only_the_clip_that_changed_needs_a_new_preview(self):
+        import json
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
             kit = clip_kit.Project.__new__(clip_kit.Project)
             kit.id, kit.dir = "no-such-video", Path(folder)
             kit.work = kit.dir / "render-work"
             kit.cut = kit.work / "cut"
-            for name in ("bundle/index.html", "cut/a-916.mp4"):
-                (kit.work / name).parent.mkdir(parents=True)
-                (kit.work / name).touch()
-            made, clip = kit.work / "bundle" / "index.html", kit.work / "cut" / "a-916.mp4"
-            later = made.stat().st_mtime + 10
-            os.utime(made, (later, later))
-            self.assertEqual(kit.stale("a"), [])
-            os.utime(clip, (later + 10, later + 10))
-            self.assertEqual(kit.stale("a"), ["a-916.mp4"])
+            for name in ("render-work/bundle/index.html", "render-work/cut/a-916.mp4", "render-work/cut/b-916.mp4", "data/captions.json"):
+                (kit.dir / name).parent.mkdir(parents=True, exist_ok=True)
+                (kit.dir / name).write_text("{}", encoding="utf-8")
+            (kit.dir / "Batch.tsx").write_text("".join(
+                f'export const Klip{k}: React.FC = () => <A.Base src="{k}"><A.Kartu{k} /></A.Base>;\n' for k in "ab"), encoding="utf-8")
+            art = "const warna = 'merah';\nexport const Kartua = () => <i style={{ color: warna }} />;\n/** b */\nexport const Kartub = () => <b>1</b>;\n"
+            (kit.dir / "art.tsx").write_text(art, encoding="utf-8")
+            self.assertTrue(kit.stale("a"))
+            (kit.work / "previews.json").write_text(json.dumps({k: dict(signature=kit.signature(k), notes="") for k in "ab"}), encoding="utf-8")
+            self.assertEqual([kit.stale(k) for k in "ab"], [False, False])
+            (kit.dir / "art.tsx").write_text(art.replace("<b>1", "<b>2"), encoding="utf-8")
+            self.assertEqual([kit.stale(k) for k in "ab"], [False, True])
+            (kit.dir / "art.tsx").write_text(art.replace("merah", "biru"), encoding="utf-8")
+            self.assertEqual([kit.stale(k) for k in "ab"], [True, False])
+            (kit.dir / "art.tsx").write_text(art, encoding="utf-8")
+            (kit.cut / "b-916.mp4").write_text("recut", encoding="utf-8")
+            self.assertEqual([kit.stale(k) for k in "ab"], [False, True])
+
+    def test_crop_shows_the_one_who_talks_and_obeys_who(self):
+        import crop_4k
+        # two people for six seconds: the left one talks first, then the right one; a cut at four seconds leaves only the left one
+        faces = []
+        for i in range(180):
+            left, right = (0.5, 0.1) if i < 60 else (0.1, 0.5)
+            both = [(400, 300, 200, 250, left), (1300, 300, 200, 250, right)]
+            faces.append([] if i % 2 else both[:1] if i >= 120 else both)
+        change = [0.0] * 180
+        change[120] = 40.0
+        shots = crop_4k.plan(change, faces, [[10.0, 16.0]], [])
+        self.assertEqual([(a, b) for a, b, _ in shots], [(0, 60), (60, 120), (120, 180)])
+        self.assertEqual([x for *_, x in shots], [500, 1400, 500])
+        told = crop_4k.plan(change, faces, [[10.0, 16.0]], [[10.0, 0.73], [13.0, 0.26]])
+        self.assertEqual([(a, x) for a, _, x in told], [(0, 1400), (90, 500), (120, 500)])
+        box = crop_4k.camera(faces, shots)
+        self.assertTrue((box[:60] == box[0]).all() and (box[:, 2] <= 1080).all())
+
+    def test_words_behind_the_speaker_do_not_hide_the_face(self):
+        clear = np.full((1920, 1080, 3), 200, np.uint8)
+        clear[500:850, 400:660] = 120
+        face, word = (400, 500, 660, 850), {"text": "130", "box": [460, 190, 915, 590]}
+        behind = (clear * 0.3).astype(np.uint8)
+        behind[500:850, 400:660] = 120
+        front = behind.copy()
+        front[500:590, 460:915:2] = 255
+        self.assertEqual(clip_kit.in_front([word], behind, clear, face), [])
+        self.assertEqual(clip_kit.in_front([word], front, clear, face), [word])
+
+    def test_batch_audit_checks_itself(self):
+        import style_router
+        style_router._self_check()
 
     def test_sequences_belong_to_one_clip(self):
         layer = "<Sequence from={fAt(%s)} durationInFrames={fAt(2)}>"

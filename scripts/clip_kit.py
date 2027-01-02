@@ -5,7 +5,8 @@ python scripts/clip_kit.py <step> <video-id> [clip ...]
   cut       snap cuts to silence, join them, crop to 9:16 on the speaker, draw one picture per shot
   smoke     list the hands in each clip, or take out the cigarettes named in clips.json
   captions  time caps.txt on the voice, listen a second time and compare (drafts caps.txt when a clip is missing from it)
-  preview   type-check, bundle, render stills and contact sheets, find text under the app buttons or over the opening face
+  preview   type-check, bundle, render stills and contact sheets, find text under the app buttons and anything over the face;
+            clips that did not change since their last preview are skipped
   render    encode two clips at a time, then run finish
   finish    music, loudness, bleeps, caption check and pictures of every transition and the ending
 
@@ -13,10 +14,12 @@ projects/<id>/clips.json:
   {"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6],
               "smoke": {"hands": [1, 3], "marks": [[26.3, 217, 1657, 262, 1687]]},
               "music": {"track": "bgm_comedy_banter", "quiet": [[31.2, 33.0]], "start": 12.5}}}
+"who" shows one person per picture, cut from the 4K source: see crop_4k.py. Without it smart-crop follows the speaker.
 teaser plays first and repeats a later moment. Before render, smoke must be present, as {} when nobody smokes, and
 music, as null for a clip without it. quiet lists seconds in the clip where the music stops; start is optional, without it the music avoids rests in the track.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -30,6 +33,7 @@ import cv2 as cv
 import numpy as np
 
 import music_bed
+import style_router
 
 ROOT = Path(__file__).resolve().parents[1]
 FPS = 30
@@ -96,10 +100,10 @@ def frames(video, numbers, size):
     return out
 
 
-def face_in(image):
+def face_in(image, sure=0.7):
     """Box of the largest clear face on a 1080x1920 picture, or None."""
     small = cv.resize(image, (288, 512), interpolation=cv.INTER_AREA)
-    faces = cv.FaceDetectorYN.create(str(YUNET), "", (288, 512), 0.7, 0.3, 10).detect(small)[1]
+    faces = cv.FaceDetectorYN.create(str(YUNET), "", (288, 512), sure, 0.3, 10).detect(small)[1]
     x, y, w, h = max(faces, key=lambda f: f[2])[:4] * 3.75 if faces is not None else (0, 0, 0, 0)
     return (float(x), float(y), float(x + w), float(y + h)) if w > 150 else None
 
@@ -112,6 +116,18 @@ def shared(a, b):
 def covered(texts, box, most):
     """Words whose boxes reach further into box than most pixels, both ways."""
     return " ".join(t["text"] for t in texts if min(shared(t["box"], box)) > most)
+
+
+def in_front(texts, still, clear, face):
+    """Texts that really hide the face. Words behind the cut-out speaker leave its middle as it was, on any background."""
+    x, y, w, h = face[0], face[1], face[2] - face[0], face[3] - face[1]
+    core = (x + 0.2 * w, y + 0.1 * h, x + 0.8 * w, y + 0.9 * h)
+
+    def hides(box):
+        x0, y0, x1, y1 = (int(f(a, b)) for f, a, b in zip((max, max, min, min), box, core))
+        return x1 <= x0 or y1 <= y0 or np.median(cv.absdiff(still[y0:y1, x0:x1], clear[y0:y1, x0:x1])) > 25 or (
+            cv.absdiff(still[y0:y1, x0:x1], clear[y0:y1, x0:x1]).max(axis=2) > 60).mean() > 0.15
+    return [t for t in texts if hides(t["box"])]
 
 
 def plain(rows):
@@ -166,14 +182,48 @@ def seconds(segments):
     return sum(round((b - a) * FPS) for a, b in segments) / FPS
 
 
+def composition(batch, key):
+    """The part of Batch.tsx inside the <Base> that plays this clip."""
+    m = re.search(rf'<((?:\w+\.)?Base)\b[^>]*?\bsrc="{re.escape(key)}"', batch)
+    if not m:
+        raise ValueError(f'Batch.tsx has no <Base src="{key}">')
+    return batch[m.start():batch.index(f"</{m[1]}>", m.start())]
+
+
 def sequences(batch, key):
     """(start, length) of every timed layer inside the composition that plays this clip."""
-    at = batch.find(f'src="{key}"')
-    if at < 0:
-        raise ValueError(f'Batch.tsx has no <A.Base src="{key}">')
-    body = batch[at:]
-    body = body[:body.index("</A.Base>")]
+    body = composition(batch, key)
     return [(float(a), float(d)) for a, d in re.findall(r"from=\{fAt\(([\d.]+)\)\} durationInFrames=\{fAt\(([\d.]+)\)\}", body)]
+
+
+def pieces(code):
+    """Top-level declarations of a TSX file by name."""
+    parts = re.split(r"(?m)^(?=(?:/\*\*|(?:export )?(?:const|let|function|type|interface) \w))", code)
+    found, before = {}, ""
+    for part in parts:
+        m = re.match(r"(?:export )?(?:const|let|function|type|interface) (\w+)", part)
+        if m:
+            found[m[1]] = before + part
+        before = "" if m else part
+    return found
+
+
+def needed(files, key):
+    """Source of everything the composition of this clip draws with, followed through the project's own files."""
+    known = {}
+    for code in files:
+        known |= pieces(code)
+    start = next((n for n, code in known.items() if re.search(rf'Base\b[^>]*?\bsrc="{re.escape(key)}"', code)), None)
+    if start is None:
+        raise ValueError(f'Batch.tsx has no <Base src="{key}">')
+    used, todo = set(), [start]
+    while todo:
+        name = todo.pop()
+        if name in used:
+            continue
+        used.add(name)
+        todo += set(re.findall(r"\w+", known[name])) & known.keys() - used
+    return "\n".join(known[n] for n in sorted(used))
 
 
 class Project:
@@ -214,8 +264,19 @@ class Project:
             "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", flat)
         for old in (f"{key}-916-smoke.mp4", f"{key}-hands.json"):
             (self.cut / old).unlink(missing_ok=True)
-        script("media_prep.py", "smart-crop", flat, self.vertical(key), "--stride", 3, "--no-motion-blur",
-               "--track-json", self.cut / f"{key}-track.json", log=self.cut / f"{key}.log")
+        who = self.clips[key].get("who")
+        if who is None:
+            script("media_prep.py", "smart-crop", flat, self.vertical(key), "--stride", 3, "--no-motion-blur",
+                   "--track-json", self.cut / f"{key}-track.json", log=self.cut / f"{key}.log")
+        else:
+            import crop_4k
+
+            change, faces = crop_4k.look(flat)
+            shots = crop_4k.plan(change, faces, segments, who)
+            cv.imwrite(str(self.work / f"seats-{key}.jpg"), crop_4k.seat_sheet(flat, faces, shots, segments))
+            sharp = ROOT / "raw" / self.id / "v4k.mp4"
+            crop_4k.draw(sharp if sharp.is_file() else self.source, flat, segments, crop_4k.camera(faces, shots), self.vertical(key), crop_4k.scrap(shots))
+            write(self.cut / f"{key}-track.json", dict(frames=len(change), cuts=[a for a, _, _ in shots if a > crop_4k.scrap(shots)], speakerCuts=[]))
         write(self.cut / f"{key}-seg.json", segments)
         track = read(self.cut / f"{key}-track.json")
         if track["frames"] != round(seconds(segments) * FPS):
@@ -327,9 +388,45 @@ class Project:
             pool.submit(npx, "remotion", "bundle", self.dir / "Batch.tsx", f"--out-dir={self.work / 'bundle'}", f"--public-dir={pub}").result()
             types.result()
 
+    def signature(self, key):
+        """Changes when anything on this clip's screen changes, and not when only another clip did."""
+        rows = read(self.dir / "data" / "captions.json").get(key)
+        own = needed([p.read_text(encoding="utf-8") for p in sorted(self.dir.glob("*.tsx"))], key)
+        heavy = [self.vertical(key), *(p for p in sorted((ROOT / "public" / "media" / self.id).glob("*.*")) if p.stem in own)]
+        h = hashlib.sha1((own + json.dumps(rows, ensure_ascii=False)).encode())
+        for p in sorted((ROOT / "src").rglob("*.ts*")):
+            h.update(p.read_bytes())
+        for p in heavy:
+            h.update(f"{p.name} {p.stat().st_size} {p.stat().st_mtime_ns}".encode() if p.exists() else b"-")
+        return h.hexdigest()
+
+    def previewed(self):
+        done = self.work / "previews.json"
+        return read(done) if done.is_file() and (self.work / "bundle" / "index.html").exists() else {}
+
+    def stale(self, key):
+        """True when the clip changed after its last preview. A render would still show the old one."""
+        return self.previewed().get(key, {}).get("signature") != self.signature(key)
+
+    def preview(self):
+        changed = [k for k in self.keys if self.stale(k)]
+        for k in self.keys:
+            if k not in changed:
+                print(f"{k}: nothing changed since its last preview\n  {self.previewed()[k]['notes']}")
+        if not changed:
+            return
+        made = {k: self.signature(k) for k in changed}
+        self.bundle()
+        for k in changed:  # fast_stills already draws three at once
+            notes = self.do_stills(k)
+            write(self.work / "previews.json", self.previewed() | {k: dict(signature=made[k], notes=notes)})
+            print(notes, flush=True)
+
     def do_stills(self, key):
+        batch = (self.dir / "Batch.tsx").read_text(encoding="utf-8")
+        full, _ = style_router._face_hidden(composition(batch, key), FPS, style_router.FACE_HIDING | style_router._own_full_scenes(self.dir / "Batch.tsx"))
         times = {0.0, 2.0}
-        for a, d in sequences((self.dir / "Batch.tsx").read_text(encoding="utf-8"), key):
+        for a, d in sequences(batch, key):
             times |= {round(a + d * q, 2) for q in ((0.3, 0.62, 0.93) if d > 2.6 else (0.45, 0.9))} if a else {0.5, round(d - 0.4, 2)}
         folder = self.work / "st"
         for old in folder.glob(f"{key}-*.jpg"):
@@ -340,30 +437,26 @@ class Project:
         run("node", "scripts/fast_stills.mjs", self.work / "bundle", self.work / f"jobs-{key}.json", f"--text={self.work / f'text-{key}.json'}")
         tiles([cv.resize(cv.imread(j["output"]), (306, 544), interpolation=cv.INTER_AREA) for j in jobs], self.work / f"sheet-{key}.jpg", 6)
         notes, hidden, texts = [], {}, read(self.work / f"text-{key}.json")
-        for job in jobs:
+        for job, clear in zip(jobs, pictures(self.vertical(key), [j["frame"] for j in jobs])):
             t, shown = job["frame"] / FPS, texts[job["output"]]
             under = covered(shown, RAIL, 16)
             if under and job["frame"] < last - 10:  # LoopClose slides everything past the buttons
                 hidden.setdefault(under, []).append(f"{t:.2f}s")
-            if t > 4:
+            if any(a <= t <= b for a, b in full) or job["frame"] >= last - 10:
                 continue
-            face = face_in(cv.imread(job["output"]))
-            over = face and covered(shown, face, 0.12 * (face[3] - face[1]))
+            still = cv.imread(job["output"])
+            face, real = face_in(still), face_in(clear)
+            over = face and covered(in_front(shown, still, clear, face), face, 0.12 * (face[3] - face[1]))
             if over:
-                notes.append(f"{t:.2f}s the title covers the face: {over}")
+                notes.append(f"{t:.2f}s the face is covered by: {over}")
             elif not t and not face:
                 notes.append("the first picture shows no clear face: it is the cover, so start the cut on another frame or move the title")
+            elif real and not face and not face_in(still, 0.3):
+                notes.append(f"{t:.2f}s a drawing covers the face")
         notes += [f"the like and share buttons cover: {words} ({', '.join(times)})" for words, times in hidden.items()]
         return "\n  ".join([f"{key}: render-work/sheet-{key}.jpg", *notes])
 
     # render ---------------------------------------------------------------
-    def stale(self, key):
-        """Files changed after the last preview. A render would still show the old ones."""
-        made = self.work / "bundle" / "index.html"
-        used = [self.vertical(key), self.dir / "data" / "captions.json", *self.dir.glob("*.tsx"),
-                *(ROOT / "src").rglob("*.ts*"), *(ROOT / "public" / "media" / self.id).glob("*.*")]
-        return [p.name for p in used if not made.exists() or p.exists() and p.stat().st_mtime > made.stat().st_mtime]
-
     def do_render(self, key):
         raw = self.work / "raw" / f"{key}.mp4"
         raw.parent.mkdir(exist_ok=True)
@@ -429,17 +522,16 @@ def main():
         work.captions()
         return
     if a.step == "preview":
-        work.bundle()
-        print(*work.each(work.do_stills, 1), sep="\n")  # fast_stills already draws three at once
+        work.preview()
         return
     if a.step == "render":
         for choice in ("smoke", "music"):
             undecided = [k for k in work.keys if choice not in work.clips[k]]
             if undecided:
                 p.error(f"Record the {choice} choice in clips.json first: {', '.join(undecided)}")
-        changed = sorted({name for k in work.keys for name in work.stale(k)})
+        changed = [k for k in work.keys if work.stale(k)]
         if changed:
-            p.error(f"Run preview again and look at it, these changed since: {', '.join(changed[:6])}")
+            p.error(f"Run preview again and look at it, these changed since: {', '.join(changed)}")
         tracks = {}
         for k, clip in work.clips.items():
             tracks.setdefault((clip["music"] or {}).get("track") if "music" in clip else None, []).append(k)

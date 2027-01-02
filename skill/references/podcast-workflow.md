@@ -1,5 +1,50 @@
 # Alur produksi podcast Nyuwanlex
 
+## Langkah tetap batch Remotion
+
+Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini berurutan. Tambahkan nama klip di belakang untuk mengulang sebagian saja.
+
+```json
+{"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6], "who": [[2810.2, 0.28], [2831.0, 0.66]], "smoke": {"hands": [1, 3]}, "music": {"track": "bgm_chill_groove", "quiet": [[31.2, 33.0]]}}}
+```
+
+```sh
+python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, buat shots-<klip>.jpg
+python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
+python scripts/clip_kit.py captions <id>   # subtitle
+python scripts/clip_kit.py preview <id>    # cek kode, still, sheet-<klip>.jpg; klip yang tidak berubah dilewati
+python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish; menolak bila ada yang berubah sesudah preview
+python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, rev-<klip>.jpg
+```
+
+`captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, lalu mendengarkan klip sekali lagi. Baris yang masih meragukan disebut dengan detiknya; betulkan sebelum `render`. Isi `"lang": "id"` bila seluruh klip berbahasa Indonesia.
+
+### Potongan tajam satu orang
+
+Tanpa `who`, `cut` mengikuti pembicara dari `source.mp4`. Dengan `who`, setiap layar berisi satu orang, dan gambarnya diambil dari `raw/<id>/v4k.mp4` bila ada. Unduh gambar 4K tanpa suara dengan `yt-dlp -f 401/313 -o raw/<id>/v4k.mp4 <tautan>`; kalau formatnya tidak muncul, coba `--extractor-args "youtube:player_client=android_vr"`.
+
+1. Mulai dengan `"who": []` dan jalankan `cut`. Orangnya ditebak dari gerak mulut, dan tebakan itu benar sekitar tiga dari empat kali.
+2. Buka `render-work/seats-<klip>.jpg`. Di sana ada setiap shot dengan detik sumbernya, letak setiap wajah (0 di kiri, 1 di kanan), dan kotak merah untuk yang terpilih.
+3. Tulis perbaikannya sebagai `[detik sumber, letak wajah]` untuk setiap pergantian shot atau pembicara, lalu jalankan `cut` lagi.
+
+### Menulis `Batch.tsx` dan `art.tsx`
+
+Impor [TalkKit](../../src/components/TalkKit.tsx) untuk `Base`, subtitle, `Fg`, `Scene`, `Over`, `Svg`, `Word`, orang kecil `Mini` dan pembantu waktu. Jangan menyalinnya ke proyek.
+
+```tsx
+const moves = [{ from: 17.5, to: 22, kind: 'push' }, { from: 33.2, to: 35, kind: 'punch', x: 540, y: 560 }] as const;
+<LoopClose how="right">
+  <Base src="parkir" media="<id>" end={64.4} caps={captions.parkir} accent="#FFC94D" ranges={ranges} moves={[...moves]}>
+    <Sequence from={fAt(12.7)} durationInFrames={fAt(4.3)}><KarcisSobek dur={4.3} /></Sequence>
+  </Base>
+  <WatermarkOverlay watermark={...} />
+</LoopClose>
+```
+
+Tulis waktu sebagai angka di `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` dan `{ from, to, kind }`, karena pemeriksa membacanya dari situ. Akhiri `punch` tepat di pergantian kamera supaya lompatannya tidak terlihat.
+
+Jalankan `style_router.py --audit-tsx` sebelum `preview`. Yang disebut `preview` dan harus diperbaiki: kata di bawah tombol aplikasi, teks atau gambar yang menutup wajah di detik mana pun di luar adegan layar penuh, dan sampul tanpa wajah. Still yang gagal karena jaringan browser diulang sendiri. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.
+
 ## Peta dialog ke adegan
 
 Terapkan [pemilihan aset dan uji dua versi](asset-review.md) pada setiap klip. Catat perbedaan yang terlihat, alasan memilih dan hasil revisinya. Periksa juga kemiripan antarvideo meski nama efek berbeda.
@@ -98,27 +143,6 @@ Kode keluar 2 pada --check atau revision-required.json berarti revisi wajib. Bac
 Periksa creativeReview, matteReview, motionReview, reviewPairs dan batas topik untuk setiap klip. Bandingkan frame hasil akhir pada waktu pemicu beserta frame di kedua sisinya. Periksa rambut, posisi judul, gerakan kamera, keterbacaan, titik potong, reaksi dan audio. Lakukan revisi pada penyebab masalah. Render ke folder baru dan periksa ulang. Preview boleh untuk diagnosis. Hanya kirim hasil final yang lolos pemeriksaan teknis dan tinjauan editorial, sertakan judul dan hashtag dalam satu blok per klip sesuai tahap 4.3. Jika ada keterbatasan verifikasi sebutkan dengan tepat.
 
 Renderer memeriksa SHA-256 dan mengunduh model yang diperlukan saat online. Untuk mode offline (online=false), siapkan YuNet dengan python scripts/setup_bins.py --yunet-only dan model masking bila diperlukan dengan python scripts/video_matte.py sebelum memutus koneksi.
-
-## Langkah tetap batch Remotion
-
-Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini berurutan. Tambahkan nama klip di belakang untuk mengulang sebagian saja.
-
-```json
-{"parkir": {"cuts": [[2810.2, 2847.9], [2854.5, 2881.8]], "teaser": [2868.0, 2869.6], "smoke": {"hands": [1, 3]}, "music": {"track": "bgm_chill_groove", "quiet": [[31.2, 33.0]]}}}
-```
-
-```sh
-python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, buat shots-<klip>.jpg
-python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
-python scripts/clip_kit.py captions <id>   # subtitle
-python scripts/clip_kit.py preview <id>    # cek kode, bundle, still, sheet-<klip>.jpg dan posisi teks
-python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish; menolak bila ada yang berubah sesudah preview
-python scripts/clip_kit.py finish <id>     # volume, sensor kata, cek subtitle, rev-<klip>.jpg
-```
-
-`captions` pertama kali menulis draf `caps.txt` dari suara. Baca dan betulkan katanya, satu baris per subtitle, lalu jalankan lagi. Ucapan asing ditulis `terjemahan|kalimat asli`. Alat ini mencocokkan setiap kata dengan suara, menunggu suara bila kata jatuh di jeda, lalu mendengarkan klip sekali lagi. Baris yang meleset digeser bila kedua pendengaran cocok. Baris yang masih meragukan disebut dengan detiknya; dengarkan dan betulkan sebelum `render`, supaya video tidak perlu dibuat ulang. Isi `"lang": "id"` di klip yang seluruhnya berbahasa Indonesia; biarkan kosong bila pembicara berganti bahasa.
-
-`Batch.tsx` memakai `<A.Base src="<klip>">` dan `<Sequence from={fAt(..)} durationInFrames={fAt(..)}>` supaya lembar periksa menemukan setiap transisi. Jalankan `style_router.py --audit-tsx` sebelum `preview`. `preview` membaca posisi setiap teks di still dan menyebut kata yang tertutup tombol suka, komentar dan bagikan (`x` di atas 888, `y` 860 sampai 1560), serta judul yang menutupi wajah di empat detik pertama. Geser teks atau wajahnya sampai kedua peringatan hilang. Kartu rata tengah boleh selebar `SAFE_9_16`, asal kata di daerah tombol itu berhenti sebelum 888. Hasil `render` ada di `render-work/final-01/`; pakai `--run final-02` untuk revisi, lalu lanjutkan ke tinjauan dan `publish.py`.
 
 ## Musik latar dan penutup menyambung
 

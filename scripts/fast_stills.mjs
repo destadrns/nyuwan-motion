@@ -125,13 +125,34 @@ try {
       overwrite: true,
     }));
   };
+  const failed = [];
   const waiting = [...jobs];
   await Promise.all(Array.from({ length: Math.min(atOnce, jobs.length) }, async () => {
-    while (waiting.length) await draw(waiting.shift());
+    while (waiting.length) {
+      const job = waiting.shift();
+      try {
+        await draw(job);
+      } catch (error) {
+        // The browser runs out of network buffers now and then, which passes. An error in a component does not.
+        job.tries = (job.tries ?? 0) + 1;
+        if (/net::|timeout|timed out|Target closed|ECONN/i.test(`${error.message}`) && job.tries < 4) {
+          compCache.delete(job.composition);
+          await new Promise((done) => setTimeout(done, 1500 * job.tries));
+          waiting.push(job);
+        } else {
+          failed.push(`${job.composition} frame ${job.frame}: ${`${error.message}`.split('\n')[0]}`);
+        }
+      }
+    }
   }));
   if (textPath) fs.writeFileSync(textPath, JSON.stringify(texts));
   const dt = ((Date.now() - t0) / 1000).toFixed(2);
-  console.log(`OK fast_stills: ${jobs.length} stills in ${dt}s (gl=${gl})`);
+  if (failed.length) {
+    console.error(`FAILED ${failed.length} of ${jobs.length} stills:\n${failed.join('\n')}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`OK fast_stills: ${jobs.length} stills in ${dt}s (gl=${gl})`);
+  }
 } finally {
   await browser.close({ silent: true });
 }
