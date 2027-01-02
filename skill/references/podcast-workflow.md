@@ -10,7 +10,7 @@ Tulis potongan di `projects/<id>/clips.json`, lalu jalankan langkah ini beruruta
 
 ```sh
 python scripts/clip_kit.py cut <id>        # potong di jeda sunyi, crop 9:16, buat shots-<klip>.jpg
-python scripts/clip_kit.py smoke <id>      # lihat sensor rokok di production-v2.md
+python scripts/clip_kit.py smoke <id>      # lihat aturan & audit celah di smoke-censor.md
 python scripts/clip_kit.py captions <id>   # subtitle
 python scripts/clip_kit.py preview <id>    # cek kode, still, sheet-<klip>.jpg; klip yang tidak berubah dilewati
 python scripts/clip_kit.py render <id>     # dua klip sekaligus, lalu finish; menolak bila ada yang berubah sesudah preview

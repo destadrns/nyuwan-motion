@@ -92,6 +92,53 @@ class Smoke(unittest.TestCase):
         for k in (0, 19):
             self.assertLess(np.hypot(trail[k][0] * 2 - 200 - 4 * k, trail[k][1] * 2 - 280 - 2 * k), 8)
 
+    def test_warm_studio_light_finds_paper_without_matching_light_skin(self):
+        warm_paper = np.full((10, 10, 3), (140, 195, 220), np.uint8)
+        light_skin = np.full((10, 10, 3), (145, 175, 220), np.uint8)
+        med_skin = np.full((10, 10, 3), (90, 130, 190), np.uint8)
+        self.assertGreater(smoke_censor.paper(warm_paper).mean(), 0.35)
+        self.assertEqual(smoke_censor.paper(light_skin).max(), 0.0)
+        self.assertEqual(smoke_censor.paper(med_skin).max(), 0.0)
+
+    def test_dark_vape_mark_tracks_without_white_paper_and_survives_blur(self):
+        import cv2 as cv
+
+        def dark_frame(x, y):
+            img = np.random.default_rng(2).integers(120, 170, (600, 600, 3)).astype(np.uint8)
+            cv.circle(img, (round(x), round(y) + 60), 55, (90, 130, 190), -1)
+            for k in range(8):
+                cv.circle(img, (round(x) - 35 + 10 * k, round(y) + 50 + 13 * (k % 3)), 3, (40, 70, 120), -1)
+            cv.fillPoly(img, [np.int32(cv.boxPoints(((x, y), (80, 18), np.rad2deg(0.5))))], (22, 24, 28))
+            return img
+
+        shot = [dark_frame(200 + 4 * k, 280 + 2 * k) for k in range(20)] + [dark_frame(-300, -300)] * 5
+        shot[10] = cv.GaussianBlur(shot[10], (31, 31), 9)  # sudden motion blur mid-shot
+        small = [cv.resize(f, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA) for f in shot]
+        looks = [(smoke_censor.paper(f) * 255).astype(np.uint8) for f in small]
+        trail = smoke_censor.track([cv.cvtColor(f, cv.COLOR_BGR2GRAY) for f in small], looks, {5: [110, 145, 0.5, 40, 9]})
+        self.assertEqual(sorted(trail), list(range(20)))
+        self.assertLess(np.hypot(trail[19][0] * 2 - 276, trail[19][1] * 2 - 318), 10)
+
+    def test_hand_anchors_bridge_fast_gap_and_audit_flags_missing_frames(self):
+        import cv2 as cv
+        shot = [self.picture(200 + 4 * k, 280 + 2 * k) for k in range(20)]
+        # Wipe frames 8..13 to featureless black so LK optical flow fails mid-shot
+        for f in range(8, 14):
+            shot[f] = np.zeros_like(shot[f])
+        small = [cv.resize(f, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA) for f in shot]
+        looks = [(smoke_censor.paper(f) * 255).astype(np.uint8) for f in small]
+        anchors = {k: (100 + 2 * k, 170 + k, 0.0, 50.0) for k in range(0, 20, 3)}
+        trail = smoke_censor.track([cv.cvtColor(f, cv.COLOR_BGR2GRAY) for f in small], looks, {0: [100, 140, 0.5, 40, 9]}, anchors=anchors)
+        self.assertIn(9, trail)
+        self.assertIn(12, trail)
+        data = dict(fps=30.0, frames=30, cuts=[], kinds=["hand", "mouth"],
+                    hands=[[[0, 200, 280, 100, [200, 280, 0.5, 80, 18], 0.0], [15, 260, 310, 100, [260, 310, 0.5, 80, 18], 0.0]],
+                           [[5, 500, 400, 120, None, 0.0], [10, 500, 400, 120, None, 0.0]]])
+        rep = smoke_censor.audit("missing.mp4", data, {0: [], 1: [], 2: [], 12: [], 13: [], 14: [], 15: []}, hands=[1])
+        self.assertEqual(rep["gaps"], [[0.1, 0.37, 1]])
+        self.assertEqual(len(rep["suspects"]), 1)
+        self.assertEqual(rep["suspects"][0][1], "mouth")
+
 
 class Kit(unittest.TestCase):
     def test_only_the_clip_that_changed_needs_a_new_preview(self):

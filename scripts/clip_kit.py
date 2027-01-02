@@ -262,7 +262,7 @@ class Project:
         flat = self.cut / f"{key}.mp4"
         run("ffmpeg", "-nostdin", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
             "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", flat)
-        for old in (f"{key}-916-smoke.mp4", f"{key}-hands.json"):
+        for old in (f"{key}-916-smoke.mp4", f"{key}-hands.json", f"{key}-smoke-audit.json"):
             (self.cut / old).unlink(missing_ok=True)
         who = self.clips[key].get("who")
         if who is None:
@@ -290,32 +290,42 @@ class Project:
     def do_smoke(self, key):
         """The untouched crop is kept as -916-smoke.mp4, so choosing other hands starts from a clean picture."""
         clear, hands = self.cut / f"{key}-916-smoke.mp4", self.cut / f"{key}-hands.json"
+        audit_path = self.cut / f"{key}-smoke-audit.json"
         picture = clear if clear.exists() else self.vertical(key)
-        if not hands.exists() or read(hands).get("version") != 2:
+        if not hands.exists() or read(hands).get("version") != 3:
             script("smoke_censor.py", "scan", picture, hands, self.work / f"hands-{key}.jpg", "--cuts", self.cut / f"{key}-track.json")
         choice = self.clips[key].get("smoke")
         if choice is None:
-            return f"{key}: look at render-work/hands-{key}.jpg, then write \"smoke\" in clips.json"
+            return f"{key}: look at render-work/hands-{key}.jpg (green=hands, cyan M=mouths), then write \"smoke\" in clips.json"
         if not any(choice.get(k) for k in ("hands", "marks", "add")):
             if clear.exists():
                 clear.replace(self.vertical(key))
-            return f"{key}: no cigarette"
+            audit_path.unlink(missing_ok=True)
+            data = read(hands)
+            suspects = [n for n, h in enumerate(data["hands"], 1) if sum(bool(s[4]) for s in h) >= 2]
+            note = f" (WARNING: {len(suspects)} suspect tracks {suspects} unselected — verify hands-{key}.jpg)" if suspects else ""
+            return f"{key}: no cigarette{note}"
         if not clear.exists():
             self.vertical(key).replace(clear)
         part = self.cut / f"{key}-part.mp4"
         script("smoke_censor.py", "apply", clear, part, hands, "--hands", *choice.get("hands", []),
                *(x for k in ("marks", "add") for x in (f"--{k}", *(",".join(map(str, p)) for p in choice.get(k, [])))))
         part.replace(self.vertical(key))
+        part.with_name(f"{part.stem}-audit.json").replace(audit_path)
+        report = read(audit_path)
         done = {int(f): shapes for f, shapes in read(part.with_suffix(".json")).items()}
         data = read(hands)
         seen, edges = sorted(done), [0, *data["cuts"], data["frames"]]
         if not seen:
             raise ValueError(f"{key}: no cigarette found at those hands or marks")
-        # the last rows show moments left alone in the same shots, wider and labelled in red
+        # Row 1 (yellow): cleaned frames. Row 2 (red): prioritized uncovered gaps inside selected hands, then untouched frames in same shots.
         shots = [(a, b) for a, b in zip(edges, edges[1:]) if any(a <= f < b for f in seen)]
-        left = [f for a, b in shots for f in range(a, b) if f not in done]
+        gap_frames = sorted({f for a_s, b_s, _ in report.get("gaps", []) for f in range(round(a_s * data["fps"]), round(b_s * data["fps"]) + 1) if f not in done})
+        left = gap_frames + [f for a, b in shots for f in range(a, b) if f not in done and f not in gap_frames]
         views = []
         for group, half, color, most in ((seen, 150, (0, 255, 255), 40), (left, 300, (0, 0, 255), 24)):
+            if not group:
+                continue
             pick = sorted({group[round(i)] for i in np.linspace(0, len(group) - 1, min(most, len(group)))})
             for n, image in zip(pick, pictures(self.vertical(key), pick)):
                 x, y = done[min(seen, key=lambda f: abs(f - n))][0][:2]
@@ -325,7 +335,15 @@ class Project:
                 views.append(view)
             views += [np.zeros((300, 300, 3), np.uint8)] * (-len(views) % 8)
         tiles(views, self.work / f"smoke-{key}.jpg", 8)
-        return f"{key}: {len(done)} frames cleaned, check render-work/smoke-{key}.jpg"
+        warns = []
+        if report.get("gaps"):
+            warns.append(f"LEAK gaps={report['gaps']}")
+        if report.get("residual"):
+            warns.append(f"LEAK residual={report['residual']}")
+        if report.get("suspects"):
+            warns.append(f"unselected={report['suspects']}")
+        extra = ("\n  " + "\n  ".join(warns)) if warns else " (0 leaks detected)"
+        return f"{key}: {len(done)} frames cleaned, check render-work/smoke-{key}.jpg{extra}"
 
     # captions -------------------------------------------------------------
     def captions(self):
@@ -529,6 +547,16 @@ def main():
             undecided = [k for k in work.keys if choice not in work.clips[k]]
             if undecided:
                 p.error(f"Record the {choice} choice in clips.json first: {', '.join(undecided)}")
+        leaks = []
+        for k in work.keys:
+            sm = work.clips[k].get("smoke") or {}
+            ap = work.cut / f"{k}-smoke-audit.json"
+            if ap.is_file() and not sm.get("verified"):
+                rep = read(ap)
+                if rep.get("gaps") or rep.get("residual"):
+                    leaks.append(f"{k} (gaps={len(rep.get('gaps', []))}, residual={len(rep.get('residual', []))})")
+        if leaks:
+            p.error(f"Fix smoke leaks or verify render-work/smoke-<clip>.jpg and set smoke.verified=true: {', '.join(leaks)}")
         changed = [k for k in work.keys if work.stale(k)]
         if changed:
             p.error(f"Run preview again and look at it, these changed since: {', '.join(changed)}")

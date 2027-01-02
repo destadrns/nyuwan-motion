@@ -6,7 +6,7 @@ Baca [SKILL.md](skill/SKILL.md) lebih dulu: langkah, batas dan pilihan gaya ada 
 
 - **Sensor kata kasar di setiap klip.** `clip_kit.py` menjalankannya pada subtitle dan suara. Di luar alat itu jalankan `scripts/censor.py` sendiri: [sensor kata kasar](skill/references/production-v2.md#sensor-kata-kasar).
 
-- **Sensor rokok di setiap klip.** Jalankan langkah `smoke` sesudah `cut`, buka lembar tangannya, lalu hapus batang rokoknya saja: [sensor rokok](skill/references/production-v2.md#sensor-rokok). Jangan memburamkan seluruh tangan atau wajah.
+- **Sensor rokok di setiap klip.** Jalankan langkah `smoke` sesudah `cut`, buka lembar tangan & mulut (`hands-<klip>.jpg`), hapus batang rokok/vape saja (jangan blur tangan/wajah), dan tutup semua celah `LEAK` sebelum `render`: [sensor rokok](skill/references/smoke-censor.md).
 
 - **Musik latar dan penutup menyambung di setiap klip.** [Aturannya](skill/references/podcast-workflow.md#musik-latar-dan-penutup-menyambung): musik pelan sesuai suasana, berhenti sebelum punchline, dan `<LoopClose>` mengembalikan gambar terakhir ke gambar pertama.
 

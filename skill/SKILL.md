@@ -29,6 +29,7 @@ Baca referensi lain hanya saat sampai di pekerjaannya:
 | Menggambar di sekitar tangan atau badan | [analisis tangan](references/production-v2.md#analisis-tangan-dan-kritik-visual), [gerak di sekitar pembicara](references/production-v2.md#gerak-di-sekitar-pembicara), [penyatuan](references/production-v2.md#penyatuan-footage-dan-motion), [kombinasi dan revisi](references/production-v2.md#kombinasi-dan-revisi) |
 | Mencari variasi gerak | [living-motion-craft](references/living-motion-craft.md), [motion-direction-masterclass](references/motion-direction-masterclass.md), [animation-sources](references/animation-sources.md), [22-repos-playbook](references/22-repos-playbook.md), [tata bahasa motion](../ADAPTIVE-MOTION-GRAMMAR.md), [story-visuals](references/story-visuals.md) |
 | Memilih warna, aset, suara | [palettes-and-assets](references/palettes-and-assets.md), [sound-design-pack](references/sound-design-pack.md) |
+| Sensor rokok, kretek, vape & audit celah | [smoke-censor](references/smoke-censor.md) |
 | Mengkritik rancangan dan MP4 | [creative-review](references/creative-review.md), [clip-review](references/clip-review.md) |
 | Angka teknis crop, matting, encode, watermark, V2 | [production-details](references/production-details.md) |
 
@@ -47,7 +48,7 @@ Baca referensi lain hanya saat sampai di pekerjaannya:
 - **Cerita tuntas.** Pertanyaan di pembuka harus terjawab di klip yang sama. Jangan berhenti karena angka durasi; pangkas selingannya. Tidak ada payoff berarti cari momen lain.
 - **Teks sama dengan ucapan.** Ucapan Indonesia ditulis persis dan tepat waktu. Ucapan asing diterjemahkan, kalimat aslinya di `spoken`. Ikuti [cocokkan teks dengan suara](references/production-v2.md#cocokkan-teks-dengan-suara).
 - **Kartu hanya memuat yang diucapkan.** Jangan mengarang angka, nama, tanggal atau status. Prop yang tidak dibahas dikosongkan. Grafik tanpa angka asli diberi label "Ilustrasi". Jangan menempel tulisan "ILUSTRASI" atau "SIMULASI" pada adegan gambar.
-- **Kata kasar dan rokok disensor** di setiap klip: [kata](references/production-v2.md#sensor-kata-kasar), [rokok](references/production-v2.md#sensor-rokok).
+- **Kata kasar dan rokok disensor** di setiap klip: [kata](references/production-v2.md#sensor-kata-kasar), [rokok](references/smoke-censor.md).
 - **Musik dan penutup menyambung** di setiap klip: [aturannya](references/podcast-workflow.md#musik-latar-dan-penutup-menyambung).
 
 ## Aturan gambar
